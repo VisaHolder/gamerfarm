@@ -228,6 +228,7 @@ Everything your plugin gets is on `host`, the `IPluginHost` passed to `OnLoadAsy
 | `AddPage(title, render)` | A dashboard tab of your own. See [A dashboard tab of your own](#a-dashboard-tab-of-your-own). |
 | `Notify("text", "farm1")` | Send a line out on Telegram, Discord and the tray, the way the app's own news goes, when *Send add-on messages* is on. It also goes in the log. |
 | `AddTradeJudge((offer, ct) => ...)` | Be asked about incoming trade offers gamer.farm leaves undecided, and answer Accept, Decline or Leave. See [Answering trade offers](#answering-trade-offers). |
+| `RunCommandAsync("sendswap farm1 <steamID64> <token> <json>")` | 2.0.8: offer a one for one card swap to somebody outside gamer.farm, if the owner allows it on that account. See [Sending card swaps](#sending-card-swaps). |
 | `KnownMarketPrice(appId, name)` · `MarketPriceAsync(appId, name)` | A Steam market price: the lowest listing, in the app's market currency, and when it was read. `KnownMarketPrice` only gives what gamer.farm already holds. `MarketPriceAsync` asks the market when the held one is old, through gamer.farm's own spaced-out queue, at most 60 times an hour per plugin. |
 | `GemValueAsync(item)` | 2.0.3: how many gems ONE of a trade item turns into (gems are 1, a sack 1000; multiply by `Amount`). Its `GooType` and `GooBorder` travel with the item, and gamer.farm answers from the gem values it keeps (a month, shared by everything) or asks Steam once, on a robot account; never on a human-mode one. `null` when it can't say: not one of Steam's own items, no gem type, Steam didn't answer it lately, no robot account online, or no ask left (it shares the 60 an hour with `MarketPriceAsync`). A market price is not the same thing: a gem value follows the game, type and border, not what somebody lists it for. |
 
@@ -353,6 +354,38 @@ or before that makes or takes apart one keeps working. Set them with `with { Goo
   alone that time round, never declined. The same goes when two plugins disagree (one says Accept, another Decline).
 - Every accept and decline is logged with your plugin's name and your reason, like
   `offer 4 accepted for add-on GemsForCards · 60 gems for 4 card(s)`.
+
+## Sending card swaps
+
+Since 2.0.8 a plugin can offer a one for one trading card swap to somebody outside gamer.farm, for example a public card
+bot from ASF's Trading Card Matcher listing, with the `sendswap` command:
+
+```csharp
+string json = """{"give":[{"app":753,"context":"6","id":"29384756102"}],"want":[{"app":753,"context":"6","id":"31234567890"}]}""";
+string said = await host.RunCommandAsync($"sendswap farm1 {partnerSteamId64} {tradeToken} {json}");
+```
+
+`give` is the asset ids of the account's own cards, `want` the asset ids of the partner's cards (from their public
+inventory), as numbers or text, the same number on both sides, at most 25 a side. Only Steam trading cards (app 753,
+context 6) and never foils. The text that comes back says what happened: refused and why, sent and confirmed, or sent
+and waiting for the owner. The trade token is masked in the log; the SteamID64 is not.
+
+### What gamer.farm does whatever your plugin asks
+
+- **Off until the owner turns it on**, per account: *Let add-ons send card swaps to other people* (Settings, Trades,
+  Show advanced). While it's off, `sendswap` refuses and says so.
+- **Never on a human-mode account**, even with that switch on.
+- **Only spare cards go.** Every card to give must be one of the account's own tradable normal trading cards, not on
+  another offer, and spare by the rule `sell` uses: never its last copy, never one a badge it's working on still
+  needs, nothing on the owner's "never touch" lists or from a game whose cards were bought for a badge. If any isn't,
+  nothing is sent and the answer names those cards.
+- **Confirmed by itself only when it's fair.** The offer goes out unconfirmed, then gamer.farm reads back the offer
+  Steam made, with Steam's own description of both sides. It's confirmed with the authenticator only when it's
+  exactly what was asked, every item is a normal trading card, every card given is matched by one coming in from the
+  same game, and no set of the account loses progress. Otherwise, or when Steam doesn't say what's on it, it waits for
+  the owner to confirm it in the Steam app, and the log says why.
+- **Never to the owner's own accounts** (that's `send <account> to <account>`), never from a page served by gamer.mom
+  or from Steam chat, and a scam watch or market hold stops it like any other offer.
 
 ## A dashboard tab of your own
 

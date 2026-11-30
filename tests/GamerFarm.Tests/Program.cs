@@ -445,6 +445,124 @@ if (Environment.GetEnvironmentVariable("NOCAT_BANPAGES") is { Length: > 0 } banP
 	List<string> words = [.. GamerFarm.Commands.All.SelectMany(static c => $"{c.Aliases}|{c.HiddenAliases}".Split('|', StringSplitOptions.RemoveEmptyEntries).Prepend(c.Name)).Select(static w => w.ToLowerInvariant())];
 	List<string> twice = [.. words.GroupBy(static w => w).Where(static g => g.Count() > 1).Select(static g => g.Key)];
 	Check("commands: no word reaches two commands", twice.Count == 0, string.Join(", ", twice));
+
+	// ── 2.0.8 sendswap (PR #10): the request ──
+	string? badJson = GamerFarm.Commands.ParseSwapAssets("""{"give":[{"app":753,"context":"6","id":"123"}],"want":[{"app":753,"context":6,"id":456}]}""", out var giveAssets, out var wantAssets);
+	Check("sendswap: assets are read from numbers or strings, on either side",
+		(badJson == null) && (giveAssets.Count == 1) && (giveAssets[0].AssetId == 123) && (wantAssets.Count == 1) && (wantAssets[0].AssetId == 456), badJson ?? "");
+	string ssMany = string.Join(",", Enumerable.Range(1, 26).Select(static i => $$"""{"app":753,"context":"6","id":"{{i}}"}"""));
+	string ssManyWant = string.Join(",", Enumerable.Range(101, 26).Select(static i => $$"""{"app":753,"context":"6","id":"{{i}}"}"""));
+	Check("sendswap: no cards to give, bad JSON, a missing context and too ssMany assets are refused",
+		GamerFarm.Commands.ParseSwapAssets("""{"give":[]}""", out _, out _) != null
+		&& GamerFarm.Commands.ParseSwapAssets("<html>", out _, out _) != null
+		&& GamerFarm.Commands.ParseSwapAssets("""{"give":[{"app":753,"id":"1"}]}""", out _, out _) != null
+		&& (GamerFarm.Commands.ParseSwapAssets("{\"give\":[" + ssMany + "],\"want\":[" + ssManyWant + "]}", out _, out _)?.Contains("25", StringComparison.Ordinal) == true));
+	Check("sendswap: a swap needs both sides, no duplicate assets",
+		GamerFarm.Commands.ParseSwapAssets("""{"give":[{"app":753,"context":"6","id":"1"}]}""", out _, out _) != null
+		&& GamerFarm.Commands.ParseSwapAssets("""{"give":[{"app":753,"context":"6","id":"1"},{"app":753,"context":"6","id":"1"}],"want":[{"app":753,"context":"6","id":"2"},{"app":753,"context":"6","id":"3"}]}""", out _, out _) != null);
+	Check("sendswap: normal trading cards only - a foil, another app or another context is refused, on either side",
+		(GamerFarm.Commands.ParseSwapAssets("""{"give":[{"app":753,"context":"6","id":"1","foil":true}],"want":[{"app":753,"context":"6","id":"2"}]}""", out _, out _)?.Contains("foil", StringComparison.Ordinal) == true)
+		&& GamerFarm.Commands.ParseSwapAssets("""{"give":[{"app":753,"context":"6","id":"1"}],"want":[{"app":753,"context":"6","id":"2","foil":true}]}""", out _, out _) != null
+		&& GamerFarm.Commands.ParseSwapAssets("""{"give":[{"app":753,"context":"6","id":"1"}],"want":[{"app":730,"context":"2","id":"2"}]}""", out _, out _) != null
+		&& GamerFarm.Commands.ParseSwapAssets("""{"give":[{"app":753,"context":"7","id":"1"}],"want":[{"app":753,"context":"6","id":"2"}]}""", out _, out _) != null);
+	Check("sendswap: listed with help, refused from gamer.mom and Steam chat, like the other send commands",
+		GamerFarm.Commands.All.Any(c => (c.Name == "sendswap") && c.Help.Contains("SteamID64", StringComparison.Ordinal))
+		&& !GamerFarm.Web.FarmWeb.CommandAllowed(null, "sendswap main 76561198000000000 token {}")
+		&& GamerFarm.Commands.SteamChatRefuses("sendswap"));
+	string sendswapLine = "sendswap main 76561198000000000 AbCD12 {\"give\":[{\"app\":753,\"context\":\"6\",\"id\":\"1\"}],\"want\":[{\"app\":753,\"context\":\"6\",\"id\":\"2\"}]}";
+	string sendswapLog = GamerFarm.Commands.LineForLog(sendswapLine);
+	Check("sendswap: the trade token is masked in the log, the SteamID64 is not",
+		sendswapLog.Contains("***", StringComparison.Ordinal) && sendswapLog.Contains("AbCD12", StringComparison.Ordinal) == false && sendswapLog.Contains("76561198000000000", StringComparison.Ordinal), sendswapLog);
+	string ssSource = File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "..", "..", "..", "..", "..", "src", "GamerFarm", "Commands.SendSwap.cs")).Replace("\r\n", "\n");
+	Check("sendswap: a full command line finds the compact JSON argument, not the token",
+		GamerFarm.Commands.ParseSwapAssets(GamerFarm.Commands.Tail(sendswapLine, 4), out var lineGive, out var lineWant) == null
+		&& lineGive.Count == 1 && lineWant.Count == 1
+		&& GamerFarm.Commands.ParseSwapAssets(GamerFarm.Commands.Tail(sendswapLine, 3), out _, out _) != null
+		&& ssSource.Contains("ParseSwapAssets(Tail(line, 4)", StringComparison.Ordinal));
+
+	// ── rule 1: off unless the account allows it; rule 2: never in human mode ──
+	GamerFarm.Config.SettingDef? ssDef = GamerFarm.Config.Settings.FindBot("AddonSendSwaps");
+	Check("sendswap rule 1: 'Let add-ons send card swaps to other people' is a per-account switch, off by default, under Trades (Show advanced)",
+		!new GamerFarm.Config.BotConfig().AddonSendSwaps
+		&& ssDef is { Kind: GamerFarm.Config.SettingKind.Bool, Advanced: true, Section: GamerFarm.Config.Settings.SecTrading, Label: "Let add-ons send card swaps to other people" }
+		&& GamerFarm.Core.SettingsCopy.KeptAsTheyAre.Contains("AddonSendSwaps"));
+	Check("sendswap rule 2: the switch is hidden in human mode (Mode rage)", ssDef is { Mode: "rage" });
+	var ssOffCfg = new GamerFarm.Config.BotConfig();
+	var ssOnCfg = new GamerFarm.Config.BotConfig { AddonSendSwaps = true };
+	var ssHumanCfg = new GamerFarm.Config.BotConfig { AddonSendSwaps = true, LegitMode = true };
+	string? ssOffWhy = GamerFarm.Commands.SendSwapRefused("swapoff", ssOffCfg), ssHumanWhy = GamerFarm.Commands.SendSwapRefused("swaphuman", ssHumanCfg);
+	Check("sendswap rule 1: with the switch off it refuses, naming the switch", ssOffWhy?.Contains("Let add-ons send card swaps to other people", StringComparison.Ordinal) == true, ssOffWhy ?? "null");
+	Check("sendswap rule 2: a human-mode account refuses even with the switch on, and says why", ssHumanWhy?.Contains("human mode", StringComparison.Ordinal) == true, ssHumanWhy ?? "null");
+	Check("sendswap rules 1+2: a robot account with the switch on may", GamerFarm.Commands.SendSwapRefused("swapon", ssOnCfg) == null);
+	Check("sendswap rules 1+2: checked first, before the request or the account's sign-in is looked at",
+		ssSource.IndexOf("SendSwapRefused(bot.Name, bot.Cfg)", StringComparison.Ordinal) is int ssGateAt and > 0
+		&& (ssGateAt < ssSource.IndexOf("ParseSwapAssets(Tail(line, 4)", StringComparison.Ordinal))
+		&& (ssGateAt < ssSource.IndexOf("bot.IsOnline", StringComparison.Ordinal)));
+
+	// ── rule 4: only spare copies go - 'sell''s keep rule, never the last copy, never one a badge still needs ──
+	static GamerFarm.Core.CardExchange.OwnCard SsOwn(ulong asset, uint game, ulong cls, string name) =>
+		new(asset, cls, game, $"{game}-{name}", name, true, 1);
+	List<GamerFarm.Core.CardExchange.OwnCard> ssOwnCards = [
+		SsOwn(1, 100, 11, "Alpha"),                                                     // one copy only
+		SsOwn(2, 100, 12, "Beta"), SsOwn(3, 100, 12, "Beta"),                             // two copies
+		SsOwn(4, 200, 21, "Gamma"), SsOwn(5, 200, 21, "Gamma"),                           // two copies, a maxed badge
+		SsOwn(6, 300, 31, "Delta"), SsOwn(7, 300, 31, "Delta"), SsOwn(8, 300, 31, "Delta")  // three copies
+	];
+	GamerFarm.Core.CardExchange.Rules ssNoKeep = new(1, [], []);
+	Dictionary<uint, int> ssLv = new() { [100] = 0, [200] = 5, [300] = 0 };
+	HashSet<ulong> ssNone = [];
+	List<string> SsNotSpare(IReadOnlyCollection<ulong> give, Func<uint, bool?> whole, bool buying = false, IReadOnlySet<ulong>? leaving = null,
+		GamerFarm.Core.CardExchange.Rules? rules = null) =>
+		GamerFarm.Commands.NotSpare(ssOwnCards, give, leaving ?? ssNone, ssLv, whole, buying, rules ?? ssNoKeep);
+	Check("sendswap rule 4: a card held only once never goes, and is named", SsNotSpare([1], static _ => false) is ["Alpha"]);
+	Check("sendswap rule 4: a partial set keeps one of each - the second copy is spare", SsNotSpare([2], static _ => false).Count == 0);
+	Check("sendswap rule 4: a whole set keeps a copy for every level still to craft - two of five aren't spare", SsNotSpare([2], static _ => true) is ["Beta"]);
+	Check("sendswap rule 4: not knowing whether the set is whole keeps as a whole one does", SsNotSpare([2], static _ => null) is ["Beta"]);
+	Check("sendswap rule 4: buying cards on keeps a partial set's copies for its levels too", SsNotSpare([2], static _ => false, buying: true) is ["Beta"]);
+	Check("sendswap rule 4: a finished badge needs nothing more, but the last copy still stays",
+		(SsNotSpare([4], static _ => true).Count == 0) && (SsNotSpare([4, 5], static _ => true) is ["Gamma"]));
+	Check("sendswap rule 4: two copies asked of three in a partial set go; all three never do",
+		(SsNotSpare([6, 7], static _ => false).Count == 0) && (SsNotSpare([6, 7, 8], static _ => false) is ["Delta"]));
+	Check("sendswap rule 4: a copy already on another offer doesn't count as held", SsNotSpare([2], static _ => false, leaving: new HashSet<ulong> { 3 }) is ["Beta"]);
+	Check("sendswap rule 4: the never-touch lists and 'Keep this ssMany' win",
+		(SsNotSpare([6], static _ => false, rules: new GamerFarm.Core.CardExchange.Rules(1, [300], [])) is ["Delta"])
+		&& (SsNotSpare([6], static _ => false, rules: new GamerFarm.Core.CardExchange.Rules(1, [], ["Delta"])) is ["Delta"])
+		&& (SsNotSpare([6], static _ => false, rules: new GamerFarm.Core.CardExchange.Rules(3, [], [])) is ["Delta"]));
+	Check("sendswap rule 4: every card that isn't spare is named, once", SsNotSpare([1, 2, 4, 5, 6], static _ => true).Order().SequenceEqual(["Alpha", "Beta", "Delta", "Gamma"]), string.Join(", ", SsNotSpare([1, 2, 4, 5, 6], static _ => true)));
+	Check("sendswap rule 4: the command refuses the whole request when any card isn't spare, before anything is sent",
+		ssSource.IndexOf("if (notSpare.Count > 0)", StringComparison.Ordinal) is int ssRefuseAt and > 0
+		&& (ssSource.IndexOf("Looting.SendCardSwapAsync(", StringComparison.Ordinal) > ssRefuseAt));
+
+	// ── rule 3: confirmed by itself only when Steam's offer is a fair swap within each game ──
+	static GamerFarm.Core.TradeOffers.Item SsCard(ulong asset, uint game, ulong cls, string type = "Game Trading Card", bool described = true) =>
+		new(753, "6", asset, cls, 0, 1, type, $"card {cls}", game, described, "", $"{game}-card {cls}");
+	static GamerFarm.Core.TradeOffers.Offer SsMade(List<GamerFarm.Core.TradeOffers.Item> giving, List<GamerFarm.Core.TradeOffers.Item> receiving) =>
+		new(9001, 76561198000000001UL, GamerFarm.Core.TradeOffers.NeedsConfirmation, true, null, giving, receiving);
+	Dictionary<GamerFarm.Core.SwapRules.Card, int> ssHeld = new() {
+		[new(100, 12)] = 3, [new(100, 13)] = 1,   // game 100: three of card 12, one of card 13, ssNone of card 14
+		[new(200, 21)] = 2
+	};
+	(bool Fair, GamerFarm.Core.Said Why) SsFair(GamerFarm.Core.TradeOffers.Offer o, ulong[] gave, ulong[] wanted) => GamerFarm.Commands.SwapFairToConfirm(o, gave, wanted, ssHeld);
+	Check("sendswap rule 3: a spare copy for a missing card of the same game is confirmed",
+		SsFair(SsMade([SsCard(1, 100, 12)], [SsCard(50, 100, 14)]), [1], [50]).Fair);
+	Check("sendswap rule 3: a card from another game coming in is not confirmed",
+		SsFair(SsMade([SsCard(1, 100, 12)], [SsCard(50, 300, 31)]), [1], [50]) is (false, var ssOtherGame) && ssOtherGame.ToString().Contains("one for one", StringComparison.Ordinal));
+	Check("sendswap rule 3: a foil or anything else coming in is not confirmed",
+		!SsFair(SsMade([SsCard(1, 100, 12)], [SsCard(50, 100, 14, "Game Foil Trading Card")]), [1], [50]).Fair
+		&& !SsFair(SsMade([SsCard(1, 100, 12)], [SsCard(50, 100, 14, "Game Profile Background")]), [1], [50]).Fair);
+	Check("sendswap rule 3: an item Steam didn't describe is not confirmed - it waits for the owner",
+		!SsFair(SsMade([SsCard(1, 100, 12)], [SsCard(50, 100, 14, described: false)]), [1], [50]).Fair);
+	Check("sendswap rule 3: an offer that isn't the one asked for is not confirmed",
+		!SsFair(SsMade([SsCard(1, 100, 12)], [SsCard(51, 100, 14)]), [1], [50]).Fair
+		&& !SsFair(SsMade([SsCard(1, 100, 12), SsCard(2, 100, 12)], [SsCard(50, 100, 14)]), [1], [50]).Fair);
+	Check("sendswap rule 3: one that sets a set back is not confirmed",
+		!SsFair(SsMade([SsCard(3, 100, 13)], [SsCard(50, 100, 12)]), [3], [50]).Fair);
+	Check("sendswap rule 3: the authenticator is only used after the offer Steam made passed the check",
+		ssSource.Split("ConfirmMobileAsync(").Length == 2
+		&& ssSource.IndexOf("if (fair) {", StringComparison.Ordinal) is int ssFairAt and > 0
+		&& ssSource.IndexOf("ConfirmMobileAsync(", StringComparison.Ordinal) > ssFairAt
+		&& ssSource.IndexOf("TradeOffers.OneAsync(", StringComparison.Ordinal) is int ssReadAt and > 0 && (ssReadAt < ssFairAt)
+		&& !ssSource.Contains("SendOfferAsync", StringComparison.Ordinal));
 }
 
 // ── reconnects: the wait grows, and stops at five minutes ─────────────────────────────────────────────────

@@ -3484,7 +3484,15 @@
     "Steam didn't take the vote for {0} in the Steam Awards - it tries again at the next look": "Steamアワードでの{0}への投票をSteamが受け付けませんでした - 次の確認でもう一度試します",
     "{0} - next one waits: {1}": "{0} - 次は待機中: {1}",
     "{0} of them skipped - nothing this account played fits them": "うち{0}件はスキップ - このアカウントが遊んだゲームに該当するものがありません",
-    "next award step waits: {0}": "アワードの次のステップは待機中: {0}"
+    "next award step waits: {0}": "アワードの次のステップは待機中: {0}",
+    "it isn't the offer that was asked for": "頼まれたオファーではありません",
+    "not every item on it is a normal trading card": "通常のトレーディングカードではないアイテムが含まれています",
+    "it would set back a set": "セットが後退します",
+    "card swap for an add-on · offer sent to {0} · {1} card(s) each way": "アドオンのカード交換 · {0} にオファーを送信 · それぞれ {1} 枚",
+    "card swap for an add-on · confirm the offer to {0} from Steam's email": "アドオンのカード交換 · {0} へのオファーを Steam のメールで確認して",
+    "Steam didn't say what's on the offer": "Steamがオファーの中身を返しませんでした",
+    "card swap for an add-on · confirm the offer to {0} in the Steam app": "アドオンのカード交換 · {0} へのオファーを Steamアプリで確認して",
+    "card swap for an add-on · offer to {0} left for you to confirm in the Steam app · {1}": "アドオンのカード交換 · {0} へのオファーは Steamアプリでの確認待ちです · {1}"
   },
   "settings": {
     "BackupToTelegram": {
@@ -3946,6 +3954,10 @@
     "AddonTradesConfirm": {
       "label": "アドオンが他人から承認した取引を確認する",
       "tip": "危険：自分のアカウント以外の相手からアドオンが承認した取引も、ここにある認証で確認します - あなたに聞かずに。アドオンが間違えると、あなたが見る前にアイテムを渡してしまいます。オフなら、その取引は承認されますが、Steam アプリであなたが確認するまで待ちます。既定はオフです。"
+    },
+    "AddonSendSwaps": {
+      "label": "アドオンに他の人へのカード交換の送信を任せる",
+      "tip": "インストールしたアドオンが、このアカウントから gamer.farm の外の人へ 1 対 1 のトレーディングカード交換を送れるようにします。たとえば公開カードボットと重複カードを交換する場合です。送るのは余った通常カードだけです。カードの最後の 1 枚、進行中のバッジにまだ必要なカード、「絶対に触らない」リストのものは送りません。渡すカードすべてに同じゲームのカードが 1 枚ずつ入ってきて、どのセットも後退しないときだけ自動で承認します。それ以外は Steamアプリでの承認待ちになります。人間モードのアカウントでは使えません。信頼できるアドオンだけに。既定はオフ。"
     },
     "TradeDelayMinMinutes": {
       "label": "トレードオファーに答えるまで最短",

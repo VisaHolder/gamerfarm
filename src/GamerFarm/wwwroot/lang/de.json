@@ -3484,7 +3484,15 @@
     "Steam didn't take the vote for {0} in the Steam Awards - it tries again at the next look": "Steam hat die Stimme für {0} bei den Steam Awards nicht angenommen - beim nächsten Nachsehen versucht es es noch einmal",
     "{0} - next one waits: {1}": "{0} - der nächste Schritt wartet: {1}",
     "{0} of them skipped - nothing this account played fits them": "{0} davon übersprungen - nichts, was dieses Konto gespielt hat, passt dazu",
-    "next award step waits: {0}": "nächster Award-Schritt wartet: {0}"
+    "next award step waits: {0}": "nächster Award-Schritt wartet: {0}",
+    "it isn't the offer that was asked for": "es ist nicht das Angebot, um das gebeten wurde",
+    "not every item on it is a normal trading card": "nicht jeder Gegenstand darin ist eine normale Sammelkarte",
+    "it would set back a set": "es würde ein Set zurückwerfen",
+    "card swap for an add-on · offer sent to {0} · {1} card(s) each way": "Kartentausch für ein Add-on · Angebot an {0} gesendet · {1} Karte(n) in jede Richtung",
+    "card swap for an add-on · confirm the offer to {0} from Steam's email": "Kartentausch für ein Add-on · bestätige das Angebot an {0} über die E-Mail von Steam",
+    "Steam didn't say what's on the offer": "Steam hat nicht gesagt, was im Angebot ist",
+    "card swap for an add-on · confirm the offer to {0} in the Steam app": "Kartentausch für ein Add-on · bestätige das Angebot an {0} in der Steam-App",
+    "card swap for an add-on · offer to {0} left for you to confirm in the Steam app · {1}": "Kartentausch für ein Add-on · das Angebot an {0} wartet darauf, dass du es in der Steam-App bestätigst · {1}"
   },
   "settings": {
     "BackupToTelegram": {
@@ -3946,6 +3954,10 @@
     "AddonTradesConfirm": {
       "label": "Add-on-Annahmen von Fremden bestätigen",
       "tip": "GEFÄHRLICH: bestätigt mit dem Authenticator hier auch einen Handel, den ein Add-on von jemandem angenommen hat, der keins deiner Konten ist - ohne dich zu fragen. Ein fehlerhaftes Add-on gibt deine Gegenstände dann weg, bevor du es siehst. Aus: solche Handel werden angenommen, warten aber darauf, dass du sie in der Steam-App bestätigst. Standardmäßig aus."
+    },
+    "AddonSendSwaps": {
+      "label": "Add-ons Kartentausche an andere senden lassen",
+      "tip": "Lässt installierte Add-ons von diesem Konto aus Eins-zu-eins-Tausche von Sammelkarten an Leute außerhalb von gamer.farm senden, zum Beispiel doppelte Karten mit öffentlichen Kartenbots tauschen. Nur übrige normale Karten gehen weg: nie die letzte Kopie einer Karte, nie eine, die ein Abzeichen, an dem es arbeitet, noch braucht, nie etwas von deinen „nie anrühren“-Listen. Ein Angebot wird nur dann von selbst bestätigt, wenn jeder Karte, die es weggibt, eine Karte aus demselben Spiel gegenübersteht, die hereinkommt, und keins deiner Sets Fortschritt verliert; jedes andere wartet darauf, dass du es in der Steam-App bestätigst. Nie auf einem Konto im Menschenmodus. Nur für Add-ons, denen du vertraust. Standardmäßig aus."
     },
     "TradeDelayMinMinutes": {
       "label": "Auf ein Tauschangebot antworten nach mindestens",

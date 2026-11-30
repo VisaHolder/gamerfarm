@@ -3484,7 +3484,15 @@
     "Steam didn't take the vote for {0} in the Steam Awards - it tries again at the next look": "Steam n'a pas accepté le vote pour {0} aux Steam Awards - nouvel essai au prochain coup d'œil",
     "{0} - next one waits: {1}": "{0} - la suivante attend : {1}",
     "{0} of them skipped - nothing this account played fits them": "{0} d'entre elles passées - rien de ce que ce compte a joué n'y correspond",
-    "next award step waits: {0}": "prochaine étape des prix en attente : {0}"
+    "next award step waits: {0}": "prochaine étape des prix en attente : {0}",
+    "it isn't the offer that was asked for": "ce n'est pas l'offre qui a été demandée",
+    "not every item on it is a normal trading card": "tous ses objets ne sont pas des cartes à échanger normales",
+    "it would set back a set": "ça ferait reculer une collection",
+    "card swap for an add-on · offer sent to {0} · {1} card(s) each way": "échange de cartes pour un module · offre envoyée à {0} · {1} carte(s) dans chaque sens",
+    "card swap for an add-on · confirm the offer to {0} from Steam's email": "échange de cartes pour un module · confirmez l'offre à {0} depuis l'e-mail de Steam",
+    "Steam didn't say what's on the offer": "Steam n'a pas dit ce que contient l'offre",
+    "card swap for an add-on · confirm the offer to {0} in the Steam app": "échange de cartes pour un module · confirmez l'offre à {0} dans l'app Steam",
+    "card swap for an add-on · offer to {0} left for you to confirm in the Steam app · {1}": "échange de cartes pour un module · l'offre à {0} attend que vous la confirmiez dans l'app Steam · {1}"
   },
   "settings": {
     "BackupToTelegram": {
@@ -3946,6 +3954,10 @@
     "AddonTradesConfirm": {
       "label": "Confirmer les acceptations des modules venant d'inconnus",
       "tip": "DANGEREUX : confirme aussi, avec l'authentificateur d'ici, un échange qu'un module a accepté de quelqu'un qui n'est pas un de vos comptes - sans vous demander. Un module qui se trompe donne alors vos objets avant que vous le voyiez. Désactivé : ces échanges sont acceptés mais attendent que vous les confirmiez dans l'application Steam. Désactivé par défaut."
+    },
+    "AddonSendSwaps": {
+      "label": "Laisser les modules envoyer des échanges de cartes à d'autres personnes",
+      "tip": "Laisse les modules que vous avez installés envoyer, depuis ce compte, des échanges de cartes à échanger un contre un à des personnes hors de gamer.farm, par exemple pour échanger des doubles avec des bots de cartes publics. Seules des cartes normales en trop partent : jamais sa dernière copie d'une carte, jamais une dont un badge en cours a encore besoin, jamais rien de vos listes « ne jamais toucher ». Une offre n'est confirmée d'elle-même que si chaque carte donnée est compensée par une carte du même jeu qui arrive et qu'aucune de vos collections ne recule ; toute autre attend que vous la confirmiez dans l'app Steam. Jamais sur un compte en mode humain. Uniquement pour des modules de confiance. Désactivé par défaut."
     },
     "TradeDelayMinMinutes": {
       "label": "Répondre à une offre d'échange après au moins",

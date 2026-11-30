@@ -91,6 +91,8 @@ public static partial class Commands {
 		new("offers", "[account|all]", GroupTrades, "Live trade offers, straight from Steam: what's waiting to be accepted, what's been sent, and anything stuck on a confirmation or a trade hold."),
 		new("trade", "accept|decline <account> <number|all> | cancel <account> <offer id|all>", GroupTrades, "Answer a trade offer yourself, by the number 'offers' and the announcements give it. Accepting one that sends items out confirms it too when this account's authenticator is in gamer.farm. You asked, so that is the confirmation. 'trade cancel' takes back offers the account sent that haven't gone through, such as one stuck waiting on a confirmation."),
 		new("send", "<account|all> [to <account>] [types]", GroupTrades, "Send an account's tradable items to the account listed under Trades, or 'to' another of your accounts. Types as in the send setting (cards, foils, backgrounds, emoticons, boosters, gems, all); leave them off for what the send setting says, or trading cards when sending 'to' an account.", "", "loot"),
+		new("sendswap", "<account> <steamID64> <token> {\"give\":[{\"app\":753,\"context\":\"6\",\"id\":\"123\"}],\"want\":[...]}", GroupTrades,
+			"For add-ons: send a one for one trading card swap to a Steam user outside gamer.farm, by SteamID64 and trade token. The JSON names the cards to give from this account and to ask for in return, at most 25 a side. Off until the account's \"Let add-ons send card swaps to other people\" is on, and never on a human-mode account. Only spare normal cards are given - never the last copy, never one a badge still needs; otherwise nothing is sent and it says which cards. It is confirmed with the authenticator only when Steam's own offer shows every card given matched by one from the same game coming in; any other waits for you in the Steam app."),
 		new("swaps", "[account] | preview|on|off|check <account> | sync", GroupTrades, "Card swaps with other gamer.farm users: whether each account swaps, today's swaps, matches waiting and offers out. 'swaps preview <account>' shows how many spare cards it could swap and the limits; 'swaps on <account>' turns it on (the same as the switch in its settings, after its preview); 'swaps off <account>' turns it off, and gamer.mom deletes its SteamID and trade link. 'swaps sync' asks gamer.mom for new matches now. 'swaps check <account>' only tries the account's sign-in through Steam that swaps need, and says whether it works - it sends nothing to gamer.mom and turns nothing on."),
 
 		new("2fa", "[account]", GroupGuard, "Show this account's Steam Guard code, if its authenticator is set up here. Without an account, every account's code.", "guard"),
@@ -311,6 +313,10 @@ public static partial class Commands {
 
 			case "set":
 				return SetMasked(line, parts);
+
+			// 'sendswap <account> <steamID64> <token> <json>': the trade token is a credential, never in the log.
+			case "sendswap" when parts.Length > 3:
+				return Slots(line, parts, (_, i) => i == 3 ? "***" : null);
 
 			default:
 				return (line, []);
@@ -673,7 +679,7 @@ public static partial class Commands {
 	/// </summary>
 	public static bool SteamChatRefuses(string command) =>
 		command is "set" or "anywhere" or "dashboard" or "unlock" or "update" or "import" or "redeem" or "keys" or "answer"
-			or "add" or "reload" or "plugins" or "notify" or "screen" or "match" or "theme" or "mini"
+			or "add" or "reload" or "plugins" or "notify" or "screen" or "match" or "sendswap" or "theme" or "mini"
 			// 1.8.2: another account's settings written over this one's - as 'set' is.
 			or "copy"
 			// Open in Steam signs this PC's Steam client in - it only makes sense at the PC, never from a chat.
@@ -1025,6 +1031,7 @@ public static partial class Commands {
 				"wake" or "wakeup" or "skipsleep" => Wake(mgr, rest),
 				"redeem" => await RedeemAsync(mgr, rest, line).ConfigureAwait(false),
 				"send" or "loot" => await SendAsync(mgr, rest).ConfigureAwait(false),
+				"sendswap" => await SendSwapAsync(mgr, rest, line).ConfigureAwait(false),
 				"2fa" or "guard" => TwoFactor(mgr, AllIsEvery(rest)),
 				"confirmations" => await ConfirmationsAsync(mgr, AllIsEvery(rest)).ConfigureAwait(false),
 				"confirm" => await AnswerConfirmationsAsync(mgr, rest, true).ConfigureAwait(false),

@@ -3484,7 +3484,15 @@
     "Steam didn't take the vote for {0} in the Steam Awards - it tries again at the next look": "Steam 没有接受在 Steam 大奖中投给 {0} 的票 - 下次查看时再试",
     "{0} - next one waits: {1}": "{0} - 下一个在等待：{1}",
     "{0} of them skipped - nothing this account played fits them": "其中 {0} 个已跳过 - 这个账户玩过的游戏没有适合它们的",
-    "next award step waits: {0}": "大奖的下一步在等待：{0}"
+    "next award step waits: {0}": "大奖的下一步在等待：{0}",
+    "it isn't the offer that was asked for": "这不是所要求的报价",
+    "not every item on it is a normal trading card": "其中并非每件物品都是普通集换式卡牌",
+    "it would set back a set": "会让一套卡组倒退",
+    "card swap for an add-on · offer sent to {0} · {1} card(s) each way": "附加组件的卡牌交换 · 已向 {0} 发送报价 · 双方各 {1} 张",
+    "card swap for an add-on · confirm the offer to {0} from Steam's email": "附加组件的卡牌交换 · 请在 Steam 的邮件里确认给 {0} 的报价",
+    "Steam didn't say what's on the offer": "Steam 没有说明报价里有什么",
+    "card swap for an add-on · confirm the offer to {0} in the Steam app": "附加组件的卡牌交换 · 请在 Steam 应用中确认给 {0} 的报价",
+    "card swap for an add-on · offer to {0} left for you to confirm in the Steam app · {1}": "附加组件的卡牌交换 · 给 {0} 的报价留待你在 Steam 应用中确认 · {1}"
   },
   "settings": {
     "BackupToTelegram": {
@@ -3946,6 +3954,10 @@
     "AddonTradesConfirm": {
       "label": "确认附加组件从陌生人那里接受的交易",
       "tip": "危险：附加组件从不是你自己账号的人那里接受的交易，也会用这里的令牌直接确认 - 不问你。附加组件出了错，你还没看到物品就已经送出去了。关闭时，这些交易会被接受，但要等你在 Steam 应用里自己确认。默认关闭。"
+    },
+    "AddonSendSwaps": {
+      "label": "让附加组件向他人发送卡牌交换",
+      "tip": "允许你安装的附加组件从这个账号向 gamer.farm 之外的人发送一换一的集换式卡牌交换，例如和公开的卡牌机器人交换重复卡。只会送出多余的普通卡牌：绝不送出某张卡的最后一张，绝不送出正在升级的徽章仍需要的卡，绝不送出你“永不动用”列表上的任何东西。只有当送出的每张卡都有一张同一游戏的卡换回来，而且你的任何卡组都不会倒退时，报价才会自动确认；其他报价都等你在 Steam 应用中确认。绝不用于人类模式的账号。只给你信任的附加组件用。默认关闭。"
     },
     "TradeDelayMinMinutes": {
       "label": "回复交易报价前至少等待",

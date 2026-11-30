@@ -3484,7 +3484,15 @@
     "Steam didn't take the vote for {0} in the Steam Awards - it tries again at the next look": "Steam no aceptó el voto por {0} en los Steam Awards; lo intenta de nuevo en la próxima revisión",
     "{0} - next one waits: {1}": "{0} - el siguiente espera: {1}",
     "{0} of them skipped - nothing this account played fits them": "{0} de ellas saltadas: nada de lo que jugó esta cuenta encaja",
-    "next award step waits: {0}": "el siguiente paso de los premios espera: {0}"
+    "next award step waits: {0}": "el siguiente paso de los premios espera: {0}",
+    "it isn't the offer that was asked for": "no es la oferta que se pidió",
+    "not every item on it is a normal trading card": "no todos sus objetos son cartas coleccionables normales",
+    "it would set back a set": "retrasaría una colección",
+    "card swap for an add-on · offer sent to {0} · {1} card(s) each way": "intercambio de cartas para un complemento · oferta enviada a {0} · {1} carta(s) en cada sentido",
+    "card swap for an add-on · confirm the offer to {0} from Steam's email": "intercambio de cartas para un complemento · confirma la oferta a {0} desde el correo de Steam",
+    "Steam didn't say what's on the offer": "Steam no dijo qué hay en la oferta",
+    "card swap for an add-on · confirm the offer to {0} in the Steam app": "intercambio de cartas para un complemento · confirma la oferta a {0} en la app de Steam",
+    "card swap for an add-on · offer to {0} left for you to confirm in the Steam app · {1}": "intercambio de cartas para un complemento · la oferta a {0} queda para que la confirmes en la app de Steam · {1}"
   },
   "settings": {
     "BackupToTelegram": {
@@ -3946,6 +3954,10 @@
     "AddonTradesConfirm": {
       "label": "Confirmar lo que un complemento acepte de desconocidos",
       "tip": "PELIGROSO: también confirma, con el autenticador de aquí, un intercambio que un complemento aceptó de alguien que no es una de tus cuentas - sin preguntarte. Un complemento equivocado regala entonces tus objetos antes de que lo veas. Desactivado: esos intercambios se aceptan, pero esperan a que los confirmes en la app de Steam. Desactivado por defecto."
+    },
+    "AddonSendSwaps": {
+      "label": "Dejar que los complementos envíen intercambios de cartas a otras personas",
+      "tip": "Deja que los complementos que instalaste envíen intercambios de cartas coleccionables uno por uno desde esta cuenta a personas fuera de gamer.farm, por ejemplo para cambiar duplicadas con bots públicos de cartas. Solo salen cartas normales sobrantes: nunca su última copia de una carta, nunca una que aún necesite una insignia en la que trabaja, nunca nada de tus listas de \"no tocar nunca\". Una oferta se confirma sola solo cuando cada carta que da tiene a cambio una carta del mismo juego que entra y ninguna de tus colecciones pierde progreso; cualquier otra espera a que la confirmes en la app de Steam. Nunca en una cuenta en modo humano. Solo para complementos en los que confíes. Desactivado por defecto."
     },
     "TradeDelayMinMinutes": {
       "label": "Responder a una oferta tras al menos",

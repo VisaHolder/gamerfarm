@@ -27,7 +27,7 @@ public static class Seller {
 		}
 	}
 	private const uint SteamApp = 753;
-	private const int MaxBadgeLevel = 5;
+	internal const int MaxBadgeLevel = 5;
 
 	/// <summary>The market's floor: 3 cents to the buyer, of which the seller gets 1.</summary>
 	private const int MinBuyerCents = 3;

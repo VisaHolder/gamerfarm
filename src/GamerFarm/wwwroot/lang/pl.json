@@ -3484,7 +3484,15 @@
     "Steam didn't take the vote for {0} in the Steam Awards - it tries again at the next look": "Steam nie przyjął głosu na {0} w Steam Awards - spróbuje ponownie przy następnym sprawdzeniu",
     "{0} - next one waits: {1}": "{0} - następna czeka: {1}",
     "{0} of them skipped - nothing this account played fits them": "{0} z nich pominięto - nic, w co grało to konto, do nich nie pasuje",
-    "next award step waits: {0}": "następny krok nagród czeka: {0}"
+    "next award step waits: {0}": "następny krok nagród czeka: {0}",
+    "it isn't the offer that was asked for": "to nie ta oferta, o którą proszono",
+    "not every item on it is a normal trading card": "nie każdy przedmiot w niej jest zwykłą kartą kolekcjonerską",
+    "it would set back a set": "cofnęłaby zestaw",
+    "card swap for an add-on · offer sent to {0} · {1} card(s) each way": "wymiana kart dla dodatku · oferta wysłana do {0} · {1} kart(a) w każdą stronę",
+    "card swap for an add-on · confirm the offer to {0} from Steam's email": "wymiana kart dla dodatku · potwierdź ofertę do {0} w e-mailu od Steam",
+    "Steam didn't say what's on the offer": "Steam nie podał, co jest w ofercie",
+    "card swap for an add-on · confirm the offer to {0} in the Steam app": "wymiana kart dla dodatku · potwierdź ofertę do {0} w aplikacji Steam",
+    "card swap for an add-on · offer to {0} left for you to confirm in the Steam app · {1}": "wymiana kart dla dodatku · oferta do {0} czeka, aż potwierdzisz ją w aplikacji Steam · {1}"
   },
   "settings": {
     "BackupToTelegram": {
@@ -3946,6 +3954,10 @@
     "AddonTradesConfirm": {
       "label": "Potwierdzaj to, co dodatek przyjął od obcych",
       "tip": "NIEBEZPIECZNE: potwierdza też, uwierzytelniaczem stąd, wymianę, którą dodatek przyjął od kogoś, kto nie jest twoim kontem - bez pytania cię. Błędny dodatek odda wtedy twoje przedmioty, zanim to zobaczysz. Wyłączone: takie wymiany są przyjmowane, ale czekają, aż potwierdzisz je w aplikacji Steam. Domyślnie wyłączone."
+    },
+    "AddonSendSwaps": {
+      "label": "Pozwól dodatkom wysyłać wymiany kart innym osobom",
+      "tip": "Pozwala zainstalowanym dodatkom wysyłać z tego konta wymiany kart kolekcjonerskich jeden za jeden do osób spoza gamer.farm, na przykład wymieniać duplikaty z publicznymi botami kart. Wychodzą tylko zbędne zwykłe karty: nigdy ostatnia kopia karty, nigdy taka, której wciąż potrzebuje odznaka, nad którą pracuje, nigdy nic z twoich list \"nigdy nie ruszaj\". Oferta potwierdza się sama tylko wtedy, gdy za każdą oddawaną kartę przychodzi karta z tej samej gry i żaden twój zestaw nie traci postępu; każda inna czeka, aż potwierdzisz ją w aplikacji Steam. Nigdy na koncie w trybie człowieka. Tylko dla dodatków, którym ufasz. Domyślnie wyłączone."
     },
     "TradeDelayMinMinutes": {
       "label": "Odpowiedz na ofertę wymiany po co najmniej",

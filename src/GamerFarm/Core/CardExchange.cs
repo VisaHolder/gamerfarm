@@ -591,7 +591,7 @@ public static partial class CardExchange {
 	// ── checking an offer that came in ───────────────────────────────────────
 
 	/// <summary>An ordinary (not foil) trading card, one item, that Steam said what it is.</summary>
-	private static bool Normal(TradeOffers.Item i) => (i.App == 753) && (i.Context == "6") && (i.Amount == 1) && (i.Game != 0) && i.Described
+	internal static bool Normal(TradeOffers.Item i) => (i.App == 753) && (i.Context == "6") && (i.Amount == 1) && (i.Game != 0) && i.Described
 		&& i.Type.EndsWith("Trading Card", StringComparison.Ordinal) && !i.Type.Contains("Foil", StringComparison.OrdinalIgnoreCase);
 
 	/// <summary>

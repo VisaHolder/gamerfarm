@@ -3484,7 +3484,15 @@
     "Steam didn't take the vote for {0} in the Steam Awards - it tries again at the next look": "Steam, Steam Ödülleri'nde {0} için oyu kabul etmedi - bir sonraki bakışta yeniden dener",
     "{0} - next one waits: {1}": "{0} - sıradaki bekliyor: {1}",
     "{0} of them skipped - nothing this account played fits them": "bunlardan {0} tanesi atlandı - bu hesabın oynadığı hiçbir oyun onlara uymuyor",
-    "next award step waits: {0}": "ödüllerin sıradaki adımı bekliyor: {0}"
+    "next award step waits: {0}": "ödüllerin sıradaki adımı bekliyor: {0}",
+    "it isn't the offer that was asked for": "istenen teklif bu değil",
+    "not every item on it is a normal trading card": "içindeki her eşya normal bir koleksiyon kartı değil",
+    "it would set back a set": "bir seti geriye götürür",
+    "card swap for an add-on · offer sent to {0} · {1} card(s) each way": "eklenti için kart takası · {0} kişisine teklif gönderildi · her yöne {1} kart",
+    "card swap for an add-on · confirm the offer to {0} from Steam's email": "eklenti için kart takası · {0} kişisine teklifi Steam'in e-postasından onayla",
+    "Steam didn't say what's on the offer": "Steam teklifte ne olduğunu söylemedi",
+    "card swap for an add-on · confirm the offer to {0} in the Steam app": "eklenti için kart takası · {0} kişisine teklifi Steam uygulamasında onayla",
+    "card swap for an add-on · offer to {0} left for you to confirm in the Steam app · {1}": "eklenti için kart takası · {0} kişisine teklif Steam uygulamasında onaylaman için bekliyor · {1}"
   },
   "settings": {
     "BackupToTelegram": {
@@ -3946,6 +3954,10 @@
     "AddonTradesConfirm": {
       "label": "Eklentilerin yabancılardan kabul ettiklerini onayla",
       "tip": "TEHLİKELİ: bir eklentinin, senin hesaplarından biri olmayan birinden kabul ettiği takası da buradaki doğrulayıcıyla onaylar - sana sormadan. Hatalı bir eklenti o zaman eşyalarını sen görmeden verir. Kapalıyken bu takaslar kabul edilir ama Steam uygulamasında senin onaylaman için bekler. Varsayılan olarak kapalı."
+    },
+    "AddonSendSwaps": {
+      "label": "Eklentilerin başkalarına kart takası göndermesine izin ver",
+      "tip": "Yüklediğin eklentilerin bu hesaptan gamer.farm dışındaki kişilere bire bir koleksiyon kartı takası göndermesine izin verir, örneğin herkese açık kart botlarıyla kopya kartları takaslamak için. Yalnızca fazla normal kartlar gider: bir kartın son kopyası asla, üzerinde çalıştığı bir rozetin hâlâ ihtiyaç duyduğu kart asla, \"asla dokunma\" listelerindeki hiçbir şey asla. Bir teklif yalnızca verdiği her karta karşılık aynı oyundan bir kart geliyorsa ve setlerinden hiçbiri ilerleme kaybetmiyorsa kendiliğinden onaylanır; diğerleri Steam uygulamasında onaylaman için bekler. İnsan modundaki bir hesapta asla. Yalnızca güvendiğin eklentiler için. Varsayılan olarak kapalı."
     },
     "TradeDelayMinMinutes": {
       "label": "Takas teklifine en erken şu kadar sonra yanıt ver",

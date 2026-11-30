@@ -17,7 +17,7 @@ In the app, `help` lists them all and `help <command>` explains one. It explains
 | **[Accounts](#accounts)** | `status` `start` `stop` `restart` `pause` `resume` `add` `copy` `remove` `enable` `disable` `stuck` `steam` |
 | **[Playing](#playing)** | `play` `gamename` `persona` `nickname` `grind` `human` `habits` `wake` `hours` `rotation` `selfcheck` |
 | **[Trading cards](#trading-cards)** | `cards` `drops` `match` `sell` `booster` `spare` `craft` `buy` `sets` `addmoney` `levelup` |
-| **[Trades & items](#trades--items)** | `offers` `trade` `send` `swaps` |
+| **[Trades & items](#trades--items)** | `offers` `trade` `send` `sendswap` `swaps` |
 | **[Steam Guard](#steam-guard)** | `2fa` `confirmations` `confirm` `deny` |
 | **[Achievements](#achievements)** | `achievements` `hunt` `dlc` |
 | **[Free stuff & keys](#free-stuff--keys)** | `freegames` `freeitems` `queue` `events` `redeem` `keys` |
@@ -26,7 +26,7 @@ In the app, `help` lists them all and `help <command>` explains one. It explains
 | **[The app](#the-app)** | `log` `stats` `report` `notify` `plugins` `addons` `tutorial` `help` `theme` `mini` `dashboard` `anywhere` `clear` `visitors` `version` `update` `answer` `exit` |
 | **[Advanced](#advanced)** | `fairswap` `addlicense` `reload` `screen` |
 
-88 commands in all.
+89 commands in all.
 
 ## Accounts
 
@@ -85,6 +85,7 @@ In the app, `help` lists them all and `help <command>` explains one. It explains
 | `offers [account\|all]` | Live trade offers, straight from Steam: what's waiting to be accepted, what's been sent, and anything stuck on a confirmation or a trade hold. |
 | `trade accept\|decline <account> <number\|all> \| cancel <account> <offer id\|all>` | Answer a trade offer yourself, by the number 'offers' and the announcements give it. Accepting one that sends items out confirms it too when this account's authenticator is in gamer.farm. You asked, so that is the confirmation. 'trade cancel' takes back offers the account sent that haven't gone through, such as one stuck waiting on a confirmation. |
 | `send <account\|all> [to <account>] [types]` | Send an account's tradable items to the account listed under Trades, or 'to' another of your accounts. Types as in the send setting (cards, foils, backgrounds, emoticons, boosters, gems, all); leave them off for what the send setting says, or trading cards when sending 'to' an account. |
+| `sendswap <account> <steamID64> <token> {"give":[{"app":753,"context":"6","id":"123"}],"want":[...]}` | For add-ons: send a one for one trading card swap to a Steam user outside gamer.farm, by SteamID64 and trade token. The JSON names the cards to give from this account and to ask for in return, at most 25 a side. Off until the account's "Let add-ons send card swaps to other people" is on, and never on a human-mode account. Only spare normal cards are given - never the last copy, never one a badge still needs; otherwise nothing is sent and it says which cards. It is confirmed with the authenticator only when Steam's own offer shows every card given matched by one from the same game coming in; any other waits for you in the Steam app. |
 | `swaps [account] \| preview\|on\|off\|check <account> \| sync` | Card swaps with other gamer.farm users: whether each account swaps, today's swaps, matches waiting and offers out. 'swaps preview <account>' shows how many spare cards it could swap and the limits; 'swaps on <account>' turns it on (the same as the switch in its settings, after its preview); 'swaps off <account>' turns it off, and gamer.mom deletes its SteamID and trade link. 'swaps sync' asks gamer.mom for new matches now. 'swaps check <account>' only tries the account's sign-in through Steam that swaps need, and says whether it works - it sends nothing to gamer.mom and turns nothing on. |
 
 ## Steam Guard

@@ -57,6 +57,14 @@ trade when Steam would hold it. Its offers wait like any other. A trade it accep
 confirm it in the Steam app, unless you also turn on *Confirm add-on accepts from strangers* - which is dangerous: a
 wrong add-on then gives your items away before you see it. How an add-on does this: [PLUGINS.md](../PLUGINS.md#answering-trade-offers).
 
+**Add-ons can send card swaps too**, if you let them: *Let add-ons send card swaps to other people* (`AddonSendSwaps`,
+Show advanced, off, under Card swaps; not shown in human mode). An add-on can then offer one for one trading card swaps from
+that account to people outside gamer.farm, for example swapping duplicates with public card bots. Only spare normal cards
+go: never the last copy of a card, never one a badge it's working on still needs, nothing on your "never touch" lists.
+An offer is confirmed by itself only when Steam's own offer shows every card given matched by a card from the same game
+coming in, with none of your sets losing progress; any other waits for you to confirm it in the Steam app. Never on a
+human-mode account, whatever the switch says. How an add-on does this: [PLUGINS.md](../PLUGINS.md#sending-card-swaps).
+
 *Send items to* (`TradeMasters`, Show advanced) is only where `send` and the timed sends go - a name or a SteamID64, the
 first one used. Nobody on it can take anything; that's *Your other accounts*.
 

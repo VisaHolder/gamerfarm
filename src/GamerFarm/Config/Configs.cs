@@ -1312,6 +1312,13 @@ public sealed class BotConfig {
 	/// owner's phone.
 	/// </summary>
 	public bool AddonTradesConfirm { get; set; }
+
+	/// <summary>
+	/// 2.0.8 (PR #10): let add-ons send one for one card swaps to people outside gamer.farm with the 'sendswap' command. Off by
+	/// default, never on a human-mode account. Only spare normal cards go, and an offer is confirmed by itself only when
+	/// Steam's own offer shows a fair swap within each game (Commands.SendSwap.cs); otherwise it waits for the owner's phone.
+	/// </summary>
+	public bool AddonSendSwaps { get; set; }
 	public int TradeDelayMinMinutes { get; set; } = 2;
 	public int TradeDelayMaxMinutes { get; set; } = 15;
 	public string SendItemTypes { get; set; } = "cards";
