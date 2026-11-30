@@ -1,5 +1,5 @@
 {
-  "serial": 13,
+  "serial": 14,
   "addons": [
     {
       "id": "rep4rep",
@@ -27,8 +27,8 @@
         "version": "1.0.3",
         "minAppVersion": "2.0.1",
         "file": "gamerfarm.rep4rep.dll",
-        "url": "https://github.com/VisaHolder/gamerfarm/releases/download/v2.0.5/gamerfarm.rep4rep.dll",
-        "sha256": "1e43403e73875608cee88f257cf4698b0b903155974a1835fdd10ed83cd0f53d"
+        "url": "https://github.com/VisaHolder/gamerfarm/releases/download/v2.0.6/gamerfarm.rep4rep.dll",
+        "sha256": "166299587156f23f0c5e68607ed2976053c8869313c0d3070ae5a3fffc0d70ce"
       },
       "source": "https://github.com/VisaHolder/gamerfarm/tree/main/addons/rep4rep"
     }
