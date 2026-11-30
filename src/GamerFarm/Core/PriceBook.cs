@@ -435,8 +435,8 @@ public static partial class PriceBook {
 	// Which price: the LOWEST LISTING - what one would cost to buy right now - everywhere, never the median.
 	//
 	// It used to be the median, from priceoverview, one request per item: 931 items was 931 requests and two hours. The
-	// market's search answers for a whole game's cards, backgrounds and emoticons at once, or every wear of a skin at
-	// once, but it only knows the lowest listing - so that is the one number used, whichever way a price was asked.
+	// market's search answers for a whole game's cards, backgrounds and emoticons at once (a skin's wears too, until the market was
+	// rebuilt in 2026-11), but it only knows the lowest listing - so that is the one number used, whichever way a price was asked.
 	// Measured on the same items both ways it is the same figure (an AK-47 | Redline FT: $34.88 from the search and as
 	// priceoverview's lowest, $34.42 median; a booster pack $0.13 all three), and a price that meant a different thing
 	// depending on how it happened to be fetched would make a total of nothing in particular.
@@ -676,8 +676,8 @@ public static partial class PriceBook {
 
 	/// <summary>One page of a market search, every price on it remembered - not only the ones asked for. Gate held.</summary>
 	private static async Task<(bool Answered, bool AskAgain, bool Fault, bool Trouble)> SearchLockedAsync(Ask ask, CancellationToken ct) {
-		// count=100 is only the most it may send: signed out, Steam sends ten whatever is asked, and the page says so.
-		(string? json, bool again, bool trouble) = await AskLockedAsync($"{ask.Search}&start={ask.Start}&count=100&currency={Currency}&l=english", SearchKey(ask.PageKey), ct).ConfigureAwait(false);
+		// count=100 is only the most it may send: the old search sent ten signed out, the new one a hundred - the page says so.
+		(string? json, bool again, bool trouble) = await AskLockedAsync($"{ask.Search}&start={ask.Start}&count={MarketSearch.PageSize}", SearchKey(ask.PageKey), ct).ConfigureAwait(false);
 
 		if (json == null) {
 			return (false, again, false, trouble);
@@ -785,7 +785,7 @@ public static partial class PriceBook {
 			return (null, false, false);
 		}
 
-		bool search = pathAndQuery.StartsWith("/market/search/", StringComparison.Ordinal);
+		bool search = MarketSearch.IsSearch(pathAndQuery);
 
 		// The level planner's search, while searches are being refused - or while a refused one waits on the single
 		// lookup that says whether it was the searches or the market's limit: another search would only be refused too.
@@ -835,12 +835,35 @@ public static partial class PriceBook {
 		}
 
 		int way = _way;
-		using HttpResponseMessage response = await (way == 0 ? Http : HttpB).GetAsync("https://steamcommunity.com" + pathAndQuery, ct).ConfigureAwait(false);
+
+		// A search is written as the new search page's address and asked through that page's own query, as JSON - the page
+		// itself is megabytes (see MarketSearch). The retired /market/search/render/ is asked as it is: it answers 404.
+		string sent = (search ? MarketSearch.ToAction(pathAndQuery) : null) ?? pathAndQuery;
+		using HttpRequestMessage request = new(HttpMethod.Get, "https://steamcommunity.com" + sent);
+
+		if (MarketSearch.IsAction(sent)) {
+			request.Headers.TryAddWithoutValidation(MarketSearch.RequestTypeHeader, "queryAction");
+		}
+
+		using HttpResponseMessage response = await (way == 0 ? Http : HttpB).SendAsync(request, ct).ConfigureAwait(false);
 		string? body = response.IsSuccessStatusCode ? await response.Content.ReadAsStringAsync(ct).ConfigureAwait(false) : null;
 
 		// Turned down: 429, 403, or a web page where the prices should be - what a firewall sends instead of an answer.
 		if (response.StatusCode is HttpStatusCode.TooManyRequests or HttpStatusCode.Forbidden || ((body != null) && body.AsSpan().TrimStart().StartsWith("<", StringComparison.Ordinal))) {
 			return (null, Refused(way, search), false);
+		}
+
+		// A retired search endpoint answers 404 for good, not only while Steam is unwell: that search is refused, but
+		// not by the way it was asked - flipping ways would only send the next single lookup somewhere that doesn't
+		// match the doubt, so leave searches to that lookup (see Answered and SearchOff). This is NOT a pause of every
+		// market lookup: priceoverview still answers, and a sale waiting on its price must not be frozen for two minutes
+		// by a shortlist request (live, 2026-11: /market/search/render/ 404s while "753-Sack of Gems" has real prices).
+		// A 404 on priceoverview is still the market's trouble below.
+		if ((response.StatusCode == HttpStatusCode.NotFound) && search) {
+			_searchDoubt = way;
+			Log.Debug(new Said("the market no longer has this search page (404) - the next request asks for one item, to see whether it's only searches"));
+
+			return (null, true, false);
 		}
 
 		// Not a refusal - Steam's own trouble, a 500 or a 502, or an answer with nothing in it: a couple of minutes, and no
@@ -860,7 +883,9 @@ public static partial class PriceBook {
 
 		Answered(way, search, key);
 
-		return (body, false, false);
+		// Read back into the old search's shape - what every reader of a search page reads. Not a search answer at all: as
+		// it came, and its reader finds no results list in it (a fault, see Faulted).
+		return (search ? MarketSearch.ToLegacy(body) ?? body : body, false, false);
 	}
 
 	/// <summary>
@@ -1231,17 +1256,17 @@ public static partial class PriceBook {
 	/// </summary>
 	private static (string Search, uint App) SearchFor(string key, List<(uint App, string Hash)> members) {
 		if (key.StartsWith("753:", StringComparison.Ordinal)) {
-			string search = $"/market/search/render/?norender=1&appid=753&category_753_Game[]=tag_app_{key[4..]}";
+			string search = $"{MarketSearch.Page}appid=753{MarketSearch.Game(uint.Parse(key.AsSpan(4), CultureInfo.InvariantCulture))}";
 			List<int> kinds = [.. members.Select(static m => KindOf(m.Hash)).Distinct().Order()];
 
 			if (!kinds.Contains(0)) {
 				foreach (int cls in kinds.Select(static k => k >= 20 ? 2 : k).Distinct().Order()) {
-					search += $"&category_753_item_class[]=tag_item_class_{cls}";
+					search += MarketSearch.ItemClass(cls);
 				}
 
 				// The border only narrows cards - anything else has none, and would be filtered out with it.
 				if (kinds.All(static k => k >= 20) && (kinds.Count == 1)) {
-					search += $"&category_753_cardborder[]=tag_cardborder_{kinds[0] - 20}";
+					search += MarketSearch.Border(kinds[0] - 20);
 				}
 			}
 
@@ -1254,7 +1279,27 @@ public static partial class PriceBook {
 		// The search reads "|" as something else and finds nothing: "AK-47 | Redline" -> 0 results, "AK-47 Redline" -> 10.
 		string query = string.Join(' ', key[(colon + 1)..].Replace('|', ' ').Split(' ', StringSplitOptions.RemoveEmptyEntries));
 
-		return ($"/market/search/render/?norender=1&appid={app}&search_descriptions=0&query={Uri.EscapeDataString(query)}", app);
+		return ($"{MarketSearch.Page}appid={app}&q={Uri.EscapeDataString(query)}", app);
+	}
+
+	/// <summary>"Skins are priced one at a time" has been said.</summary>
+	private static int _saidSkins;
+
+	/// <summary>
+	/// Whether a group's search can price its members. Steam's own items, yes. A skin's, no longer: since the market was
+	/// rebuilt (2026-11-23) its search shows every wear of a skin as ONE result, with one price that isn't any single
+	/// wear's (see MarketSearch) - so skins are asked one at a time, as priceoverview always could. Said once.
+	/// </summary>
+	private static bool Searchable(string groupKey) {
+		if (groupKey.StartsWith("753:", StringComparison.Ordinal)) {
+			return true;
+		}
+
+		if (Interlocked.Exchange(ref _saidSkins, 1) == 0) {
+			Log.Debug(new Said("the market's new search shows every wear of a skin as one result - skins are priced one at a time"));
+		}
+
+		return false;
 	}
 
 	/// <summary>The cheapest next request for what's left, which is in priority order.</summary>
@@ -1272,6 +1317,10 @@ public static partial class PriceBook {
 
 		if (members.Count < 2) {
 			return single;   // one item: priceoverview is exactly one request; a search page might not even hold it
+		}
+
+		if (!Searchable(group.Key)) {
+			return single;   // a skin: the new search has no price for each wear
 		}
 
 		(string search, uint searchApp) = SearchFor(group.Key, members);
@@ -1316,7 +1365,7 @@ public static partial class PriceBook {
 		Dictionary<string, List<(uint App, string Hash)>> groups = new(StringComparer.Ordinal);
 
 		foreach ((uint app, string hash) in waiting) {
-			if (!singles && (GroupOf(app, hash) is { } g)) {
+			if (!singles && (GroupOf(app, hash) is { } g) && g.Key.StartsWith("753:", StringComparison.Ordinal)) {
 				if (!groups.TryGetValue(g.Key, out List<(uint App, string Hash)>? list)) {
 					groups[g.Key] = list = [];
 				}

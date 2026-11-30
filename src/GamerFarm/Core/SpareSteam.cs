@@ -756,7 +756,7 @@ public static class SparePrices {
 		Dictionary<string, Row> items = new(StringComparer.Ordinal);
 
 		for (int start = 0, pages = 0; pages < 20; pages++) {
-			(string? json, _) = await Get($"/market/search/render/?norender=1&appid=753&category_753_Game[]=tag_app_{app}&start={start}&count=100&currency={UsDollar}&l=english", ct).ConfigureAwait(false);
+			(string? json, _) = await Get($"{MarketSearch.Page}appid=753{MarketSearch.Game(app)}&start={start}&count={MarketSearch.PageSize}", ct).ConfigureAwait(false);
 
 			if (ParseSearch(json) is not { } page) {
 				return false;

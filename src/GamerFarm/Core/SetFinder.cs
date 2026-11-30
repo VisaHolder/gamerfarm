@@ -75,14 +75,14 @@ public sealed class SetFinder {
 	/// <summary>The time between batches while the cheapest sets are still being read.</summary>
 	public static TimeSpan CatchUpGap() => Rng.Minutes(12, 18);
 
-	/// <summary>The market's normal trading card search: Steam's own items, trading cards, normal (not foil), in English.</summary>
-	private const string Search = "/market/search/render/?norender=1&appid=753&category_753_item_class[]=tag_item_class_2&category_753_cardborder[]=tag_cardborder_0&l=english";
+	/// <summary>The market's normal trading card search: Steam's own items, trading cards, normal (not foil).</summary>
+	private static readonly string Search = MarketSearch.NormalCards;
 
-	/// <summary>One page of the walk: cheapest first, US dollars (the only currency the search answers in).</summary>
-	internal static string WalkPage(int start) => $"{Search}&sort_column=price&sort_dir=asc&start={start}&count=100&currency=1";
+	/// <summary>One page of the walk: cheapest first, US dollars (the only currency the search answers in, signed out).</summary>
+	internal static string WalkPage(int start) => $"{Search}&{MarketSearch.CheapestFirst}&start={start}&count={MarketSearch.PageSize}";
 
 	/// <summary>One page of a game's own search: its whole set.</summary>
-	internal static string GamePage(uint app, int start) => $"{Search}&category_753_Game[]=tag_app_{app}&start={start}&count=100&currency=1";
+	internal static string GamePage(uint app, int start) => $"{Search}{MarketSearch.Game(app)}&start={start}&count={MarketSearch.PageSize}";
 
 	/// <summary>A known whole set: its cards, each one's cheapest listing in US cents, the fewest listings of any card, and when the oldest was seen.</summary>
 	public sealed record KnownSet(uint App, string Game, IReadOnlyList<string> Cards, IReadOnlyDictionary<string, int> Usd, int Depth, DateTime Seen) {

@@ -377,7 +377,7 @@ public static class LevelPlanner {
 	/// <summary>Steam's currency id for the US dollar - the only one its market search answers in.</summary>
 	internal const int UsDollar = 1;
 
-	private const string Search = "/market/search/render/?norender=1&appid=753&category_753_item_class[]=tag_item_class_2&category_753_cardborder[]=tag_cardborder_0&l=english";
+	private static readonly string Search = MarketSearch.NormalCards;
 
 	/// <summary>A game's set price from the cache, or from the market if it's older than a day - null when the market
 	/// didn't answer. Asked = a request was actually sent: none is while the market's pause stands. In US dollars, always:
@@ -398,12 +398,12 @@ public static class LevelPlanner {
 		int total = 0, others = 0;
 		bool asked = false;
 
-		// The market hands out fewer than asked per page (ten, signed out), so page by what actually came back.
+		// The market may hand out fewer than asked per page (the old search sent ten, signed out), so page by what came back.
 		for (int start = 0; start < 300; ) {   // nobody makes a set of 300 cards
 			// In the price book's queue, not on a pace of its own: the same gap after whatever was asked last, and
 			// nothing while the market's pause stands. Signed out, like every price - a read needs no account, and an
 			// account's own market standing (a ban, no mobile authenticator) can get its session refused.
-			(string? json, bool sent) = await PriceBook.MarketGetAsync($"{Search}&category_753_Game[]=tag_app_{app}&start={start}&count=100&currency={cur}", ct).ConfigureAwait(false);
+			(string? json, bool sent) = await PriceBook.MarketGetAsync($"{Search}{MarketSearch.Game(app)}&start={start}&count={MarketSearch.PageSize}", ct).ConfigureAwait(false);
 			asked |= sent;
 
 			if (string.IsNullOrEmpty(json)) {
@@ -483,7 +483,7 @@ public static class LevelPlanner {
 
 		for (int start = 0, page = 0; (start < 200) && (page < 4); page++) {
 			const int cur = UsDollar;
-			(string? json, _) = await PriceBook.MarketGetAsync($"{Search}&sort_column=price&sort_dir=asc&start={start}&count=100&currency={cur}", ct).ConfigureAwait(false);
+			(string? json, _) = await PriceBook.MarketGetAsync($"{Search}&{MarketSearch.CheapestFirst}&start={start}&count={MarketSearch.PageSize}", ct).ConfigureAwait(false);
 
 			if (string.IsNullOrEmpty(json)) {
 				return null;
