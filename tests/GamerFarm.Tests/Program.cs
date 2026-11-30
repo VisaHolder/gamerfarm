@@ -16225,6 +16225,90 @@ if (Environment.GetEnvironmentVariable("NOCAT_BANPAGES") is { Length: > 0 } banP
 	Check("empty command: '/' alone says the same with '/'", slash == "Type a command after the '/' - 'help' lists them.", slash);
 }
 
+// ── 2.0.7: a slow command's limit - given up with a warning, never held for ever - and a "still going" line meanwhile ──
+{
+	string realRoot = GamerFarm.Config.ConfigStore.Root;
+	string tmpRoot = Path.Combine(Path.GetTempPath(), "nf-slowlimit-" + Guid.NewGuid().ToString("N"));
+	Directory.CreateDirectory(Path.Combine(tmpRoot, "config"));
+	GamerFarm.Config.ConfigStore.UseRoot(tmpRoot);
+	TimeSpan everyWas = Commands.StillGoingEvery, letGoWas = Commands.LetGoAfter;
+
+	try {
+		var lim = new GamerFarm.Core.Bot("lima", new GamerFarm.Config.BotConfig());
+		long seq = Log.Recent(1).LastOrDefault()?.Seq ?? 0;
+
+		// Work that listens: stops at the limit, a warning in the log, and the reply says it was given up.
+		var limitWatch = System.Diagnostics.Stopwatch.StartNew();
+		string stopped = await Commands.SlowAsync(new Commands.Slow("testlimit", "working out what's spare", Key: "testlimit preview", Limit: TimeSpan.FromMilliseconds(300)), [lim],
+			static async _ => { await Task.Delay(Timeout.Infinite, Commands.SlowToken); return "never"; }, TimeSpan.FromSeconds(10));
+		limitWatch.Stop();
+		List<Log.Entry> limitSaid = [.. Log.Since(seq).Where(static e => e.Source == "lima")];
+		Check("2.0.7 slow limit: work that never ends is given up at its limit - the reply says so, at once",
+			stopped.StartsWith("lima: testlimit preview: given up after", StringComparison.Ordinal) && (limitWatch.Elapsed < TimeSpan.FromSeconds(5)), $"{stopped} ({limitWatch.ElapsedMilliseconds} ms)");
+		Check("2.0.7 slow limit: given up is a warning in the log, under the account, with no exception text",
+			limitSaid.Any(static e => (e.Level == "WARN") && e.Text.StartsWith("testlimit preview: given up after", StringComparison.Ordinal))
+			&& !limitSaid.Any(static e => e.Text.Contains("Exception", StringComparison.Ordinal) || e.Text.Contains("cancel", StringComparison.OrdinalIgnoreCase)),
+			string.Join(" / ", limitSaid.Select(static e => $"{e.Level} {e.Text}")));
+		string after = await Commands.SlowAsync(new Commands.Slow("testlimit", "working out what's spare", Key: "testlimit preview", Limit: TimeSpan.FromMinutes(5)), [lim],
+			static _ => Task.FromResult("lima: done this time"), TimeSpan.FromSeconds(5));
+		Check("2.0.7 slow limit: given up, the account isn't held - asking again starts it over", after == "lima: done this time", after);
+
+		// Work that won't listen: let go a little after the limit, all the same.
+		Commands.LetGoAfter = TimeSpan.FromMilliseconds(200);
+		TaskCompletionSource<string> deaf = new(TaskCreationOptions.RunContinuationsAsynchronously);
+		limitWatch.Restart();
+		string letGo = await Commands.SlowAsync(new Commands.Slow("testdeaf", "working out what it would sell", Key: "testdeaf preview", Limit: TimeSpan.FromMilliseconds(200)), [lim],
+			_ => deaf.Task, TimeSpan.FromSeconds(10));
+		Check("2.0.7 slow limit: work that doesn't stop when told is let go soon after - never waited on for ever",
+			letGo.StartsWith("lima: testdeaf preview: given up after", StringComparison.Ordinal) && (limitWatch.Elapsed < TimeSpan.FromSeconds(5)), $"{letGo} ({limitWatch.ElapsedMilliseconds} ms)");
+		deaf.SetException(new InvalidOperationException("late"));   // its end, after it was let go, is looked at - no lost task
+		string deafAgain = await Commands.SlowAsync(new Commands.Slow("testdeaf", "working out what it would sell", Key: "testdeaf preview"), [lim],
+			static _ => Task.FromResult("lima: fine"), TimeSpan.FromSeconds(5));
+		Check("2.0.7 slow limit: let go, the account isn't held either", deafAgain == "lima: fine", deafAgain);
+
+		// No limit: the token is never cancelled, and quick work answers as ever.
+		bool cancellable = true;
+		string plain = await Commands.SlowAsync(new Commands.Slow("testplain", "doing it"), [lim],
+			_ => { cancellable = Commands.SlowToken.CanBeCanceled; return Task.FromResult("lima: plain"); }, TimeSpan.FromSeconds(5));
+		Check("2.0.7 slow limit: a command without a limit has a token that never cancels", (plain == "lima: plain") && !cancellable, $"{plain} {cancellable}");
+
+		// Still going: a line every so often, with the time so far and the market lookups meanwhile, which stacks.
+		Commands.StillGoingEvery = TimeSpan.FromMilliseconds(100);
+		seq = Log.Recent(1).LastOrDefault()?.Seq ?? 0;
+		string going = await Commands.SlowAsync(new Commands.Slow("testgoing", "working out what's spare", Key: "testgoing preview"), [lim],
+			static async _ => { await Task.Delay(450); return "lima: took a while"; }, TimeSpan.FromSeconds(5));
+		List<Log.Entry> goingSaid = [.. Log.Since(seq).Where(static e => (e.Source == "lima") && e.Text.StartsWith("testgoing preview: still going · ", StringComparison.Ordinal))];
+		await Task.Delay(300);
+		int goingAfter = Log.Since(seq).Count(static e => (e.Source == "lima") && e.Text.StartsWith("testgoing preview: still going · ", StringComparison.Ordinal));
+		Check("2.0.7 still going: slow work says so in the log as it goes, with the market lookups meanwhile - and stops once done",
+			(going == "lima: took a while") && (goingSaid.Count >= 2) && goingSaid.All(static e => (e.Level == "INFO") && e.Text.EndsWith("market lookup(s) sent meanwhile", StringComparison.Ordinal))
+			&& (goingAfter == goingSaid.Count), string.Join(" / ", goingSaid.Select(static e => e.Text)) + $" (after: {goingAfter})");
+		Check("2.0.7 still going: the line stacks in the log views", goingSaid.Count > 0 && GamerFarm.Core.LogStack.KindOf(goingSaid[0]) == GamerFarm.Core.LogStack.Heartbeat);
+		Check("2.0.7 still going: every 3 minutes live, a preview given up after 30", (everyWas == TimeSpan.FromMinutes(3)) && (Commands.PreviewLimit == TimeSpan.FromMinutes(30))
+			&& (letGoWas == TimeSpan.FromMinutes(1)));
+	} finally {
+		Commands.StillGoingEvery = everyWas;
+		Commands.LetGoAfter = letGoWas;
+		GamerFarm.Config.ConfigStore.UseRoot(realRoot);
+		TestTemp.Gone(tmpRoot);
+	}
+}
+
+// ── 2.0.7: 'spare preview' and 'sell <account> preview' have the limit, and read its token ───────────────────────────
+{
+	string root = Path.Combine(AppContext.BaseDirectory, "..", "..", "..", "..", "..", "src", "GamerFarm");
+	string spareCmd = File.ReadAllText(Path.Combine(root, "Commands.Spare.cs"));
+	string cmds = File.ReadAllText(Path.Combine(root, "Commands.cs"));
+	Check("2.0.7: 'spare preview' is given up at the preview limit, and its look stops on the token",
+		spareCmd.Contains("Key: \"spare preview\", Brief: SpareBrief, Limit: PreviewLimit), bots, static b => SpareRun.RunAsync(b, act: false, SlowToken)", StringComparison.Ordinal));
+	Check("2.0.7: 'sell preview' too - and only the preview: listing has no limit",
+		cmds.Contains("Key: \"sell \" + doing, Limit: doing == \"preview\" ? PreviewLimit : null);", StringComparison.Ordinal)
+		&& cmds.Contains("Seller.PlanAsync(bot, count, ct, read: i => inventory = i)", StringComparison.Ordinal)
+		&& cmds.Contains("buyer.WeighDearAsync(inventory, SlowToken)", StringComparison.Ordinal));
+	Check("2.0.7: the live look passes its account, so it says how far it is",
+		File.ReadAllText(Path.Combine(root, "Core", "SpareRun.cs")).Contains("(rules.Action is 0 or 1) || (GemsChoice(bot.Cfg) == 4), steam, ct, bot.Name)", StringComparison.Ordinal));
+}
+
 // ── slow commands answer at once, finish in the background, and aren't started twice ─────────────────────────────
 {
 	string realRoot = GamerFarm.Config.ConfigStore.Root;
@@ -25931,6 +26015,113 @@ await CommandSweep.RunAsync(Check);
 		&& lkJs.Contains("${esc(stateText(b))}</span></td>", StringComparison.Ordinal) && lkWeb.Contains("Until = StateTime.Until(b),", StringComparison.Ordinal));
 }
 
+// ── 2.0.7: a big inventory priced through a pretend market that answers like Steam's new search (100 a page, its own JSON),
+// a little slow per request: the look ends, every game's pages are read, it says how far it is as it goes, and it stops
+// when told. Live, 2026-11-30: the first 'spare preview' on 2.0.6 took 14 minutes behind the market's queue with nothing
+// in the log, and read as hung.
+{
+	string pgRealRoot = GamerFarm.Config.ConfigStore.Root;
+	string pgRoot = Path.Combine(Path.GetTempPath(), "nf-bigprice-" + Guid.NewGuid().ToString("N"));
+	Directory.CreateDirectory(Path.Combine(pgRoot, "config"));
+	TimeSpan pgEvery = GamerFarm.Core.SpareRun.ProgressEvery;
+
+	try {
+		GamerFarm.Config.ConfigStore.UseRoot(pgRoot);
+		DateTime pgNow = DateTime.UtcNow;
+		var pgAsked = new List<string>();
+		const int PgGames = 20, PgPerGame = 60, PgBigGame = 250;
+		const uint PgBase = 999770;
+		uint PgApp(int g) => PgBase + (uint) g;
+		int PgCount(uint app) => app == PgApp(0) ? PgBigGame : PgPerGame;
+		async Task<(string?, bool)> PgMarket(string path, CancellationToken ct) {
+			await Task.Delay(5, ct);
+			lock (pgAsked) pgAsked.Add(path);
+			string q = Uri.UnescapeDataString(path);
+			if (q.Contains("/market/search", StringComparison.Ordinal)) {
+				uint app = uint.Parse(q[(q.IndexOf("category_Game=app_", StringComparison.Ordinal) + 18)..].Split('&')[0], System.Globalization.CultureInfo.InvariantCulture);
+				int start = int.Parse(q[(q.IndexOf("&start=", StringComparison.Ordinal) + 7)..].Split('&')[0], System.Globalization.CultureInfo.InvariantCulture);
+				int total = PgCount(app);
+				var results = Enumerable.Range(start, Math.Max(0, Math.Min(100, total - start))).Select(n => new {
+					strHash = $"{app}-Card{n}", cSellOrders = 9, strMinSellSubtotal = $"$0.{5 + (n % 7):00}", eCurrency = 1
+				});
+				string answer = System.Text.Json.JsonSerializer.Serialize(new { data = new { start, total_count = total, results } });
+				return (GamerFarm.Core.MarketSearch.ToLegacy(answer), true);
+			}
+			return ("{\"success\":true,\"lowest_price\":\"$0.07\",\"volume\":\"16\",\"median_price\":\"$0.07\"}", true);
+		}
+		void PgFresh() {
+			GamerFarm.Core.SparePrices.Reset();   // puts the real market back - the pretend one goes in again every time
+			GamerFarm.Core.SparePrices.Get = PgMarket;
+		}
+		List<GamerFarm.Core.SpareItem> pgItems = [.. Enumerable.Range(0, PgGames).SelectMany(g => Enumerable.Range(0, PgCount(PgApp(g))).Select(n =>
+			new GamerFarm.Core.SpareItem((ulong) (500000 + (g * 1000) + n), PgApp(g), GamerFarm.Core.SpareKind.Card, $"{PgApp(g)}-Card{n}", $"Card{n}", true, true, 1, 2, 0)))];
+		var pgRules = new GamerFarm.Core.SpareRules { On = true, NewDays = 0, MaxPriceCents = 50, KeepCopies = 0 };
+		var pgBadges = new GamerFarm.Core.SpareBadges(Enumerable.Range(0, PgGames).ToDictionary(PgApp, static _ => 5), []);
+		GamerFarm.Core.SparePlan PgPlan() => GamerFarm.Core.Spare.Plan(new GamerFarm.Core.SpareInput {
+			Items = pgItems, Badges = pgBadges, Rules = pgRules, Received = _ => pgNow.AddDays(-30), Price = GamerFarm.Core.SpareRun.PriceFor(1, pgRules),
+			Currency = 1, Sack = GamerFarm.Core.SparePrices.Sack(1), GemValue = _ => 40, Now = DateTime.UtcNow });
+		List<string> PgProgress(long since) => [.. Log.Since(since).Where(static e => (e.Source == "pgtest") && (e.Level == "INFO")
+			&& e.Text.StartsWith("pricing spare items · ", StringComparison.Ordinal)).Select(static e => e.Text)];
+
+		PgFresh();
+		GamerFarm.Core.SpareRun.ProgressEvery = TimeSpan.Zero;
+		long pgSeq = Log.Recent(1).LastOrDefault()?.Seq ?? 0;
+		var pgWatch = System.Diagnostics.Stopwatch.StartNew();
+		var pgDone = await GamerFarm.Core.SpareRun.PriceAsync(PgPlan, pgItems, pgRules, 1, 20, false, true, new FakeSpareSteam(), CancellationToken.None, "pgtest")
+			.WaitAsync(TimeSpan.FromSeconds(60));
+		pgWatch.Stop();
+		List<string> pgLines = PgProgress(pgSeq);
+		int pgSearches = pgAsked.Count(static a => a.Contains("/market/search", StringComparison.Ordinal));
+		Check("2.0.7 big inventory, new search: 1,390 items over 20 games - the look ends, each game read to its last page (19 one-page games + 3 pages), none left unpriced",
+			(pgSearches == (PgGames - 1) + 3) && Enumerable.Range(0, PgGames).All(g => GamerFarm.Core.SparePrices.Cached(PgApp(g)) is { } c && (c.Items.Count == PgCount(PgApp(g))))
+			&& (pgDone.Count(GamerFarm.Core.SpareVerdict.Unpriced) == 0) && (pgWatch.Elapsed < TimeSpan.FromSeconds(30)),
+			$"searches {pgSearches}, unpriced {pgDone.Count(GamerFarm.Core.SpareVerdict.Unpriced)}, {pgWatch.ElapsedMilliseconds} ms");
+		static (int Done, int Of) PgNumbers(string line) {
+			string[] w = line["pricing spare items · ".Length..].Split(' ');
+			return (int.Parse(w[0], System.Globalization.CultureInfo.InvariantCulture), int.Parse(w[3], System.Globalization.CultureInfo.InvariantCulture));
+		}
+		List<(int Done, int Of)> pgSteps = [.. pgLines.Select(PgNumbers)];
+		Check("2.0.7 big inventory: the look says how far it is as it goes - counting up, always short of the end, never the last one",
+			(pgSteps.Count >= PgGames - 1) && pgSteps.Zip(pgSteps.Skip(1)).All(static p => p.Second.Done == p.First.Done + 1) && pgSteps.All(static p => p.Done < p.Of)
+			&& (pgSteps[0].Done == 1), string.Join(" | ", pgLines.Take(4)) + $" ... ({pgLines.Count})");
+		Check("2.0.7 big inventory: the progress line stacks in the log views like the other 'still' lines",
+			GamerFarm.Core.LogStack.KindOf(new GamerFarm.Core.Said("pricing spare items · {0} of about {1} lookups done", 3, 20)) == GamerFarm.Core.LogStack.Heartbeat);
+
+		// Not said at all without an account (the checks', the background's own callers), nor faster than once a minute live.
+		PgFresh();
+		pgAsked.Clear();
+		pgSeq = Log.Recent(1).LastOrDefault()?.Seq ?? 0;
+		await GamerFarm.Core.SpareRun.PriceAsync(PgPlan, pgItems, pgRules, 1, 20, false, true, new FakeSpareSteam(), CancellationToken.None);
+		PgFresh();
+		GamerFarm.Core.SpareRun.ProgressEvery = pgEvery;
+		await GamerFarm.Core.SpareRun.PriceAsync(PgPlan, pgItems, pgRules, 1, 20, false, true, new FakeSpareSteam(), CancellationToken.None, "pgtest");
+		Check("2.0.7 big inventory: no progress lines without an account, and a look under a minute says none",
+			(PgProgress(pgSeq).Count == 0) && (pgEvery == TimeSpan.FromMinutes(1)) && (pgAsked.Count(static a => a.Contains("/market/search", StringComparison.Ordinal)) == 2 * 22),
+			$"{PgProgress(pgSeq).Count} lines, {pgAsked.Count} asked");
+
+		// Told to stop (the preview's limit), it stops: the market's queue and its pages are cancelled, not waited out.
+		PgFresh();
+		pgAsked.Clear();
+		using (CancellationTokenSource pgStop = new(TimeSpan.FromMilliseconds(60))) {
+			bool pgCancelled = false;
+			var pgStopWatch = System.Diagnostics.Stopwatch.StartNew();
+			try {
+				await GamerFarm.Core.SpareRun.PriceAsync(PgPlan, pgItems, pgRules, 1, 20, false, true, new FakeSpareSteam(), pgStop.Token).WaitAsync(TimeSpan.FromSeconds(10));
+			} catch (OperationCanceledException) {
+				pgCancelled = true;
+			}
+			Check("2.0.7 big inventory: a look told to stop partway stops at once, before the rest of its lookups",
+				pgCancelled && (pgStopWatch.Elapsed < TimeSpan.FromSeconds(5)) && (pgAsked.Count < 22), $"{pgCancelled} {pgStopWatch.ElapsedMilliseconds} ms, {pgAsked.Count} asked");
+		}
+	} finally {
+		GamerFarm.Core.SpareRun.ProgressEvery = pgEvery;
+		GamerFarm.Core.SparePrices.Reset();
+		GamerFarm.Core.WalletRate.Reset();
+		GamerFarm.Config.ConfigStore.UseRoot(pgRealRoot);
+		TestTemp.Gone(pgRoot);
+	}
+}
+
 // ── 1.8.1: spare items say only what they do, every action logged, booster settings, points preview, wake chip, market pace ──
 {
 	string svSrc = Path.Combine(AppContext.BaseDirectory, "..", "..", "..", "..", "..", "src", "GamerFarm");
@@ -26091,6 +26282,7 @@ await CommandSweep.RunAsync(Check);
 			(learned is double l1) && (Math.Abs(l1 - 1.4) < 0.05) && (GamerFarm.Core.WalletRate.Learned(Cad, DateTime.UtcNow) == learned)
 			&& !GamerFarm.Core.WalletRate.NeedsSamples(Cad, DateTime.UtcNow) && GamerFarm.Core.WalletRate.NeedsSamples(Cad, DateTime.UtcNow.AddHours(25))
 			&& !GamerFarm.Core.WalletRate.NeedsSamples(1, DateTime.UtcNow), $"{learned}");
+
 		Check("market in Canadian dollars: the rate is the median - one odd item doesn't move it", GamerFarm.Core.WalletRate.Learned(Cad, DateTime.UtcNow) is double
 			&& (new Func<bool>(() => {
 				GamerFarm.Core.WalletRate.Observe(77, "1-a", 10, 14, DateTime.UtcNow);

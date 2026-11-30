@@ -31,6 +31,9 @@ public static class LogStack {
 		["update in {0}s"] = Update,
 		["update · signing out {0} {1}/{2}"] = Update,
 		["update · restarting into {0}"] = Update,
+		// 2.0.7: a long look saying how far it is, a line a minute or so (Core/SpareRun.cs, Commands.cs).
+		["pricing spare items · {0} of about {1} lookups done"] = Heartbeat,
+		["{0}: still going · {1} min so far · {2} market lookup(s) sent meanwhile"] = Heartbeat,
 	};
 
 	/// <summary>The kind a line stacks as, or null for a line that never stacks.</summary>

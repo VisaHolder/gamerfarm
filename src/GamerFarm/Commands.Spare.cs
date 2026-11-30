@@ -70,7 +70,7 @@ public static partial class Commands {
 
 			// Pricing a few games goes through the market's queue - a few minutes on a first look. The reply says it's
 			// going; the log has the answer.
-			return await SlowAsync(new Slow("spare", "working out what's spare", Key: "spare preview", Brief: SpareBrief), bots, static b => SpareRun.RunAsync(b, act: false, CancellationToken.None),
+			return await SlowAsync(new Slow("spare", "working out what's spare", Key: "spare preview", Brief: SpareBrief, Limit: PreviewLimit), bots, static b => SpareRun.RunAsync(b, act: false, SlowToken),
 				ReplyWithin, oneAtATime: true, cannot: static b => !b.IsOnline || !b.Web.Ready ? $"{b.Name}: not logged in" : null).ConfigureAwait(false);
 		}
 

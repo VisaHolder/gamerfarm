@@ -4769,6 +4769,25 @@ public static partial class Commands {
 	public static TimeSpan ReplyWithin { get; set; } = TimeSpan.FromSeconds(20);
 
 	/// <summary>
+	/// 2.0.7: how long a preview may take before it is given up with a warning (<see cref="Slow.Limit"/>). Live, 2026-11-30:
+	/// the first 'spare preview' and 'sell preview' on 2.0.6 took 14 and 16 minutes behind the market's queue with nothing
+	/// in the log meanwhile, and looked hung. A preview only reads: stopping it loses nothing, the prices found are kept.
+	/// </summary>
+	public static TimeSpan PreviewLimit { get; set; } = TimeSpan.FromMinutes(30);
+
+	/// <summary>2.0.7: how often slow work still going says so in the log, with the market lookups sent meanwhile.</summary>
+	public static TimeSpan StillGoingEvery { get; set; } = TimeSpan.FromMinutes(3);
+
+	/// <summary>Work told to stop at its limit that hasn't stopped this much later is let go: its answer is no longer waited on.</summary>
+	public static TimeSpan LetGoAfter { get; set; } = TimeSpan.FromMinutes(1);
+
+	/// <summary>The token of the slow work running now: cancelled at its <see cref="Slow.Limit"/> (none without one).</summary>
+	private static readonly AsyncLocal<CancellationToken> SlowCt = new();
+
+	/// <summary>For the work a slow command runs: stops at the command's <see cref="Slow.Limit"/>. Never cancelled without one.</summary>
+	public static CancellationToken SlowToken => SlowCt.Value;
+
+	/// <summary>
 	/// Command work still going, by what and whose, with what it is doing - so a second 'queue old' says it's on it rather
 	/// than starting another, and says what is going rather than what was just asked for.
 	/// </summary>
@@ -4832,7 +4851,9 @@ public static partial class Commands {
 	/// </summary>
 	/// <param name="Brief">For an answer that comes after the reply: the account's answer in one line for the log, by its
 	/// name - the whole answer goes to the debug log. Null, or nothing for that account: every line of it, as INFO.</param>
-	public sealed record Slow(string What, string Doing, string HowLong = "", string? Key = null, Func<string, string?>? Brief = null);
+	/// <param name="Limit">2.0.7: given up after this long, with a warning in the log, instead of waiting for ever - the work
+	/// reads <see cref="SlowToken"/> to stop. Null: no limit.</param>
+	public sealed record Slow(string What, string Doing, string HowLong = "", string? Key = null, Func<string, string?>? Brief = null, TimeSpan? Limit = null);
 
 	/// <summary>An answer that comes back later with more lines than this is one line in the window, the rest in the log file.</summary>
 	private const int LongAnswer = 4;
@@ -4980,6 +5001,7 @@ public static partial class Commands {
 			string source = name.Length > 0 ? name : "gamer.farm";
 			IReadOnlyList<Bot> accounts = accountsOf(one);
 			long[] stops = [.. accounts.Select(static b => b.StopCount)];
+			CancellationTokenSource? limit = null;
 
 			try {
 				// The one before it, finished - each account's own failure is its own, and none of them throws.
@@ -4991,19 +5013,74 @@ public static partial class Commands {
 					return new Done(why, false);
 				}
 
-				return new Done(await work(one).ConfigureAwait(false), false);
+				// 2.0.7: the limit counts from its turn, not from the command - waiting behind another account isn't its own time.
+				limit = job.Limit is { } most && (most > TimeSpan.Zero) ? new CancellationTokenSource(most) : null;
+				SlowCt.Value = limit?.Token ?? CancellationToken.None;
+				Task<string> working = work(one);
+				_ = StillGoingAsync(job, working, source);
+
+				if (limit == null) {
+					return new Done(await working.ConfigureAwait(false), false);
+				}
+
+				string reply;
+
+				try {
+					reply = await working.WaitAsync(job.Limit!.Value + LetGoAfter).ConfigureAwait(false);
+				} catch (TimeoutException) when (!working.IsCompleted) {
+					// Told to stop and still going: let go. Whatever it ends with later is looked at, so it's never a lost task.
+					_ = working.ContinueWith(static t => _ = t.Exception, CancellationToken.None, TaskContinuationOptions.OnlyOnFaulted, TaskScheduler.Default);
+
+					return GaveUp();
+				}
+
+				// Stopped at the limit with an answer of sorts ("couldn't read its inventory"): that's the limit, not Steam.
+				return limit.IsCancellationRequested ? GaveUp() : new Done(reply, false);
+			} catch (OperationCanceledException) when (limit?.IsCancellationRequested == true) {
+				return GaveUp();
 			} catch (Exception e) {
 				// Said in the log, not left to the debug log: nobody is waiting on the reply any more to see it.
 				(Said said, bool cutOff) = Fell(job.What, e, accounts, stops, source);
 
 				return new Done((name.Length > 0 ? name + ": " : "") + (cutOff ? said.ToEnglish() : "couldn't - " + Log.Cause(e).ToEnglish()), true);
 			} finally {
+				limit?.Dispose();
+
 				lock (Going) {
 					Going.Remove(key);
 				}
 			}
+
+			// Said in the log as a warning, so a preview that never ends doesn't hold the account's next one for ever.
+			Done GaveUp() {
+				int minutes = (int) Math.Round(job.Limit!.Value.TotalMinutes);
+				Log.Warn(new Said("{0}: given up after {1} min - it still wasn't done; asking again starts it over", job.Key ?? job.What, minutes), source);
+
+				return new Done($"{(name.Length > 0 ? name + ": " : "")}{job.Key ?? job.What}: given up after {minutes} min - it still wasn't done; asking again starts it over", true);
+			}
 		}
 	}
+
+	/// <summary>
+	/// 2.0.7: slow work still going says so in the log every <see cref="StillGoingEvery"/>, with how long so far and how many
+	/// market lookups went out meanwhile (every account's) - so a long look reads as going, not hung, and a hung one shows
+	/// as minutes going up with no lookups.
+	/// </summary>
+	private static async Task StillGoingAsync(Slow job, Task working, string source) {
+		TimeSpan every = StillGoingEvery;
+
+		if (every <= TimeSpan.Zero) {
+			return;
+		}
+
+		DateTime began = DateTime.UtcNow;
+		int asked = Volatile.Read(ref PriceBook.Asked);
+
+		while (await Task.WhenAny(working, Task.Delay(every)).ConfigureAwait(false) != working) {
+			Log.Info(new Said("{0}: still going · {1} min so far · {2} market lookup(s) sent meanwhile", job.Key ?? job.What, (int) (DateTime.UtcNow - began).TotalMinutes, Volatile.Read(ref PriceBook.Asked) - asked), source);
+		}
+	}
+
 
 	/// <summary>A slow command's answer for one account, and whether it was already said in the log.</summary>
 	private readonly record struct Done(string Reply, bool Logged);
@@ -5308,20 +5385,23 @@ public static partial class Commands {
 			"do" => "listing spare cards on the market",
 			"relist" => "taking down stale listings",
 			_ => "working out what it would sell"
-		}, Key: "sell " + doing);
+		}, Key: "sell " + doing, Limit: doing == "preview" ? PreviewLimit : null);
 
 		return await SlowAsync(job, [bot], b => ScamWatch.AsYouAskedAsync(() => SellNowAsync(b, what, count)), ReplyWithin).ConfigureAwait(false);
 	}
 
 	private static async Task<string> SellNowAsync(Bot bot, string what, int count) {
+		// A preview stops at its limit (2.0.7); listing and relisting have none, so this is never cancelled for them.
+		CancellationToken ct = SlowToken;
+
 		if (what == "relist") {
-			(int removed, int stale) = await Seller.RelistAsync(bot, CancellationToken.None).ConfigureAwait(false);
+			(int removed, int stale) = await Seller.RelistAsync(bot, ct).ConfigureAwait(false);
 
 			return stale == 0 ? $"{bot.Name}: no week-old listing the market has gone under." : $"{bot.Name}: took down {removed} of {stale} stale listing(s) - the next sell lists them again at today's price.";
 		}
 
 		InventoryContents? inventory = null;
-		Seller.Plan plan = await Seller.PlanAsync(bot, count, CancellationToken.None, read: i => inventory = i).ConfigureAwait(false);
+		Seller.Plan plan = await Seller.PlanAsync(bot, count, ct, read: i => inventory = i).ConfigureAwait(false);
 
 		if (plan.Problem != null) {
 			return $"{bot.Name}: {plan.Problem}";
@@ -5340,7 +5420,7 @@ public static partial class Commands {
 
 		if (what == "do") {
 			// Priced again right before each goes up by the same rule: the price limit, the minimum, never under its gems.
-			return await Seller.SellAsync(bot, plan.Offers, CancellationToken.None,
+			return await Seller.SellAsync(bot, plan.Offers, ct,
 				reprice: Seller.OwnRule(bot, bot.WalletCurrency == SteamKit2.ECurrencyCode.Invalid ? 0 : (int) bot.WalletCurrency, plan.Gems ?? new Dictionary<ulong, int?>())).ConfigureAwait(false);
 		}
 
@@ -5351,7 +5431,7 @@ public static partial class Commands {
 			sb.AppendLine($"  {Columns.Fit(o.Game, 24)} {Columns.PadRight(o.Card, 24)} lowest {Seller.Money(o.LowestCents, bot)} -> list at {Seller.Money(o.BuyerCents, bot)}, you get {Seller.Money(o.YouGetCents, bot)}");
 		}
 
-		List<Seller.Listing>? up = await Seller.ListingsAsync(bot, CancellationToken.None).ConfigureAwait(false);
+		List<Seller.Listing>? up = await Seller.ListingsAsync(bot, ct).ConfigureAwait(false);
 
 		if (up != null) {
 			sb.AppendLine($"  already on the market: {up.Count(static l => !l.AwaitingConfirmation)} listing(s), {up.Count(static l => l.AwaitingConfirmation)} waiting on a confirmation");
@@ -5373,7 +5453,7 @@ public static partial class Commands {
 			return DearCards.PreviewLines(bot.Name, new DearCards.Look([]), "buying cards isn't running");
 		}
 
-		(DearCards.Look look, string off) = await buyer.WeighDearAsync(inventory, CancellationToken.None).ConfigureAwait(false);
+		(DearCards.Look look, string off) = await buyer.WeighDearAsync(inventory, SlowToken).ConfigureAwait(false);
 
 		return DearCards.PreviewLines(bot.Name, look, off);
 	}

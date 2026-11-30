@@ -927,7 +927,7 @@ public static class SpareRun {
 		HashSet<uint> bought = CardExchange.BoughtGames(bot.Name, DateTime.UtcNow);
 		SparePlan Plan() => Decide(items, badges, rules, ledger, busy, currency, memory, waiting, bought, shown);
 		SparePlan plan = priceThem
-			? await PriceAsync(Plan, items, rules, currency, quotes, Spare.WeighsPacks(bot.Cfg.OpenBoosterPacks), (rules.Action is 0 or 1) || (GemsChoice(bot.Cfg) == 4), steam, ct).ConfigureAwait(false)
+			? await PriceAsync(Plan, items, rules, currency, quotes, Spare.WeighsPacks(bot.Cfg.OpenBoosterPacks), (rules.Action is 0 or 1) || (GemsChoice(bot.Cfg) == 4), steam, ct, bot.Name).ConfigureAwait(false)
 			: Plan();
 
 		return (new Look(plan, currency, items, busy, ledger, rules, StillToPrice(plan, currency, rules), spread, PricingMinutesLeft(plan, currency, rules)), null);
@@ -943,8 +943,9 @@ public static class SpareRun {
 	/// <param name="plan">Decides from the prices as they're held now.</param>
 	/// <param name="packGames">Booster packs are opened "only when the cards are worth more": their games' shortlists too.</param>
 	/// <param name="sackWanted">A sack of gems' price is needed (best of gems or selling, gems only - gems are never made of what sells for more - or selling sacks).</param>
+	/// <param name="account">2.0.7: says how far it is in the log under this name, once in a while (<see cref="ProgressEvery"/>). Null: says nothing.</param>
 	public static async Task<SparePlan> PriceAsync(Func<SparePlan> plan, IReadOnlyList<SpareItem> items, SpareRules rules, int currency, int quotes, bool packGames,
-		bool sackWanted, ISpareSteam steam, CancellationToken ct) {
+		bool sackWanted, ISpareSteam steam, CancellationToken ct, string? account = null) {
 		SparePlan now = plan();
 
 		// The shortlist first: one US-dollar search per game says which of its items anybody sells and what they go for -
@@ -957,8 +958,19 @@ public static class SpareRun {
 			.OrderBy(g => SparePrices.Cached(g)?.At ?? 0)
 			.Take(GamesPerLook)];
 
+		// What this look will ask, about: each lookup goes through the market's queue, ten seconds or so apart, behind every
+		// other account's - minutes on a big inventory, said in the log as it goes so it doesn't read as hung.
+		Progress progress = new(account, games.Count
+			+ (WalletRate.NeedsSamples(currency, DateTime.UtcNow) ? WalletRate.SamplesNeeded + 1 : 0)
+			+ Math.Min(Math.Max(0, quotes), PricingOrder(now, currency, rules).Count)
+			+ (sackWanted && Stale(SparePrices.Sack(currency)?.At, rules) ? 1 : 0)
+			+ (rules.Action is 0 or 1 ? GemValuesWanted(now, DateTime.UtcNow) : 0));
+
 		foreach (uint game in games) {
-			if (!await SparePrices.PriceGameAsync(game, ct).ConfigureAwait(false)) {
+			bool answered = await SparePrices.PriceGameAsync(game, ct).ConfigureAwait(false);
+			progress.Step();
+
+			if (!answered) {
 				break;   // the market isn't answering - the rest wait
 			}
 		}
@@ -967,7 +979,10 @@ public static class SpareRun {
 		// where a cent either way matters least - and the rate is learned from them (MarketQuotes, WalletRate).
 		if (WalletRate.NeedsSamples(currency, DateTime.UtcNow)) {
 			foreach (SpareItem item in RateSamples(items, currency)) {
-				if (!await SparePrices.QuoteAsync(item, currency, ct).ConfigureAwait(false)) {
+				bool answered = await SparePrices.QuoteAsync(item, currency, ct).ConfigureAwait(false);
+				progress.Step();
+
+				if (!answered) {
 					break;
 				}
 			}
@@ -983,7 +998,10 @@ public static class SpareRun {
 				break;
 			}
 
-			if (!await SparePrices.QuoteAsync(item, currency, ct).ConfigureAwait(false)) {
+			bool answered = await SparePrices.QuoteAsync(item, currency, ct).ConfigureAwait(false);
+			progress.Step();
+
+			if (!answered) {
 				break;
 			}
 		}
@@ -991,6 +1009,7 @@ public static class SpareRun {
 		// Best of both weighs gems by a sack's price, and selling the sacks needs it too - in this account's currency.
 		if (sackWanted && Stale(SparePrices.Sack(currency)?.At, rules)) {
 			await SparePrices.PriceSackAsync(currency, ct).ConfigureAwait(false);
+			progress.Step();
 		}
 
 		now = plan();
@@ -1001,18 +1020,51 @@ public static class SpareRun {
 			int asked = 0;
 			DateTime at = DateTime.UtcNow;
 
-			foreach (SpareItem item in now.Decisions.Where(static d => d.Verdict is SpareVerdict.Unpriced or SpareVerdict.Gems or SpareVerdict.Sell or SpareVerdict.Keep)
-				.Select(static d => d.Item).Where(i => (i.GooType > 0) && SteamGems.Ask(i, at)).GroupBy(static i => i.GooKey)
-				.OrderByDescending(static g => g.Count()).Select(static g => g.First())) {
+			foreach (SpareItem item in GemValuesToAsk(now, at)) {
 				if (asked++ >= GemValuesPerLook) {
 					break;
 				}
 
 				await steam.GemValueAsync(item, ct).ConfigureAwait(false);
+				progress.Step();
 			}
 		}
 
 		return plan();
+	}
+
+	/// <summary>The items whose gem value a look asks Steam for, one per kind of item - the kinds the most items wait on first.</summary>
+	private static IEnumerable<SpareItem> GemValuesToAsk(SparePlan plan, DateTime at) =>
+		plan.Decisions.Where(static d => d.Verdict is SpareVerdict.Unpriced or SpareVerdict.Gems or SpareVerdict.Sell or SpareVerdict.Keep)
+			.Select(static d => d.Item).Where(i => (i.GooType > 0) && SteamGems.Ask(i, at)).GroupBy(static i => i.GooKey)
+			.OrderByDescending(static g => g.Count()).Select(static g => g.First());
+
+	/// <summary>How many gem values a look would ask for, for <see cref="Progress"/>'s count.</summary>
+	private static int GemValuesWanted(SparePlan plan, DateTime at) => GemValuesToAsk(plan, at).Take(GemValuesPerLook).Count();
+
+	/// <summary>2.0.7: how often a look that's pricing says how far it is - at most once in this long.</summary>
+	public static TimeSpan ProgressEvery { get; set; } = TimeSpan.FromMinutes(1);
+
+
+	/// <summary>
+	/// 2.0.7: a look's lookups counted as they go, said in the log under the account's name at most once every
+	/// <see cref="ProgressEvery"/> - never the last: a quick look says nothing, and its answer says the end.
+	/// </summary>
+	private sealed class Progress(string? account, int total) {
+		private int _done, _total = total;
+		private DateTime _said = DateTime.UtcNow;
+
+		public void Step() {
+			_done++;
+			_total = Math.Max(_total, _done);   // about: the plan is decided again partway, and may want a few more
+
+			if ((account == null) || (_done >= _total) || (DateTime.UtcNow - _said < ProgressEvery)) {
+				return;
+			}
+
+			_said = DateTime.UtcNow;
+			Log.Info(new Said("pricing spare items · {0} of about {1} lookups done", _done, _total), account);
+		}
 	}
 
 	/// <summary>Items to price both ways for the wallet's rate: one per market name, the dearest on the shortlists first.</summary>
