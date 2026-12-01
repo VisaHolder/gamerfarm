@@ -1445,6 +1445,18 @@ if (Environment.GetEnvironmentVariable("NOCAT_BANPAGES") is { Length: > 0 } banP
 
 	Check("said: English with the values in, whatever the language", new GamerFarm.Core.Said("{0} of {1} - {{kept}}", 3, "x").ToEnglish() == "3 of x - {kept}");
 
+	// 2.0.9: the nocatfarm Steam group is gone; the gamer.farm group (gamer_farm) takes its place, nothing else changes.
+	Check("groups (2.0.9): a new install joins the gamer.farm group", new GamerFarm.Config.GlobalConfig().GroupsToJoin == "steamcommunity.com/groups/gamer_farm");
+	Check("groups (2.0.9): a saved old group becomes the new one, in any spelling, and other groups stay",
+		GamerFarm.Config.GlobalConfig.WithoutOldGroup("steamcommunity.com/groups/nocatfarm") == "steamcommunity.com/groups/gamer_farm"
+		&& GamerFarm.Config.GlobalConfig.WithoutOldGroup("https://steamcommunity.com/groups/nocatfarm/") == "steamcommunity.com/groups/gamer_farm"
+		&& GamerFarm.Config.GlobalConfig.WithoutOldGroup("nocatfarm") == "steamcommunity.com/groups/gamer_farm"
+		&& GamerFarm.Config.GlobalConfig.WithoutOldGroup("steam-cards-trade, steamcommunity.com/groups/nocatfarm") == "steam-cards-trade, steamcommunity.com/groups/gamer_farm"
+		&& GamerFarm.Config.GlobalConfig.WithoutOldGroup("steamcommunity.com/groups/nocatfarm2,idle") == "steamcommunity.com/groups/nocatfarm2,idle"
+		&& GamerFarm.Config.GlobalConfig.WithoutOldGroup("") == ""
+		&& new GamerFarm.Config.GlobalConfig { GroupsToJoin = "groups/nocatfarm" }.GroupsToJoin == "steamcommunity.com/groups/gamer_farm"
+		&& System.Text.Json.JsonSerializer.Deserialize<GamerFarm.Config.GlobalConfig>("{\"GroupsToJoin\":\"steamcommunity.com/groups/nocatfarm\"}")!.GroupsToJoin == "steamcommunity.com/groups/gamer_farm");
+
 	GamerFarm.Config.GlobalConfig g = new() { WebHost = "127.0.0.1", WebPort = 7242 };
 	GamerFarm.Core.DashboardLinks.Links local = GamerFarm.Core.DashboardLinks.For(g);
 	Check("phone: listening on this PC only isn't open at home", !local.OpenAtHome && !local.ListensBeyondThisPc && local.Local == "http://127.0.0.1:7242/");
