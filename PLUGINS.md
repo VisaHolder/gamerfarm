@@ -374,7 +374,12 @@ and waiting for the owner. The trade token is masked in the log; the SteamID64 i
 
 - **Off until the owner turns it on**, per account: *Let add-ons send card swaps to other people* (Settings, Trades,
   Show advanced). While it's off, `sendswap` refuses and says so.
-- **Never on a human-mode account**, even with that switch on.
+- **Never on a human-mode account unless the owner opts in explicitly.** *Allow add-on card swaps in human mode*
+  (Settings, Trades, Show advanced) is off by default. Human mode keeps the app's automatic features to the account's
+  day, but `sendswap` is started by you or an add-on, so turning this on steps outside that pacing. It is not recommended
+  unless you accept the risk, and it needs *Let add-ons send card swaps to other people* on as well - set that before
+  switching the account to human mode, or with `set <account> AddonSendSwaps on`. With the opt-in off, `sendswap`
+  refuses on a human-mode account.
 - **Only spare cards go.** Every card to give must be one of the account's own tradable normal trading cards, not on
   another offer, and spare by the rule `sell` uses: never its last copy, never one a badge it's working on still
   needs, nothing on the owner's "never touch" lists or from a game whose cards were bought for a badge. If any isn't,

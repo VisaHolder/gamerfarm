@@ -499,6 +499,35 @@ if (Environment.GetEnvironmentVariable("NOCAT_BANPAGES") is { Length: > 0 } banP
 		&& (ssGateAt < ssSource.IndexOf("ParseSwapAssets(Tail(line, 4)", StringComparison.Ordinal))
 		&& (ssGateAt < ssSource.IndexOf("bot.IsOnline", StringComparison.Ordinal)));
 
+	// ── explicit opt-in: human mode may allow an operator/add-on initiated swap, but only on purpose ──
+	GamerFarm.Config.SettingDef? ssHumanDef = GamerFarm.Config.Settings.FindBot("AllowAddonSwapsHuman");
+	Check("sendswap opt-in: 'Allow add-on card swaps in human mode' is a per-account, advanced switch under Trades, off by default, shown in human mode",
+		!new GamerFarm.Config.BotConfig().AllowAddonSwapsHuman
+		&& ssHumanDef is { Kind: GamerFarm.Config.SettingKind.Bool, Advanced: true, Section: GamerFarm.Config.Settings.SecTrading,
+			Label: "Allow add-on card swaps in human mode", Mode: "legit", Group: "Card swaps" }
+		&& ssHumanDef!.Tooltip.Contains("NOT RECOMMENDED", StringComparison.Ordinal)
+		&& GamerFarm.Core.SettingsCopy.KeptAsTheyAre.Contains("AllowAddonSwapsHuman"));
+	var ssHumanOffCfg = new GamerFarm.Config.BotConfig { LegitMode = true, AddonSendSwaps = true, AllowAddonSwapsHuman = false };
+	var ssHumanOnCfg = new GamerFarm.Config.BotConfig { LegitMode = true, AddonSendSwaps = true, AllowAddonSwapsHuman = true };
+	var ssHumanOnlyCfg = new GamerFarm.Config.BotConfig { LegitMode = true, AllowAddonSwapsHuman = true };
+	string? ssOptOffWhy = GamerFarm.Commands.SendSwapRefused("swapoptout", ssHumanOffCfg);
+	Check("sendswap opt-in: human mode with the opt-in off refuses, and names the switch that would allow it",
+		ssOptOffWhy?.Contains("human mode", StringComparison.Ordinal) == true
+		&& ssOptOffWhy.Contains("Allow add-on card swaps in human mode", StringComparison.Ordinal), ssOptOffWhy ?? "null");
+	Check("sendswap opt-in: human mode with the opt-in and the add-on switch on is allowed",
+		GamerFarm.Commands.SendSwapRefused("swapoptin", ssHumanOnCfg) == null);
+	Check("sendswap opt-in: the add-on switch is still required on a human-mode account",
+		GamerFarm.Commands.SendSwapRefused("swapoptmissing", ssHumanOnlyCfg)?.Contains("Let add-ons send card swaps to other people", StringComparison.Ordinal) == true);
+	Check("sendswap opt-in: the opt-in changes nothing for robot accounts - both refusals and the go-ahead stay as they were",
+		GamerFarm.Commands.SendSwapRefused("swaprobot", new GamerFarm.Config.BotConfig { AddonSendSwaps = true, AllowAddonSwapsHuman = true }) == null
+		&& GamerFarm.Commands.SendSwapRefused("swaprobotoff", new GamerFarm.Config.BotConfig { AllowAddonSwapsHuman = true }) != null);
+	int ssSwitchAt = ssSource.IndexOf("!cfg.AddonSendSwaps", StringComparison.Ordinal);
+	Check("sendswap opt-in: the human-mode gate comes before the add-on switch, which comes before the request",
+		ssSource.IndexOf("cfg.LegitMode && !cfg.AllowAddonSwapsHuman", StringComparison.Ordinal) is int ssNewGateAt and > 0
+		&& ssSwitchAt > ssNewGateAt
+		&& ssSource.IndexOf("SendSwapRefused(bot.Name, bot.Cfg)", StringComparison.Ordinal) is int ssGate2At and > 0
+		&& ssGate2At < ssSource.IndexOf("ParseSwapAssets(Tail(line, 4)", StringComparison.Ordinal));
+
 	// ── rule 4: only spare copies go - 'sell''s keep rule, never the last copy, never one a badge still needs ──
 	static GamerFarm.Core.CardExchange.OwnCard SsOwn(ulong asset, uint game, ulong cls, string name) =>
 		new(asset, cls, game, $"{game}-{name}", name, true, 1);

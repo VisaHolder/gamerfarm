@@ -1315,10 +1315,19 @@ public sealed class BotConfig {
 
 	/// <summary>
 	/// 2.0.8 (PR #10): let add-ons send one for one card swaps to people outside gamer.farm with the 'sendswap' command. Off by
-	/// default, never on a human-mode account. Only spare normal cards go, and an offer is confirmed by itself only when
-	/// Steam's own offer shows a fair swap within each game (Commands.SendSwap.cs); otherwise it waits for the owner's phone.
+	/// default. On a human-mode account this isn't enough on its own: <see cref="AllowAddonSwapsHuman"/> must be on too. Only
+	/// spare normal cards go, and an offer is confirmed by itself only when Steam's own offer shows a fair swap within each
+	/// game (Commands.SendSwap.cs); otherwise it waits for the owner's phone.
 	/// </summary>
 	public bool AddonSendSwaps { get; set; }
+
+	/// <summary>
+	/// The explicit, per-account opt-in that lets add-ons use 'sendswap' on a human-mode account, where the app's automatic
+	/// features keep to human mode's play and day gating. The command is started by the owner or an add-on rather than by the
+	/// app, so this steps outside that gating: it is not recommended unless the owner accepts the risk. Off by default, and
+	/// still needs <see cref="AddonSendSwaps"/> as well.
+	/// </summary>
+	public bool AllowAddonSwapsHuman { get; set; }
 	public int TradeDelayMinMinutes { get; set; } = 2;
 	public int TradeDelayMaxMinutes { get; set; } = 15;
 	public string SendItemTypes { get; set; } = "cards";

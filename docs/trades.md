@@ -62,8 +62,11 @@ Show advanced, off, under Card swaps; not shown in human mode). An add-on can th
 that account to people outside gamer.farm, for example swapping duplicates with public card bots. Only spare normal cards
 go: never the last copy of a card, never one a badge it's working on still needs, nothing on your "never touch" lists.
 An offer is confirmed by itself only when Steam's own offer shows every card given matched by a card from the same game
-coming in, with none of your sets losing progress; any other waits for you to confirm it in the Steam app. Never on a
-human-mode account, whatever the switch says. How an add-on does this: [PLUGINS.md](../PLUGINS.md#sending-card-swaps).
+coming in, with none of your sets losing progress; any other waits for you to confirm it in the Steam app. On a
+human-mode account this switch alone isn't enough: *Allow add-on card swaps in human mode* (`AllowAddonSwapsHuman`,
+Show advanced, off) is an explicit opt-in. Human mode keeps the app's automatic features to the account's day, but
+`sendswap` is started by you or an add-on, so this steps outside that pacing; it isn't recommended unless you accept
+the risk. How an add-on does this: [PLUGINS.md](../PLUGINS.md#sending-card-swaps).
 
 *Send items to* (`TradeMasters`, Show advanced) is only where `send` and the timed sends go - a name or a SteamID64, the
 first one used. Nobody on it can take anything; that's *Your other accounts*.

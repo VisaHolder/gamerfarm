@@ -57,6 +57,7 @@ public static class SettingsCopy {
 		nameof(BotConfig.AcceptFairCardSwaps), nameof(BotConfig.CardSwapsPerDay), nameof(BotConfig.TradeMasters),
 		nameof(BotConfig.AutoTradeWith), nameof(BotConfig.DeclineOtherTrades), nameof(BotConfig.AcceptDonations), nameof(BotConfig.DonationsWhileAsleep),
 		nameof(BotConfig.AddonTrades), nameof(BotConfig.AddonTradesConfirm), nameof(BotConfig.AddonSendSwaps),
+		nameof(BotConfig.AllowAddonSwapsHuman),
 		// sends items away
 		nameof(BotConfig.SendItemTypes), nameof(BotConfig.SendOnFarmingFinished), nameof(BotConfig.SendEveryHours), nameof(BotConfig.SendAroundHour),
 		nameof(BotConfig.SpareGems), nameof(BotConfig.SpareGemsSendTo), nameof(BotConfig.BoosterUnopened), nameof(BotConfig.BoosterSendTo),

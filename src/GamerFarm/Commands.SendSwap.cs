@@ -12,8 +12,10 @@ namespace GamerFarm;
 /// <remarks>
 /// What keeps it safe, in the order it's checked:
 /// <list type="number">
-/// <item>Never on a human-mode account, whatever its settings say.</item>
-/// <item>Off unless the account's own "Let add-ons send card swaps to other people" is on.</item>
+/// <item>Never on a human-mode account unless its owner explicitly turns on "Allow add-on card swaps in human mode" -
+/// an opt-in the owner takes knowing that this command steps outside human mode's play and day gating. The app's own
+/// automatic features still keep to that gating.</item>
+/// <item>Off unless the account's own "Let add-ons send card swaps to other people" is on, on human-mode accounts too.</item>
 /// <item>Only this account's own tradable normal trading cards go - no foils, nothing else - and only spare copies:
 /// never its last copy and never one a badge it's working on still needs, by the same rule 'sell' uses.</item>
 /// <item>The offer goes out unconfirmed. It's confirmed with the authenticator only when the offer Steam made - read back
@@ -108,10 +110,13 @@ public static partial class Commands {
 		});
 	}
 
-	/// <summary>Why this account may not send swaps for add-ons at all - human mode, or the switch off - or null when it may.</summary>
+	/// <summary>
+	/// Why this account may not send swaps for add-ons at all - human mode without its explicit opt-in, or the add-on
+	/// switch off - or null when it may. Both gates are checked before the request or the account's sign-in is looked at.
+	/// </summary>
 	internal static string? SendSwapRefused(string account, Config.BotConfig cfg) =>
-		cfg.LegitMode
-			? $"{account} is in human mode - add-ons never send card swaps from a human-mode account, whatever its settings say"
+		cfg.LegitMode && !cfg.AllowAddonSwapsHuman
+			? $"{account} is in human mode - add-ons never send card swaps from a human-mode account unless you turn on \"Allow add-on card swaps in human mode\" in its settings (Trades, Show advanced) first"
 			: !cfg.AddonSendSwaps
 				? $"{account}: add-ons may not send card swaps from this account - turn on \"Let add-ons send card swaps to other people\" in its settings (Trades, Show advanced) first"
 				: null;
