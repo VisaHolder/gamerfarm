@@ -139,6 +139,7 @@ public static class GameCatalog {
 
 				lock (Cache) {
 					Cache[app] = none;
+					_dirty = true;
 				}
 
 				if (DateTime.UtcNow - _lastSave > TimeSpan.FromSeconds(30)) {
@@ -173,6 +174,7 @@ public static class GameCatalog {
 
 			lock (Cache) {
 				Cache[app] = entry;
+				_dirty = true;
 			}
 
 			// Written every so often rather than after every lookup: a family library is over a thousand games, and
@@ -258,23 +260,49 @@ public static class GameCatalog {
 
 			_loaded = true;
 
+			// 2.1.0: the file as last written whole, then each app looked up since from its journal (see CacheJournal).
+			_journal = new CacheJournal(Path);
+			DiskWrites.Register("gamecatalog", static final => {
+				if (_dirty || final) {
+					SaveAsync(final).GetAwaiter().GetResult();
+				}
+			});
+
 			try {
-				if (!File.Exists(Path)) {
-					return;
+				(string? text, List<(string Key, string? Json)> changes) = _journal.Read();
+				Dictionary<uint, Entry> saved = (text != null ? JsonSerializer.Deserialize<Dictionary<uint, Entry>>(text) : null) ?? [];
+
+				foreach ((string key, string? json) in changes) {
+					if (!uint.TryParse(key, System.Globalization.NumberStyles.None, System.Globalization.CultureInfo.InvariantCulture, out uint app)) {
+						continue;
+					}
+
+					if (json == null) {
+						saved.Remove(app);
+					} else if (JsonSerializer.Deserialize<Entry>(json) is { } entry) {
+						saved[app] = entry;
+					}
 				}
 
-				Dictionary<uint, Entry>? saved = JsonSerializer.Deserialize<Dictionary<uint, Entry>>(File.ReadAllText(Path));
-
-				if (saved != null) {
-					lock (Cache) {
-						foreach ((uint app, Entry e) in saved) {
-							Cache[app] = e;
-						}
+				lock (Cache) {
+					foreach ((uint app, Entry e) in saved) {
+						Cache[app] = e;
 					}
 				}
 			} catch (Exception e) {
 				Log.Debug(new Said("couldn't read the game catalog: {0}", Log.Describe(e)));
 			}
+
+			_journal.Loaded(Entries());
+		}
+	}
+
+	private static CacheJournal? _journal;
+	private static bool _dirty;
+
+	private static Dictionary<string, string> Entries() {
+		lock (Cache) {
+			return Cache.ToDictionary(static kv => kv.Key.ToString(System.Globalization.CultureInfo.InvariantCulture), static kv => JsonSerializer.Serialize(kv.Value), StringComparer.Ordinal);
 		}
 	}
 
@@ -286,7 +314,7 @@ public static class GameCatalog {
 			}
 		}
 
-		SaveAsync().GetAwaiter().GetResult();
+		SaveAsync(final: true).GetAwaiter().GetResult();
 	}
 
 	/// <summary>
@@ -296,18 +324,25 @@ public static class GameCatalog {
 	/// </summary>
 	private static readonly SemaphoreSlim SaveGate = new(1, 1);
 
-	private static async Task SaveAsync() {
+	/// <summary>2.1.0: the apps looked up since, added to the journal - the whole catalogue only once a day, or on the way
+	/// out when the journal has grown big (<paramref name="final"/>).</summary>
+	private static async Task SaveAsync(bool final = false) {
 		await SaveGate.WaitAsync().ConfigureAwait(false);
 
 		try {
+			if (_journal is not { } journal) {
+				return;   // never read: nothing new
+			}
+
+			_dirty = false;
 			Dictionary<uint, Entry> snapshot;
 
 			lock (Cache) {
 				snapshot = new Dictionary<uint, Entry>(Cache);
 			}
 
-			Directory.CreateDirectory(System.IO.Path.GetDirectoryName(Path)!);
-			await AtomicFile.WriteAsync(Path, JsonSerializer.Serialize(snapshot)).ConfigureAwait(false);
+			_journal = journal = CacheJournal.Follow(journal, Path, out bool moved);
+			journal.Save(Entries(), () => JsonSerializer.Serialize(snapshot), compact: (final && journal.Big) || moved);
 		} catch (Exception e) {
 			Log.Debug(new Said("couldn't save the game catalog: {0}", Log.Describe(e)));
 		} finally {

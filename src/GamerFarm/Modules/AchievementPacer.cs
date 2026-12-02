@@ -716,6 +716,7 @@ public sealed class AchievementPacer(Bot bot) : BotModule(bot) {
 		// Unlock times are public. A human-mode account that's asleep (a hunt or drops run into the night) keeps the
 		// minutes but unlocks nothing until morning.
 		bool mayUnlock = MayUnlockNow(Bot);
+		bool acted = false;
 
 		// Each game's current sitting: an achievement doesn't pop a minute after launching, whatever was played before.
 		foreach (uint app in running) {
@@ -785,6 +786,8 @@ public sealed class AchievementPacer(Bot bot) : BotModule(bot) {
 			}
 
 			if (metaLook && await MetaLookAsync(app, g, prof, ct).ConfigureAwait(false)) {
+				acted = true;
+
 				break;
 			}
 
@@ -797,12 +800,38 @@ public sealed class AchievementPacer(Bot bot) : BotModule(bot) {
 			// fired: breaking on a no-op meant the first unlucky game in the list starved every game behind it.
 			// (1.8.8: and Due holds every game 15-40 minutes after an unlock in any of them - see AccountWaitEnds.)
 			if (await TryUnlockOneAsync(app, g, prof, ct).ConfigureAwait(false)) {
+				acted = true;
+
 				break;
 			}
 		}
 
-		Save();
+		// 2.1.0: the minute's counting is written every few minutes, not every minute - the file is rewritten whole each
+		// time (11 KB a minute, 16 MB a day, for a few counters going up by one). An unlock is written straight away, and
+		// the minutes in between on the way out (StopAsync). A crash loses at most a few played minutes.
+		_tickUnsaved = true;
+
+		if (acted || (now - _tickSavedAt >= TickSaveEvery)) {
+			_tickSavedAt = now;
+			Save();
+		}
+
 		_status = Describe();
+	}
+
+	/// <summary>2.1.0: how often the minute's counting is written when nothing was unlocked.</summary>
+	internal static readonly TimeSpan TickSaveEvery = TimeSpan.FromMinutes(5);
+
+	private DateTime _tickSavedAt = DateTime.MinValue;
+	private bool _tickUnsaved;
+
+	/// <summary>2.1.0: the minutes counted since the last save, written as it stops (a sign-out, the way out).</summary>
+	public override Task StopAsync() {
+		if (_tickUnsaved) {
+			Save();
+		}
+
+		return base.StopAsync();
 	}
 
 	/// <summary>
@@ -3518,6 +3547,7 @@ public sealed class AchievementPacer(Bot bot) : BotModule(bot) {
 	private void Save() {
 		lock (_saveGate) {
 			SaveInOrder();
+			_tickUnsaved = false;
 		}
 	}
 
@@ -3571,7 +3601,7 @@ public sealed class AchievementPacer(Bot bot) : BotModule(bot) {
 
 			string path = PathFor(Bot.Name);
 			Directory.CreateDirectory(Path.GetDirectoryName(path)!);
-			AtomicFile.Write(path, JsonSerializer.Serialize(saved, new JsonSerializerOptions { WriteIndented = true }));
+			AtomicFile.Write(path, JsonSerializer.Serialize(saved));   // 2.1.0: not indented - saved every minute's tick
 		} catch (Exception e) {
 			// Saved every minute's tick, so a file that can't be written is said once rather than every minute.
 			Log.DebugOnChange($"cheevo-save:{Bot.Name}", $"couldn't save the achievement state: {Log.Describe(e)}", Bot.Name);

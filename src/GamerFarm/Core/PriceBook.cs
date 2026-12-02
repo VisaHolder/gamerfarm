@@ -206,6 +206,8 @@ public static partial class PriceBook {
 		public decimal Usd { get; set; }
 		public long At { get; set; }   // unix seconds
 
+		// 2.1.0: worked out, never written - it was in every entry of the file, a third of its 2.5 MB.
+		[System.Text.Json.Serialization.JsonIgnore]
 		public DateTime When => DateTimeOffset.FromUnixTimeSeconds(At).UtcDateTime;
 	}
 
@@ -1460,6 +1462,8 @@ public static partial class PriceBook {
 			Cache[$"{app}/{currency}/{marketHashName}"] = new Price { Usd = usd, At = at };
 			Interlocked.Exchange(ref _newestAt, Math.Max(Interlocked.Read(ref _newestAt), at));
 
+			_dirty = true;
+
 			// Checked and claimed under the lock, so two accounts pricing together don't both save.
 			due = DateTime.UtcNow - _lastSave > TimeSpan.FromSeconds(30);
 
@@ -1525,12 +1529,24 @@ public static partial class PriceBook {
 
 			_loaded = true;
 
-			try {
-				if (!File.Exists(Path)) {
-					return;
-				}
+			// 2.1.0: the file as last written whole, and every price since from its journal (see CacheJournal).
+			_journal = new CacheJournal(Path);
+			DiskWrites.Register("prices", static final => Flush(final));
 
-				Dictionary<string, Price>? saved = JsonSerializer.Deserialize<Dictionary<string, Price>>(File.ReadAllText(Path));
+			try {
+				(string? text, List<(string Key, string? Json)> changes) = _journal.Read();
+				Dictionary<string, Price>? saved = text == null ? (changes.Count == 0 ? null : new Dictionary<string, Price>(StringComparer.Ordinal))
+					: JsonSerializer.Deserialize<Dictionary<string, Price>>(text);
+
+				if (saved != null) {
+					foreach ((string key, string? json) in changes) {
+						if (json == null) {
+							saved.Remove(key);
+						} else if (TryPrice(json) is { } p) {
+							saved[key] = p;
+						}
+					}
+				}
 
 				if (saved != null) {
 					// Written before searches were known to answer in US dollars: every price in another currency may be a
@@ -1564,6 +1580,74 @@ public static partial class PriceBook {
 			} catch (Exception e) {
 				Log.Debug(new Said("couldn't read the price book: {0}", Log.Describe(e)));
 			}
+
+			// What's on disk now, to tell the next save's new prices from the ones already written.
+			_journal.Loaded(Entries());
+		}
+	}
+
+	private static CacheJournal? _journal;
+	private static bool _dirty;
+
+	private static Price? TryPrice(string json) {
+		try {
+			return JsonSerializer.Deserialize<Price>(json);
+		} catch (JsonException) {
+			return null;
+		}
+	}
+
+	/// <summary>
+	/// 2.1.0: the book as the journal compares it - one entry per price, the ones set aside, and the mark. The mark's time
+	/// is fixed: it only says the book is in dollars, and a new time on every save made every save a change.
+	/// </summary>
+	private static Dictionary<string, string> Entries() {
+		Dictionary<string, string> all = new(StringComparer.Ordinal);
+
+		lock (Cache) {
+			foreach ((string key, Price p) in Cache) {
+				all[key] = JsonSerializer.Serialize(p);
+			}
+
+			lock (Troubled) {
+				foreach ((string key, (int _, long until, int times)) in Troubled) {
+					if (times > 0) {
+						all[AsidePrefix + key] = JsonSerializer.Serialize(new Price { Usd = times, At = until });
+					}
+				}
+			}
+		}
+
+		if (all.Count > 0) {
+			all[CurrencyMark] = JsonSerializer.Serialize(new Price { Usd = 1, At = 0 });
+		}
+
+		return all;
+	}
+
+	/// <summary>
+	/// 2.1.0: a price asked again that came back the same is written down again only once it is a quarter of a day newer
+	/// than the one on disk - after a restart it then looks up to six hours older than it is, which only means it's asked
+	/// for again a little sooner. A new price, or one set aside, is always written.
+	/// </summary>
+	private static bool Worth(string key, string had, string now) {
+		if (key.StartsWith(AsidePrefix, StringComparison.Ordinal) || (TryPrice(had) is not { } old) || (TryPrice(now) is not { } p)) {
+			return true;
+		}
+
+		return (old.Usd != p.Usd) || (p.At - old.At >= RewriteAfterSeconds) || (p.At < old.At);
+	}
+
+	/// <summary>See <see cref="Worth"/>.</summary>
+	internal const long RewriteAfterSeconds = 6 * 3600;
+
+	/// <summary>Anything a month old is dropped when the book is written whole.</summary>
+	private static readonly TimeSpan KeepFor = TimeSpan.FromDays(30);
+
+	/// <summary>The minute's save and the one on the way out (<see cref="DiskWrites"/>): what came in since the last.</summary>
+	private static void Flush(bool final) {
+		if (_dirty || final) {
+			Save(final);
 		}
 	}
 
@@ -1573,33 +1657,34 @@ public static partial class PriceBook {
 	/// <summary>A price key ("app/currency/name") in US dollars.</summary>
 	private static bool IsDollarKey(string key) => key.IndexOf('/') is int a and > 0 && key.IndexOf('/', a + 1) is int b and > 0 && key[(a + 1)..b] == "1";
 
-	/// <summary>Write the book out. Called on a timer and once on the way out.</summary>
-	public static void Save() {
+	/// <summary>
+	/// Write down what's new in the book. Called every 30 seconds while prices come in, once a minute after (see
+	/// <see cref="Flush"/>) and on the way out. 2.1.0: only the new prices, as lines added to its journal - the whole book
+	/// (2.5 MB) is written once a day, or on the way out when the journal has grown big (<paramref name="final"/>).
+	/// </summary>
+	public static void Save(bool final = false) {
 		try {
 			lock (SaveGate) {
-				Dictionary<string, Price> snapshot;
-
-				lock (Cache) {
-					snapshot = new Dictionary<string, Price>(Cache, StringComparer.Ordinal);
-
-					// What is set aside rides along in the same file - a handful of entries, written when the book is.
-					lock (Troubled) {
-						foreach ((string key, (int _, long until, int times)) in Troubled) {
-							if (times > 0) {
-								snapshot[AsidePrefix + key] = new Price { Usd = times, At = until };
-							}
-						}
-					}
-
-					if (snapshot.Count == 0) {
-						return;
-					}
-
-					snapshot[CurrencyMark] = new Price { Usd = 1, At = DateTimeOffset.UtcNow.ToUnixTimeSeconds() };
+				if (_journal is not { } journal) {
+					return;   // never read, so nothing new in it
 				}
 
-				Directory.CreateDirectory(System.IO.Path.GetDirectoryName(Path)!);
-				AtomicFile.Write(Path, JsonSerializer.Serialize(snapshot));
+				_journal = journal = CacheJournal.Follow(journal, Path, out bool moved);
+
+				_dirty = false;
+				Dictionary<string, string> entries = Entries();
+
+				if (entries.Count == 0) {
+					return;
+				}
+
+				journal.Save(entries, () => {
+					// The whole book: only what still counts.
+					long cutoff = DateTimeOffset.UtcNow.Add(-KeepFor).ToUnixTimeSeconds();
+
+					return "{" + string.Join(",", entries.Where(e => (e.Key == CurrencyMark) || e.Key.StartsWith(AsidePrefix, StringComparison.Ordinal)
+						|| (TryPrice(e.Value) is not { } p) || (p.At > cutoff)).Select(static e => JsonSerializer.Serialize(e.Key) + ":" + e.Value)) + "}";
+				}, compact: (final && journal.Big) || moved, worth: Worth);
 			}
 		} catch (Exception e) {
 			Log.Debug(new Said("couldn't save the price book: {0}", Log.Describe(e)));

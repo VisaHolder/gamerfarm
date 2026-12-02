@@ -1792,7 +1792,7 @@ public static partial class ConfigStore {
 				onDisk.WebPassword = Secrets.Protect(cfg.WebPassword, "global");
 				onDisk.WebProxyPassword = Secrets.Protect(cfg.WebProxyPassword, "global");
 				SecretSettings.Seal(onDisk, cfg);   // every other secret setting (the backup password), by its kind
-				AtomicFile.Write(GlobalPath, JsonSerializer.Serialize(onDisk, Json));
+				AtomicFile.WriteAlways(GlobalPath, JsonSerializer.Serialize(onDisk, Json));
 			}
 
 			LastSaveProblem = null;
@@ -2294,7 +2294,7 @@ public static partial class ConfigStore {
 				// Copied inside the lock, like SaveGlobal. Copied before it, a module's save and a dashboard save that
 				// ran together could write in the opposite order to the one they copied in - older settings last.
 				BotConfig onDisk = Secrets.Available ? Sealed(cfg, name) : JsonSerializer.Deserialize<BotConfig>(JsonSerializer.Serialize(cfg, Json), Json)!;
-				AtomicFile.Write(Path.Combine(ConfigDir, name + ".json"), JsonSerializer.Serialize(onDisk, Json));
+				AtomicFile.WriteAlways(Path.Combine(ConfigDir, name + ".json"), JsonSerializer.Serialize(onDisk, Json));
 			}
 
 			return true;

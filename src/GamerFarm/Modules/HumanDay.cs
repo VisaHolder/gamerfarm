@@ -118,7 +118,7 @@ public sealed class HumanDay {
 		try {
 			string path = PathFor(bot);
 			Directory.CreateDirectory(Path.GetDirectoryName(path)!);
-			AtomicFile.Write(path, JsonSerializer.Serialize(this, new JsonSerializerOptions { WriteIndented = true }));
+			AtomicFile.Write(path, JsonSerializer.Serialize(this));   // 2.1.0: not indented
 		} catch (Exception e) {
 			Log.Debug(new Said("couldn't save today's plan: {0}", Log.Describe(e)), bot);
 		}

@@ -17,9 +17,12 @@ namespace GamerFarm.Core;
 /// Lowest and Median are null when there's none: nobody selling, nothing sold in the last day.
 /// </remarks>
 public sealed record MarketQuote(string Hash, int Currency, int? Lowest, int? Median, int Sales, long At) {
+	// 2.1.0: both worked out, never written - they were in every quote in the file.
+	[System.Text.Json.Serialization.JsonIgnore]
 	public DateTime When => new(At, DateTimeKind.Utc);
 
 	/// <summary>As the spare items rules read a price: the cheapest listing (0 when nobody sells), when, the median and sales.</summary>
+	[System.Text.Json.Serialization.JsonIgnore]
 	public MarketPrice Price => new(Lowest ?? 0, When, Median, Sales);
 }
 
@@ -42,32 +45,73 @@ public static class MarketQuotes {
 
 		_quotes = new Dictionary<string, MarketQuote>(StringComparer.Ordinal);
 
+		// 2.1.0: the file as last written whole, then each quote since from its journal (see CacheJournal) - a quote is one
+		// short line added, not the whole list written out again for every item priced.
+		_journal = new CacheJournal(FilePath);
+		DiskWrites.Register("marketquotes", static final => {
+			lock (Gate) {
+				if (final && (_journal?.Big ?? false)) {
+					Save(compact: true);
+				}
+			}
+		});
+
 		try {
-			if (File.Exists(FilePath) && JsonSerializer.Deserialize<List<MarketQuote>>(File.ReadAllText(FilePath)) is { } list) {
-				foreach (MarketQuote q in list.Where(static q => DateTime.UtcNow - q.When < KeepFor)) {
+			(string? text, List<(string Key, string? Json)> changes) = _journal.Read();
+
+			if ((text != null) && JsonSerializer.Deserialize<List<MarketQuote>>(text) is { } list) {
+				foreach (MarketQuote q in list) {
 					_quotes[Key(q.Hash, q.Currency)] = q;
 				}
+			}
+
+			foreach ((string key, string? json) in changes) {
+				if (json == null) {
+					_quotes.Remove(key);
+				} else if (JsonSerializer.Deserialize<MarketQuote>(json) is { } q) {
+					_quotes[key] = q;
+				}
+			}
+
+			foreach (string old in _quotes.Where(static q => DateTime.UtcNow - q.Value.When >= KeepFor).Select(static q => q.Key).ToList()) {
+				_quotes.Remove(old);
 			}
 		} catch (Exception e) when (e is IOException or UnauthorizedAccessException or JsonException) {
 			Log.Failed("couldn't read the saved market prices", e);
 		}
 
+		_journal.Loaded(Entries());
+
 		return _quotes;
 	}
 
-	private static void Save() {
-		try {
-			Directory.CreateDirectory(Path.GetDirectoryName(FilePath)!);
-			AtomicFile.Write(FilePath, JsonSerializer.Serialize(Quotes().Values.Where(static q => DateTime.UtcNow - q.When < KeepFor).ToList()));
-		} catch (Exception e) when (e is IOException or UnauthorizedAccessException) {
-			Log.Failed("couldn't save the market prices", e);
+	private static CacheJournal? _journal;
+
+	private static Dictionary<string, string> Entries() =>
+		(_quotes ?? []).Where(static q => DateTime.UtcNow - q.Value.When < KeepFor).ToDictionary(static q => q.Key, static q => JsonSerializer.Serialize(q.Value), StringComparer.Ordinal);
+
+	/// <summary>The quotes that changed, added to the journal; once a day (or <paramref name="compact"/>) the whole list
+	/// written again without the ones past <see cref="KeepFor"/>. Under <see cref="Gate"/>.</summary>
+	private static void Save(bool compact = false) {
+		Quotes();
+
+		if (_journal is not { } journal) {
+			// Emptied by the checks (Reset): what's held now is written whole, as before.
+			_journal = journal = new CacheJournal(FilePath);
+			journal.Read();
+			compact = true;
 		}
+
+		_journal = journal = CacheJournal.Follow(journal, FilePath, out bool moved);
+		Dictionary<string, string> entries = Entries();
+		journal.Save(entries, () => JsonSerializer.Serialize(_quotes!.Values.Where(static q => DateTime.UtcNow - q.When < KeepFor).ToList()), compact || moved);
 	}
 
 	/// <summary>Only the checks: forget everything.</summary>
 	public static void Reset() {
 		lock (Gate) {
 			_quotes = new Dictionary<string, MarketQuote>(StringComparer.Ordinal);
+			_journal = null;
 		}
 	}
 

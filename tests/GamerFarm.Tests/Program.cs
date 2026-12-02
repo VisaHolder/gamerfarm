@@ -6725,7 +6725,7 @@ if (Environment.GetEnvironmentVariable("NOCAT_BANPAGES") is { Length: > 0 } banP
 		Check("lifetime, inventory history, price book: each save holds its gate from the snapshot to the file",
 			Src(Path.Combine("Core", "Lifetime.cs")).Contains("lock (SaveGate) {\n\t\t\t\tWriteLocked();", StringComparison.Ordinal)
 			&& Src(Path.Combine("Core", "InventoryHistory.cs")).Contains("lock (SaveGate) {\n\t\t\t\tDictionary<string, List<Point>> snapshot;", StringComparison.Ordinal)
-			&& Src(Path.Combine("Core", "PriceBook.cs")).Contains("lock (SaveGate) {\n\t\t\t\tDictionary<string, Price> snapshot;", StringComparison.Ordinal)
+			&& Src(Path.Combine("Core", "PriceBook.cs")).Contains("lock (SaveGate) {\n\t\t\t\tif (_journal is not { } journal) {", StringComparison.Ordinal)
 			&& Src(Path.Combine("Core", "InventoryHistory.cs")).Contains("due = DateTime.UtcNow - _lastSave > TimeSpan.FromMinutes(5);", StringComparison.Ordinal)
 			&& Src(Path.Combine("Core", "PriceBook.cs")).Contains("due = DateTime.UtcNow - _lastSave > TimeSpan.FromSeconds(30);", StringComparison.Ordinal));
 
@@ -7321,7 +7321,8 @@ if (Environment.GetEnvironmentVariable("NOCAT_BANPAGES") is { Length: > 0 } banP
 	Check("set: a global setting is changed and saved under that lock too",
 		cmds.Contains("lock (ConfigStore.GlobalEditGate) {\n\t\t\tpasswordBefore = mgr.Global.WebPassword;\n\t\t\tstring? failure = Settings.Apply(mgr.Global,", StringComparison.Ordinal));
 	Check("game catalogue: the way-out save and a lookup's save take turns, the copy taken inside",
-		catalog.Contains("await SaveGate.WaitAsync().ConfigureAwait(false);\n\n\t\ttry {\n\t\t\tDictionary<uint, Entry> snapshot;", StringComparison.Ordinal));
+		catalog.Contains("await SaveGate.WaitAsync().ConfigureAwait(false);\n\n\t\ttry {\n\t\t\tif (_journal is not { } journal) {", StringComparison.Ordinal)
+		&& catalog.Contains("lock (Cache) {\n\t\t\t\tsnapshot = new Dictionary<uint, Entry>(Cache);\n\t\t\t}\n\n\t\t\t_journal = journal = CacheJournal.Follow(", StringComparison.Ordinal));
 }
 
 // ── closing stops an update: every way out raises "closing" first, and the updater reads it ──────────────────────────
@@ -15034,9 +15035,10 @@ if (Environment.GetEnvironmentVariable("NOCAT_BANPAGES") is { Length: > 0 } banP
 			$"{rounds} sweeps for {badCount} bad, worst {worstStuck} without progress");
 
 		// 6. Remembered across a restart, in the price book's own file.
+		// 2.1.0: the book's file and its journal (see CacheJournal) - the new lines are in the journal.
 		string file = Path.Combine(GamerFarm.Config.ConfigStore.ConfigDir, "state", "prices.json");
 		GamerFarm.PriceBook.Save();
-		string saved = File.ReadAllText(file);
+		string saved = (File.Exists(file) ? File.ReadAllText(file) : "") + (File.Exists(Path.ChangeExtension(file, ".journal")) ? File.ReadAllText(Path.ChangeExtension(file, ".journal")) : "");
 		var keep = Trouble(730, bad);
 		lock (troubled) troubled.Clear();
 		F("_loaded").SetValue(null, false);
@@ -31112,6 +31114,9 @@ await SignInLinkChecks.RunAsync(Check, Path.Combine(AppContext.BaseDirectory, ".
 		(top.GetProperty("file").GetString() == "nocatfarm.rep4rep.dll") && (top.GetProperty("minAppVersion").GetString() == "1.9.0")
 		&& top.GetProperty("url").GetString()!.StartsWith("https://github.com/VisaHolder/nocatfarm/releases/download/", StringComparison.Ordinal));
 }
+
+// ── 2.1.0: fewer writes to disk (see DiskWriteChecks) ─────────────────────────────────────────────────────────────────
+await DiskWriteChecks.RunAsync(Check);
 
 List<string> leftInTemp = await TestTemp.EndAsync();
 Check("temp: every check deletes the temp folders and files it made", leftInTemp.Count == 0, string.Join(", ", leftInTemp));

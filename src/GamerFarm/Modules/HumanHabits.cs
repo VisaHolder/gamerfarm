@@ -237,7 +237,7 @@ public sealed class OwnerHabits {
 			string json;
 
 			lock (_gate) {
-				json = JsonSerializer.Serialize(this, new JsonSerializerOptions { WriteIndented = true });
+				json = JsonSerializer.Serialize(this);   // 2.1.0: not indented
 			}
 
 			AtomicFile.Write(path, json);

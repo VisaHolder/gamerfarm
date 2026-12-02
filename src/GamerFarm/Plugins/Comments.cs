@@ -201,7 +201,7 @@ public static partial class Comments {
 	private static bool Save(string bot, Account a, List<long> posts) {
 		try {
 			Directory.CreateDirectory(Path.GetDirectoryName(PathFor(bot))!);
-			AtomicFile.Write(PathFor(bot), JsonSerializer.Serialize(new Ledger { Posts = [.. posts] }));
+			AtomicFile.WriteAlways(PathFor(bot), JsonSerializer.Serialize(new Ledger { Posts = [.. posts] }));
 
 			if (a.Unsaved) {
 				Log.Info(new Said("commenting state saved again - comments can go on"), bot);

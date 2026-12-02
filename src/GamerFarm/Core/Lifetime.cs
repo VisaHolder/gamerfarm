@@ -213,10 +213,10 @@ public static class Lifetime {
 		}
 
 		Directory.CreateDirectory(System.IO.Path.GetDirectoryName(path)!);
-		AtomicFile.Write(path, JsonSerializer.Serialize(snapshot, new JsonSerializerOptions { WriteIndented = true }));
+		AtomicFile.Write(path, JsonSerializer.Serialize(snapshot));   // 2.1.0: not indented - it is written every minute
 
 		if ((games.Count > 0) || !File.Exists(GamesPath)) {
-			AtomicFile.Write(GamesPath, JsonSerializer.Serialize(games, new JsonSerializerOptions { WriteIndented = true }));
+			AtomicFile.Write(GamesPath, JsonSerializer.Serialize(games));
 		}
 	}
 }

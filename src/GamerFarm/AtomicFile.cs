@@ -14,10 +14,24 @@ namespace GamerFarm;
 /// started over: "couldn't read the achievement state: '0x00'".
 /// </summary>
 public static class AtomicFile {
+	/// <summary>
+	/// 2.1.0: a file that already holds exactly this is left alone - no copy, no rename, nothing written. A state file
+	/// saved every minute with nothing new in it was written out again every minute all the same. Use
+	/// <see cref="WriteAlways(string, string)"/> where the file's time matters (a "written lately" check).
+	/// </summary>
 	public static void Write(string path, string content) => Write(path, new System.Text.UTF8Encoding(false).GetBytes(content));
 
+	/// <summary>Written even when it already holds exactly this - its time is what something else reads.</summary>
+	public static void WriteAlways(string path, string content) => Write(path, new System.Text.UTF8Encoding(false).GetBytes(content), always: true);
+
 	/// <summary>1.9.0: the same for bytes kept exactly as they came - a signed add-on list.</summary>
-	public static void Write(string path, byte[] bytes) {
+	public static void Write(string path, byte[] bytes, bool always = false) {
+		if (!always && Holds(path, bytes)) {
+			Core.DiskWrites.Unchanged(path);
+
+			return;
+		}
+
 		string tmp = $"{path}.{Guid.NewGuid():N}.tmp";
 
 		try {
@@ -27,10 +41,27 @@ public static class AtomicFile {
 			}
 
 			MoveOver(tmp, path);
+			Core.DiskWrites.Count(path, bytes.Length);
 		} catch {
 			TryDelete(tmp);   // a half-written copy of a secret must not be left lying next to it
 
 			throw;
+		}
+	}
+
+	/// <summary>2.1.0: whether <paramref name="path"/> holds exactly <paramref name="bytes"/> now. The size first - a
+	/// different size is a different file without reading it.</summary>
+	internal static bool Holds(string path, byte[] bytes) {
+		try {
+			FileInfo f = new(path);
+
+			if (!f.Exists || (f.Length != bytes.Length)) {
+				return false;
+			}
+
+			return File.ReadAllBytes(path).AsSpan().SequenceEqual(bytes);
+		} catch (Exception e) when (e is IOException or UnauthorizedAccessException) {
+			return false;   // can't tell: written as before
 		}
 	}
 
@@ -96,6 +127,12 @@ public static class AtomicFile {
 
 	/// <summary>1.9.0: the same for bytes - an add-on DLL, so a half-downloaded one is never left where it would load.</summary>
 	public static async Task WriteAsync(string path, byte[] bytes) {
+		if (Holds(path, bytes)) {
+			Core.DiskWrites.Unchanged(path);
+
+			return;
+		}
+
 		string tmp = $"{path}.{Guid.NewGuid():N}.tmp";
 		try {
 			await using (FileStream f = new(tmp, FileMode.CreateNew, FileAccess.Write, FileShare.None, 4096, useAsync: true)) {
@@ -104,6 +141,7 @@ public static class AtomicFile {
 			}
 
 			MoveOver(tmp, path);
+			Core.DiskWrites.Count(path, bytes.Length);
 		} catch {
 			TryDelete(tmp);
 

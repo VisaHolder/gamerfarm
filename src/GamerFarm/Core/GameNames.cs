@@ -219,15 +219,20 @@ public static class GameNames {
 				Known.TryAdd(appId, name);
 			}
 
+			// 2.1.0: the file as last written whole, then each name learned since from its journal (see CacheJournal).
+			_journal = new CacheJournal(CachePath);
+			DiskWrites.Register("appnames", static final => Save(final));
+
 			try {
-				if (!File.Exists(CachePath)) {
-					return;
-				}
+				(string? text, List<(string Key, string? Json)> changes) = _journal.Read();
+				Dictionary<string, string> cached = (text != null ? JsonSerializer.Deserialize<Dictionary<string, string>>(text) : null) ?? [];
 
-				Dictionary<string, string>? cached = JsonSerializer.Deserialize<Dictionary<string, string>>(File.ReadAllText(CachePath));
-
-				if (cached == null) {
-					return;
+				foreach ((string key, string? json) in changes) {
+					if (json == null) {
+						cached.Remove(key);
+					} else if (JsonSerializer.Deserialize<string>(json) is { } name) {
+						cached[key] = name;
+					}
 				}
 
 				foreach ((string key, string name) in cached) {
@@ -238,6 +243,36 @@ public static class GameNames {
 			} catch (Exception e) {
 				Log.Debug(new Said("couldn't read the game-name cache: {0}", Log.Describe(e)));
 			}
+
+			_journal.Loaded(Entries());
+		}
+	}
+
+	private static CacheJournal? _journal;
+	private static readonly Lock JournalGate = new();
+
+	private static Dictionary<string, string> Entries() =>
+		Known.ToDictionary(static kv => kv.Key.ToString(CultureInfo.InvariantCulture), static kv => JsonSerializer.Serialize(kv.Value), StringComparer.Ordinal);
+
+	/// <summary>
+	/// 2.1.0: the names learned since, added to the journal - or, once a day (and on the way out when the journal has grown
+	/// big, <paramref name="final"/>), the whole list written again. Nothing when nothing was learned.
+	/// </summary>
+	private static void Save(bool final) {
+		if (!_dirty && !final) {
+			return;
+		}
+
+		lock (JournalGate) {
+			if (_journal is not { } journal) {
+				return;
+			}
+
+			_dirty = false;
+			_journal = journal = CacheJournal.Follow(journal, CachePath, out bool moved);
+			Dictionary<string, string> entries = Entries();
+			journal.Save(entries, () => JsonSerializer.Serialize(Known.ToDictionary(static kv => kv.Key.ToString(CultureInfo.InvariantCulture), static kv => kv.Value)),
+				compact: (final && journal.Big) || moved);
 		}
 	}
 
@@ -249,14 +284,7 @@ public static class GameNames {
 		await SaveLock.WaitAsync().ConfigureAwait(false);
 
 		try {
-			if (!_dirty) {
-				return;
-			}
-
-			_dirty = false;
-			Dictionary<string, string> map = Known.ToDictionary(static kv => kv.Key.ToString(CultureInfo.InvariantCulture), static kv => kv.Value);
-			Directory.CreateDirectory(ConfigStore.ConfigDir);
-			await AtomicFile.WriteAsync(CachePath, JsonSerializer.Serialize(map, new JsonSerializerOptions { WriteIndented = true })).ConfigureAwait(false);
+			Save(final: false);
 		} catch (Exception e) {
 			Log.Debug(new Said("couldn't save the game-name cache: {0}", Log.Describe(e)));
 		} finally {

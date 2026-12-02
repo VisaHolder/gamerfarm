@@ -617,6 +617,9 @@ Task console = (window != null) && !windowFailed
 		}
 	}, CancellationToken.None, TaskCreationOptions.LongRunning, TaskScheduler.Default).Unwrap();
 
+// 2.1.0: the saves that wait for a quiet minute, and once an hour a DEBUG line of what was written to disk.
+GamerFarm.Core.DiskWrites.Start();
+
 Console.CancelKeyPress += (_, e) => {
 	e.Cancel = true;
 	Quit();

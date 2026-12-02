@@ -168,8 +168,11 @@ public sealed class BotManager : IAsyncDisposable {
 	/// <summary>Flush anything held in memory. Called on the way out so a clean exit loses nothing.</summary>
 	public static void Flush() {
 		Lifetime.Save();
-		GameCatalog.Flush();   // the store catalogue saves on a timer, so a clean exit shouldn't drop the tail of it
-		PriceBook.Save();      // ditto the market prices, which are slow and rate-limited to re-fetch
+
+		// 2.1.0: every save that waits (DiskWrites) - the store catalogue and the market prices, which are slow and
+		// rate-limited to fetch again, the set finder, the market quotes and the game names - writes what it holds now, and
+		// a cache whose journal has grown big is written whole again so the next start reads it quickly.
+		DiskWrites.FlushAll(final: true);
 		InventoryHistory.Save();
 		History.Save();        // the day-by-day totals write once a minute; this keeps the last minute of them
 		KeyQueue.Flush();      // keys pasted or used in the last moments, which are worth money

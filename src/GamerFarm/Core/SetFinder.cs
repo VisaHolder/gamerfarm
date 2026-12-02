@@ -885,13 +885,40 @@ public sealed class SetFinder {
 	}
 
 	// ── its file ─────────────────────────────────────────────────────────────
+	// 2.1.0: setfinder.json as last written whole, and a journal of every game, hint and count changed since (see
+	// CacheJournal) - a batch adds a few kilobytes instead of writing out the whole 1.3 MB.
+
+	/// <summary>The table's own numbers, written as one journal entry.</summary>
+	internal sealed record Head(int Day, int Walked, int Frontier, int MarketTotal, int FillsToday, long LastLook, long AskedAt, long SeedsAt);
+
+	private const string HeadKey = "head";
+	private const string GamePrefix = "g/";
+	private const string HintPrefix = "h/";
+
+	private CacheJournal? _journal;
+
 	private Table Load() {
 		if (_table != null) {
 			return _table;
 		}
 
+		_journal = new CacheJournal(_path);
+		DiskWrites.Register("setfinder:" + _path, final => {
+			lock (_gate) {
+				if (final && (_table != null) && (_journal?.Big ?? false)) {
+					Save(compact: true);
+				}
+			}
+		});
+
 		try {
-			_table = File.Exists(_path) ? JsonSerializer.Deserialize<Table>(File.ReadAllText(_path)) : null;
+			(string? text, List<(string Key, string? Json)> changes) = _journal.Read();
+			_table = text != null ? JsonSerializer.Deserialize<Table>(text) : null;
+
+			if (changes.Count > 0) {
+				_table ??= new Table();
+				Replay(_table, changes);
+			}
 		} catch (Exception e) when (e is IOException or UnauthorizedAccessException or JsonException) {
 			// Start over: it's only what the market said lately, and it reads it again.
 			Log.Debug(new Said("set finder · couldn't read its list, starting over · {0}", Log.Describe(e)));
@@ -904,13 +931,62 @@ public sealed class SetFinder {
 			h.RankAt = h.At;
 		}
 
+		_journal.Loaded(Entries(_table));
+
 		return _table;
 	}
 
-	private void Save() {
+	/// <summary>The journal's lines over the table read from the file, in order. A line that can't be read is skipped.</summary>
+	private static void Replay(Table t, List<(string Key, string? Json)> changes) {
+		foreach ((string key, string? json) in changes) {
+			try {
+				if (key == HeadKey) {
+					if ((json != null) && (JsonSerializer.Deserialize<Head>(json) is { } h)) {
+						(t.Day, t.Walked, t.Frontier, t.MarketTotal, t.FillsToday, t.LastLook, t.AskedAt, t.SeedsAt) =
+							(h.Day, h.Walked, h.Frontier, h.MarketTotal, h.FillsToday, h.LastLook, h.AskedAt, h.SeedsAt);
+					}
+				} else if (key.StartsWith(GamePrefix, StringComparison.Ordinal) && uint.TryParse(key.AsSpan(GamePrefix.Length), NumberStyles.None, CultureInfo.InvariantCulture, out uint app)) {
+					if ((json != null) && (JsonSerializer.Deserialize<Game>(json) is { } g)) {
+						t.Games[app] = g;
+					} else {
+						t.Games.Remove(app);
+					}
+				} else if (key.StartsWith(HintPrefix, StringComparison.Ordinal) && uint.TryParse(key.AsSpan(HintPrefix.Length), NumberStyles.None, CultureInfo.InvariantCulture, out uint hinted)) {
+					if ((json != null) && (JsonSerializer.Deserialize<Hint>(json) is { } hint)) {
+						t.Hints[hinted] = hint;
+					} else {
+						t.Hints.Remove(hinted);
+					}
+				}
+			} catch (JsonException) {
+				// one line that can't be read: the rest still count
+			}
+		}
+	}
+
+	/// <summary>The table as the journal compares it: its numbers, each game and each hint.</summary>
+	private static Dictionary<string, string> Entries(Table t) {
+		Dictionary<string, string> all = new(StringComparer.Ordinal) {
+			[HeadKey] = JsonSerializer.Serialize(new Head(t.Day, t.Walked, t.Frontier, t.MarketTotal, t.FillsToday, t.LastLook, t.AskedAt, t.SeedsAt))
+		};
+
+		foreach ((uint app, Game g) in t.Games) {
+			all[GamePrefix + app.ToString(CultureInfo.InvariantCulture)] = JsonSerializer.Serialize(g);
+		}
+
+		foreach ((uint app, Hint h) in t.Hints) {
+			all[HintPrefix + app.ToString(CultureInfo.InvariantCulture)] = JsonSerializer.Serialize(h);
+		}
+
+		return all;
+	}
+
+	/// <summary>What changed, added to the journal now - or, once a day, the whole table written again. Under <see cref="_gate"/>.</summary>
+	private void Save(bool compact = false) {
+		Table t = Load();
+
 		try {
-			Directory.CreateDirectory(Path.GetDirectoryName(_path)!);
-			AtomicFile.Write(_path, JsonSerializer.Serialize(_table ?? new Table()));
+			_journal!.Save(Entries(t), () => JsonSerializer.Serialize(t), compact);
 		} catch (Exception e) when (e is IOException or UnauthorizedAccessException) {
 			Log.Debug(new Said("set finder · couldn't save its list · {0}", Log.Describe(e)));
 		}

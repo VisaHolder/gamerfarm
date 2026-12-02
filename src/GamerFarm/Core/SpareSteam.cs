@@ -555,6 +555,7 @@ public static class SparePrices {
 
 	/// <param name="Currency">Always 1, US dollars: what a search answers in, whatever is asked.</param>
 	public sealed record Game(uint App, int Currency, long At, Dictionary<string, Row> Items) {
+		[System.Text.Json.Serialization.JsonIgnore]   // 2.1.0: worked out, never written
 		public DateTime When => new(At, DateTimeKind.Utc);
 	}
 
@@ -580,33 +581,74 @@ public static class SparePrices {
 
 		_games = new Dictionary<string, Game>(StringComparer.Ordinal);
 
-		try {
-			// Saved under another currency before searches were known to answer in dollars: dollars under the wrong name.
-			if (File.Exists(FilePath) && JsonSerializer.Deserialize<List<Game>>(File.ReadAllText(FilePath)) is { } list) {
-				foreach (Game g in list.Where(static g => (g.Currency == UsDollar) && (DateTime.UtcNow - g.When < TimeSpan.FromDays(14)))) {
-					_games[Key(g.App)] = g;
+		// 2.1.0: the file as last written whole, then each game priced since from its journal (see CacheJournal).
+		_journal = new CacheJournal(FilePath);
+		DiskWrites.Register("spareprices", static final => {
+			lock (Gate) {
+				if (final && (_journal?.Big ?? false)) {
+					Save(compact: true);
 				}
+			}
+		});
+
+		try {
+			(string? text, List<(string Key, string? Json)> changes) = _journal.Read();
+			List<Game> list = (text != null ? JsonSerializer.Deserialize<List<Game>>(text) : null) ?? [];
+
+			foreach (Game g in list) {
+				_games[Key(g.App)] = g;
+			}
+
+			foreach ((string key, string? json) in changes) {
+				if (json == null) {
+					_games.Remove(key);
+				} else if (JsonSerializer.Deserialize<Game>(json) is { } g) {
+					_games[key] = g;
+				}
+			}
+
+			// Saved under another currency before searches were known to answer in dollars: dollars under the wrong name.
+			foreach (string gone in _games.Where(static g => !Kept(g.Value)).Select(static g => g.Key).ToList()) {
+				_games.Remove(gone);
 			}
 		} catch (Exception e) when (e is IOException or UnauthorizedAccessException or JsonException) {
 			Log.Failed("couldn't read the saved spare-item prices", e);
 		}
 
+		_journal.Loaded(Entries());
+
 		return _games;
 	}
 
-	private static void Save() {
-		try {
-			Directory.CreateDirectory(Path.GetDirectoryName(FilePath)!);
-			AtomicFile.Write(FilePath, JsonSerializer.Serialize(Games().Values.ToList()));
-		} catch (Exception e) when (e is IOException or UnauthorizedAccessException) {
-			Log.Failed("couldn't save the spare-item prices", e);
+	private static CacheJournal? _journal;
+
+	/// <summary>Kept: in dollars, and read in the last fortnight.</summary>
+	private static bool Kept(Game g) => (g.Currency == UsDollar) && (DateTime.UtcNow - g.When < TimeSpan.FromDays(14));
+
+	private static Dictionary<string, string> Entries() =>
+		(_games ?? []).ToDictionary(static g => g.Key, static g => JsonSerializer.Serialize(g.Value), StringComparer.Ordinal);
+
+	/// <summary>The games priced since, added to the journal; once a day (or <paramref name="compact"/>) the whole list
+	/// written again without the ones past a fortnight. Under <see cref="Gate"/>.</summary>
+	private static void Save(bool compact = false) {
+		Games();
+
+		if (_journal is not { } journal) {
+			// Emptied by the checks (Reset): what's held now is written whole, as before.
+			_journal = journal = new CacheJournal(FilePath);
+			journal.Read();
+			compact = true;
 		}
+
+		_journal = journal = CacheJournal.Follow(journal, FilePath, out bool moved);
+		journal.Save(Entries(), () => JsonSerializer.Serialize(_games!.Values.Where(Kept).ToList()), compact || moved);
 	}
 
 	/// <summary>Only the checks: forget everything, and put the real market back.</summary>
 	public static void Reset() {
 		lock (Gate) {
 			_games = new Dictionary<string, Game>(StringComparer.Ordinal);
+			_journal = null;
 		}
 
 		MarketQuotes.Reset();

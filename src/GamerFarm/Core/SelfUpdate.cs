@@ -267,9 +267,9 @@ public static class SelfUpdate {
 	/// files that were never really written. The word that hands it over goes separately (see <see cref="ApplyAsync"/>).
 	/// </summary>
 	private static void WriteServiceJob(string job, string marked) {
-		AtomicFile.Write(Path.Combine(job, "fail-path"), SwapFailedPath);
-		AtomicFile.Write(Path.Combine(job, "verify-path"), VerifyPath);
-		AtomicFile.Write(Path.Combine(job, "tag"), marked);
+		AtomicFile.WriteAlways(Path.Combine(job, "fail-path"), SwapFailedPath);
+		AtomicFile.WriteAlways(Path.Combine(job, "verify-path"), VerifyPath);
+		AtomicFile.WriteAlways(Path.Combine(job, "tag"), marked);
 
 		try {
 			using Process? sync = Process.Start(new ProcessStartInfo("sync") { UseShellExecute = false });
@@ -849,7 +849,7 @@ public static class SelfUpdate {
 	private static void KeepSkipBefore(string target) {
 		try {
 			Directory.CreateDirectory(Path.GetDirectoryName(SkipBeforePath)!);
-			AtomicFile.Write(SkipBeforePath, string.Join('|', Build.Version, target.TrimStart('v', 'V'), UpdateCheck.Skipped ?? ""));
+			AtomicFile.WriteAlways(SkipBeforePath, string.Join('|', Build.Version, target.TrimStart('v', 'V'), UpdateCheck.Skipped ?? ""));
 		} catch (Exception e) {
 			// Gone rather than left as it was: an older one for the same two versions would put back the wrong skip.
 			TryDelete(SkipBeforePath);
@@ -1653,10 +1653,10 @@ public static class SelfUpdate {
 
 					// Where the new version answers "ok", for when it can't be handed over in the environment: on a Mac
 					// started from start.command, the new version comes up in a fresh Terminal window, which starts clean.
-					AtomicFile.Write(VerifyPath, okFile);
-					AtomicFile.Write(NotePath, string.Join('|', Build.Version, tag.TrimStart('v', 'V'), got / 1048576,
+					AtomicFile.WriteAlways(VerifyPath, okFile);
+					AtomicFile.WriteAlways(NotePath, string.Join('|', Build.Version, tag.TrimStart('v', 'V'), got / 1048576,
 						(int) Math.Max(1, (DateTime.UtcNow - started).TotalSeconds), DateTime.UtcNow.Ticks));
-					AtomicFile.Write(NotesPath, UpdateCheck.Highlights(body));
+					AtomicFile.WriteAlways(NotesPath, UpdateCheck.Highlights(body));
 				} catch (Exception e) {
 					// only the announcement is lost
 					Log.Failed("update: writing the note for the new version", e);
@@ -1681,7 +1681,7 @@ public static class SelfUpdate {
 
 				if (asService) {
 					// The word that hands it over, last and in one step. From here it goes in, whatever stops this process.
-					AtomicFile.Write(Path.Combine(work, "ready"), marked);
+					AtomicFile.WriteAlways(Path.Combine(work, "ready"), marked);
 				} else {
 					StartSwap(swap);
 				}
