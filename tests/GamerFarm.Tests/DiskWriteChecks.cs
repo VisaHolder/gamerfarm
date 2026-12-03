@@ -5,12 +5,25 @@ using GamerFarm.Core;
 /// <summary>
 /// 2.1.0: fewer writes to disk - the big caches add lines to a journal instead of being written whole, nothing is written
 /// that didn't change, the way out writes what's still waiting, and nothing is lost between a save and the next start.
+/// 2.1.1: and fewer saves - the journals' lines and the state files on a timer go every 5 minutes, and an hour of busy
+/// pricing makes at most <see cref="HourLimitOps"/> file syncs and renames.
 /// </summary>
 static class DiskWriteChecks {
 	private const BindingFlags Any = BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Static | BindingFlags.Instance;
 
 	/// <summary>An hour of pricing writes at most this much (it was ~200 MB before 2.1.0 - see notes-210.md).</summary>
 	public const long HourLimitBytes = 4L * 1024 * 1024;
+
+	/// <summary>2.1.1: an hour of pricing, with three accounts farming, makes at most this many file syncs and renames
+	/// together (it was about 400 in 2.1.0 - see notes-211.md).</summary>
+	public const int HourLimitOps = 20;
+
+	/// <summary>2.1.1: the play time of three accounts - the history and the two lifetime files, each written whole every 5
+	/// minutes (a sync and a rename each): 3 × 12 × 2, and a few spare.</summary>
+	public const int HourLimitPlayOps = 80;
+
+	/// <summary>2.1.1: a file saved on the 5-minute round is written at most this often in the hour (12, and one spare).</summary>
+	public const int HourLimitRounds = 13;
 
 	public static async Task RunAsync(Action<string, bool, string> check) {
 		void Check(string name, bool ok, string detail = "") => check(name, ok, detail);
@@ -27,6 +40,8 @@ static class DiskWriteChecks {
 			GamerFarm.Log.Suppressed = suppressed;
 			GamerFarm.Config.ConfigStore.UseRoot(realRoot);
 			GamerFarm.Config.Live.Global = liveBefore;
+			DiskWriteHarness.PricingRun.ForgetPlay();
+			WalletRate.Reset();
 
 			// Read again from the real folder by whatever check comes next.
 			typeof(GamerFarm.PriceBook).GetField("_loaded", Any)!.SetValue(null, false);
@@ -70,6 +85,8 @@ static class DiskWriteChecks {
 			held["c"] = "{\"x\":1}";
 			held.Remove("b");
 			long added = j.Save(held, Whole);
+			Check("journal: a change waits in memory - nothing written until the round of saves (2.1.1)", (added > 0) && j.Pending && !File.Exists(j.JournalPath), "");
+			Check("journal: the round writes what waited, in one go", (j.Write() > 0) && !j.Pending && (j.Write() == 0), "");
 			string snapBefore = File.ReadAllText(snap);
 			Check("journal: a change is lines added to the journal, the snapshot left alone",
 				(added > 0) && (snapshots == 0) && (snapBefore == "{\"a\":1,\"b\":2}") && (File.ReadAllLines(j.JournalPath).Length == 4), File.ReadAllText(j.JournalPath));
@@ -104,6 +121,7 @@ static class DiskWriteChecks {
 			Check("journal: a line cut off by a power cut is skipped, the rest kept", Same(torn, held), string.Join(",", torn));
 			held["e"] = "7";
 			after.Save(held, Whole);
+			after.Write();
 			Check("journal: the line after a cut-off one is read - it starts on its own line", Same(Replayed(new CacheJournal(snap)), held), File.ReadAllText(j.JournalPath));
 
 			// Once a day: the whole snapshot again, the journal starts over.
@@ -117,6 +135,7 @@ static class DiskWriteChecks {
 			string journalNow = File.ReadAllText(after.JournalPath);
 			held["g"] = "9";
 			after.Save(held, Whole);
+			after.Write();
 			string stale = File.ReadAllText(after.JournalPath);
 			held["a"] = "100";
 			after.Save(held, Whole, compact: true);
@@ -124,6 +143,28 @@ static class DiskWriteChecks {
 			Dictionary<string, string> afterStop = Replayed(new CacheJournal(snap));
 			Check("journal: a journal for an older snapshot is never replayed over the newer one", Same(afterStop, held) && (afterStop["a"] == "100"), string.Join(",", afterStop));
 			_ = journalNow;
+
+			// 2.1.1: lines still waiting when the whole snapshot is written are in it - not written to the new journal after.
+			held["p"] = "11";
+			after.Save(held, Whole);
+			held["q"] = "12";
+			after.Save(held, Whole, compact: true);
+			Check("journal: lines waiting when the snapshot is written whole go in it, and none are left waiting",
+				!after.Pending && (File.ReadAllLines(after.JournalPath).Length == 1) && Same(Replayed(new CacheJournal(snap)), held), File.ReadAllText(after.JournalPath));
+
+			// 2.1.1: a pile of waiting lines is written without waiting for the round.
+			for (int i = 0; i < 4000; i++) {
+				held[$"big{i}"] = $"\"{new string('x', 60)}{i}\"";
+			}
+
+			after.Save(held, Whole);
+			Check("journal: a quarter of a megabyte waiting is written straight away", !after.Pending && Same(Replayed(new CacheJournal(snap)), held), $"{after.JournalBytes}");
+
+			for (int i = 0; i < 4000; i++) {
+				held.Remove($"big{i}");
+			}
+
+			after.Save(held, Whole, compact: true);
 
 			// Something else put a snapshot there (a restore): the next save writes what's held whole.
 			CacheJournal mine = new(snap) { Clock = () => clock };
@@ -181,6 +222,25 @@ static class DiskWriteChecks {
 			Console.Write("  the way out after it:" + Environment.NewLine + DiskWriteHarness.PricingRun.Report(wayOut));
 			int Whole(string file) => tally.TryGetValue(file, out DiskWriteHarness.PricingRun.FileTally? t) ? t.Writes : 0;
 			Check($"pricing hour: 360 lookups write under {HourLimitBytes / (1024 * 1024)} MB in all", total < HourLimitBytes, $"{total / 1024} KB");
+
+			// 2.1.1: the number of saves, which on the home server cost the disk more than their size.
+			(int Saves, int Syncs, int Renames) ops = DiskWriteHarness.PricingRun.HourOps ?? (-1, -1, -1);
+			Console.WriteLine($"  the hour: {ops.Saves} saves, {ops.Syncs} file syncs, {ops.Renames} renames");
+			Dictionary<string, (int Saves, int Syncs, int Renames)> byGroup = DiskWriteHarness.PricingRun.HourOpsByGroup ?? [];
+			int pricingOps = byGroup.Where(static kv => !DiskWriteHarness.PricingRun.PlayGroups.Contains(kv.Key, StringComparer.OrdinalIgnoreCase)).Sum(static kv => kv.Value.Syncs + kv.Value.Renames);
+			int playOps = byGroup.Where(static kv => DiskWriteHarness.PricingRun.PlayGroups.Contains(kv.Key, StringComparer.OrdinalIgnoreCase)).Sum(static kv => kv.Value.Syncs + kv.Value.Renames);
+			Check($"pricing hour (2.1.1): the pricing makes at most {HourLimitOps} file syncs and renames together in the hour (it was about 280)",
+				(byGroup.Count > 0) && (pricingOps <= HourLimitOps), $"{pricingOps}: {string.Join(", ", byGroup.Where(static kv => kv.Value.Syncs + kv.Value.Renames > 0).Select(static kv => $"{kv.Key} {kv.Value.Syncs}+{kv.Value.Renames}"))}");
+			Check($"pricing hour (2.1.1): the three accounts' play time - history and lifetime totals - at most {HourLimitPlayOps} syncs and renames (it was about 360)",
+				playOps <= HourLimitPlayOps, $"{playOps}");
+			List<string> often = [.. tally.Where(static kv => kv.Value.Writes > HourLimitRounds).Select(static kv => $"{kv.Key} {kv.Value.Writes}")];
+			Check($"pricing hour (2.1.1): no file is written more than {HourLimitRounds} times in the hour (every 5 minutes) - journals, history, lifetime totals, currency rates",
+				often.Count == 0, string.Join(", ", often));
+			Check("pricing hour (2.1.1): the play time is still saved during the hour, not only on the way out",
+				(tally.GetValueOrDefault("state/lifetime.json")?.Writes ?? 0) >= 10 && (tally.GetValueOrDefault("state/history/" + DateTime.Now.ToString("yyyy-MM", System.Globalization.CultureInfo.InvariantCulture) + ".json")?.Writes ?? 0) >= 10,
+				string.Join(", ", tally.Where(static kv => kv.Key.Contains("lifetime", StringComparison.Ordinal) || kv.Key.Contains("history", StringComparison.Ordinal)).Select(static kv => $"{kv.Key} {kv.Value.Writes}")));
+			Check("pricing hour (2.1.1): the set finder's journal is a few cards a line, not whole games (it was 131 KB)",
+				(tally.GetValueOrDefault("state/setfinder.journal")?.Bytes ?? 0) < 64 * 1024, $"{(tally.GetValueOrDefault("state/setfinder.journal")?.Bytes ?? 0) / 1024} KB");
 			Check("pricing hour: the price book, set finder, quotes, spare prices and names are never written whole - only their journals",
 				(Whole("state/prices.json") + Whole("state/setfinder.json") + Whole("state/marketquotes.json") + Whole("state/spareprices.json") + Whole(".appnames.json")) == 0,
 				string.Join(", ", tally.Where(static kv => kv.Key.EndsWith(".json", StringComparison.Ordinal)).Select(static kv => $"{kv.Key} {kv.Value.Writes}")));
@@ -189,8 +249,9 @@ static class DiskWriteChecks {
 			Check("pricing hour: the market quotes' journal at most once per quote", (tally.GetValueOrDefault("state/marketquotes.journal")?.Writes ?? 0) <= 75, $"{tally.GetValueOrDefault("state/marketquotes.journal")?.Writes}");
 
 			string line = DiskWrites.HourLine();
-			Check("disk: the hour's line says how much went where", line.StartsWith("disk: ", StringComparison.Ordinal) && line.Contains(" written in the last hour (", StringComparison.Ordinal)
-				&& line.Contains("prices ", StringComparison.Ordinal), line);
+			Check("disk: the hour's line says how much went where, in how many saves, syncs and renames",
+				line.StartsWith("disk: ", StringComparison.Ordinal) && System.Text.RegularExpressions.Regex.IsMatch(line, @" written in \d+ saves in the last hour \(")
+				&& line.Contains("prices ", StringComparison.Ordinal) && System.Text.RegularExpressions.Regex.IsMatch(line, @"; \d+ syncs, \d+ renames"), line);
 
 			// ── nothing lost: what the app held at the end is what the next start reads ──
 			Type pb = typeof(GamerFarm.PriceBook);
@@ -206,6 +267,8 @@ static class DiskWriteChecks {
 			}
 
 			Dictionary<string, string> held = Book();
+			int lifetimeHeld = Lifetime.For("harness-a");
+			double historyHeld = History.MinutesOver(1, ["harness-a"]);
 			GamerFarm.Core.MarketQuote? quote = MarketQuotes.Of("100005-Card 1", 20);
 			SparePrices.Game? spare = SparePrices.Cached(400003);
 			string? name = GameNames.IsKnown(600050) ? GameNames.Of(600050) : null;
@@ -237,6 +300,13 @@ static class DiskWriteChecks {
 				(quote != null) && (MarketQuotes.Of("100005-Card 1", 20) == quote) && (spare != null) && (SparePrices.Cached(400003) is { } s && s.At == spare.At && s.Items.Count == spare.Items.Count)
 				&& (name != null) && (GameNames.Of(600050) == name), $"{quote} {spare?.At} {name}");
 
+			DiskWriteHarness.PricingRun.ForgetPlay();
+			Check("no loss (2.1.1): the lifetime totals and the day's history read back what was counted, up to the way out",
+				(lifetimeHeld >= 59) && (Lifetime.For("harness-a") == lifetimeHeld) && (historyHeld >= 59) && (History.MinutesOver(1, ["harness-a"]) == historyHeld),
+				$"lifetime {lifetimeHeld} -> {Lifetime.For("harness-a")}, history {historyHeld} -> {History.MinutesOver(1, ["harness-a"])}");
+			WalletRate.Reset();
+			Check("no loss (2.1.1): the currency rate learned in the hour is read back", WalletRate.Learned(20, DateTime.UtcNow) is double, "");
+
 			GamerFarm.Core.SetFinder again = new(Path.Combine(root, "config", "state", "setfinder.json"), static (_, _) => Task.FromResult<string?>(null));
 			Check("no loss: the set finder reads back the sets the hour read", again.Known(DateTime.UtcNow).Count > 0 && again.Covered(DateTime.UtcNow).Checked > 0,
 				$"{again.Known(DateTime.UtcNow).Count} known, {again.Covered(DateTime.UtcNow).Checked} checked");
@@ -246,8 +316,9 @@ static class DiskWriteChecks {
 			long journalBefore = new FileInfo(Path.Combine(root, "config", "state", "prices.journal")).Length;
 			pb.GetField("_lastSave", Any)!.SetValue(null, DateTime.UtcNow);   // the 30 seconds not up: it waits
 			GamerFarm.PriceBook.Learn(753, JsonSerializer.Serialize(new { success = true, total_count = 1, results = new[] { new { hash_name = "777-Way Out Card 2", sell_listings = 3, sell_price = 43 } } }), 1);
+			GamerFarm.PriceBook.Save();   // 2.1.1: even saved, it waits in memory for the round
 			bool waited = new FileInfo(Path.Combine(root, "config", "state", "prices.journal")).Length == journalBefore
-				|| !File.ReadAllText(Path.Combine(root, "config", "state", "prices.journal")).Contains("Way Out Card 2", StringComparison.Ordinal);
+				&& !File.ReadAllText(Path.Combine(root, "config", "state", "prices.journal")).Contains("Way Out Card", StringComparison.Ordinal);
 			BotManager.Flush();
 			pb.GetField("_loaded", Any)!.SetValue(null, false);
 			((System.Collections.IDictionary) pb.GetField("Cache", Any)!.GetValue(null)!).Clear();

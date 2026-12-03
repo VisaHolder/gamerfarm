@@ -100,6 +100,19 @@ public static class PricingRun {
 		Type? walletRate = App.GetType("GamerFarm.Core.WalletRate");
 		walletRate?.GetField("_samples", Any)?.SetValue(null, null);
 		Type? disk = App.GetType("GamerFarm.Core.DiskWrites");   // 2.1.0 only
+		disk?.GetMethod("Reset", Any)?.Invoke(null, []);
+
+		// 2.1.1: the play-time files saved on the minute's timer - the lifetime totals and the day-by-day history - for three
+		// accounts farming, as on the home server, and the currency rates learned from each quote.
+		Type life = typeof(GamerFarm.Core.Lifetime), history = typeof(GamerFarm.Core.History);
+		ForgetPlay();
+
+		// 2.1.1: the app's clock for the saves that wait (DiskWrites.Clock) - told the hour's time. Without it (2.1.0) the
+		// minute's saves are let go every minute, as they were.
+		PropertyInfo? clock = disk?.GetProperty("Clock", Any);
+		DateTime simNow = now;
+		object? clockBefore = clock?.GetValue(null);
+		clock?.SetValue(null, (Func<DateTime>) (() => simNow));
 
 		// ── the pretend market ──
 		int changed = 0;
@@ -137,6 +150,8 @@ public static class PricingRun {
 
 			return Task.FromResult<string?>(json);
 		}
+
+		string[] accounts = ["harness-a", "harness-b", "harness-c"];
 
 		Func<string, CancellationToken, Task<(string?, bool)>> marketBefore = GamerFarm.Core.SparePrices.Get;
 		GamerFarm.Core.SparePrices.Get = Market;
@@ -185,10 +200,28 @@ public static class PricingRun {
 		// ── the hour ──
 		try {
 			int step = 0;
-			DateTime lastPriceSave = DateTime.MinValue, lastNameSave = DateTime.MinValue, lastTick = now;
+			DateTime lastPriceSave = DateTime.MinValue, lastNameSave = DateTime.MinValue, lastTick = now, lastPlay = now;
 
 			async Task Next(Func<Task> lookup) {
 				DateTime at = now.AddSeconds(10 * step);
+				simNow = at;
+
+				// A minute of play on each account: the lifetime totals and the history, as the heartbeat and History's minute
+				// timer do.
+				if (at - lastPlay >= TimeSpan.FromMinutes(1)) {
+					lastPlay = at;
+
+					if (clock == null) {
+						life.GetField("_lastSave", Any)!.SetValue(null, DateTime.MinValue);   // 2.1.0: its minute is up
+					}
+
+					foreach (string a in accounts) {
+						GamerFarm.Core.Lifetime.Add(a, 1, 2);
+						GamerFarm.Core.History.AddPlay(a, 1, [730u, 440u]);
+					}
+
+					history.GetMethod("Tick", Any)!.Invoke(null, []);
+				}
 
 				// The time that would have passed: the price book's 30-second save, the names' 5 minutes, the minute's saves.
 				if (at - lastPriceSave >= TimeSpan.FromSeconds(30)) {
@@ -238,7 +271,12 @@ public static class PricingRun {
 					} else if (pick < 21) {
 						// One item in the wallet's own currency (Canadian dollars, as the home server's accounts).
 						int item = rng.Next(0, 2000);
-						await Next(async () => await GamerFarm.Core.MarketQuotes.FetchAsync($"{100000 + item}-Card 1", 20, CancellationToken.None));
+						await Next(async () => {
+							await GamerFarm.Core.MarketQuotes.FetchAsync($"{100000 + item}-Card 1", 20, CancellationToken.None);
+
+							// Priced both ways, as an item the dollar shortlist holds is: a currency rate learned (MarketQuotes.FetchAsync).
+							GamerFarm.Core.WalletRate.Observe(20, $"{100000 + item}-Card 1", 50, 70, simNow);
+						});
 					} else {
 						// A spare-item game search.
 						uint app = (uint) (400000 + rng.Next(0, 80));
@@ -249,14 +287,49 @@ public static class PricingRun {
 
 			// ── the way out ──
 			hour = tally;
+			HourOps = Ops(disk);
+			HourOpsByGroup = disk?.GetMethod("OpsByGroup", Any)?.Invoke(null, []) as Dictionary<string, (int Saves, int Syncs, int Renames)>;
 			tally = new Dictionary<string, FileTally>(StringComparer.Ordinal);
 			GamerFarm.Core.BotManager.Flush();
 			Look();
+			WayOutOps = Ops(disk) is { } all && HourOps is { } h ? (all.Saves - h.Saves, all.Syncs - h.Syncs, all.Renames - h.Renames) : null;
 		} finally {
 			GamerFarm.Core.SparePrices.Get = marketBefore;
+
+			if (clock != null) {
+				clock.SetValue(null, clockBefore);
+			}
 		}
 
 		return (hour, tally);
+	}
+
+	/// <summary>2.1.1: the app's own count of saves, file syncs and renames in the hour, and on the way out after it (null
+	/// for a version that doesn't count them).</summary>
+	public static (int Saves, int Syncs, int Renames)? HourOps { get; private set; }
+
+	public static (int Saves, int Syncs, int Renames)? WayOutOps { get; private set; }
+
+	/// <summary>2.1.1: the hour's saves, syncs and renames by group ("prices", "history", ...).</summary>
+	public static Dictionary<string, (int Saves, int Syncs, int Renames)>? HourOpsByGroup { get; private set; }
+
+	/// <summary>2.1.1: the groups of the play-time files the three accounts' farming writes - not the pricing's.</summary>
+	public static readonly string[] PlayGroups = ["history", "lifetime", "lifetime-games", "farm-totals"];
+
+	private static (int Saves, int Syncs, int Renames)? Ops(Type? disk) =>
+		disk?.GetMethod("Ops", Any)?.Invoke(null, []) is ValueTuple<int, int, int> t ? (t.Item1, t.Item2, t.Item3) : null;
+
+	/// <summary>2.1.1: the lifetime totals and the history forgotten - read again from the config folder in use next time
+	/// (this run's, or the real one after it).</summary>
+	public static void ForgetPlay() {
+		Type life = typeof(GamerFarm.Core.Lifetime), history = typeof(GamerFarm.Core.History);
+		((System.Collections.IDictionary) life.GetField("Minutes", Any)!.GetValue(null)!).Clear();
+		((System.Collections.IDictionary) life.GetField("GameMinutes", Any)!.GetValue(null)!).Clear();
+		life.GetField("_loaded", Any)!.SetValue(null, false);
+		life.GetField("_loadFailed", Any)!.SetValue(null, false);
+		((System.Collections.IDictionary) history.GetField("Days", Any)!.GetValue(null)!).Clear();
+		((System.Collections.Generic.ICollection<string>) history.GetField("Dirty", Any)!.GetValue(null)!).Clear();
+		history.GetField("_loaded", Any)!.SetValue(null, false);
 	}
 
 	/// <summary>A line per file, the biggest first, and the total.</summary>

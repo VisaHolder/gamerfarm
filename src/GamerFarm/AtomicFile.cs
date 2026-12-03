@@ -41,7 +41,7 @@ public static class AtomicFile {
 			}
 
 			MoveOver(tmp, path);
-			Core.DiskWrites.Count(path, bytes.Length);
+			Core.DiskWrites.Count(path, bytes.Length, synced: true, renamed: true);
 		} catch {
 			TryDelete(tmp);   // a half-written copy of a secret must not be left lying next to it
 
@@ -141,7 +141,7 @@ public static class AtomicFile {
 			}
 
 			MoveOver(tmp, path);
-			Core.DiskWrites.Count(path, bytes.Length);
+			Core.DiskWrites.Count(path, bytes.Length, synced: true, renamed: true);
 		} catch {
 			TryDelete(tmp);
 

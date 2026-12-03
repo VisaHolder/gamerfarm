@@ -895,6 +895,13 @@ public sealed class SetFinder {
 	private const string GamePrefix = "g/";
 	private const string HintPrefix = "h/";
 
+	/// <summary>
+	/// 2.1.1: a place in the list seen again the same is written down again only once it's this much newer than the one on
+	/// disk - after a restart it then looks up to six hours older than it is (a place counts for two days). A new place or
+	/// price is always written.
+	/// </summary>
+	internal static readonly long RewriteAfterTicks = TimeSpan.FromHours(6).Ticks;
+
 	private CacheJournal? _journal;
 
 	private Table Load() {
@@ -946,7 +953,7 @@ public sealed class SetFinder {
 							(h.Day, h.Walked, h.Frontier, h.MarketTotal, h.FillsToday, h.LastLook, h.AskedAt, h.SeedsAt);
 					}
 				} else if (key.StartsWith(GamePrefix, StringComparison.Ordinal) && uint.TryParse(key.AsSpan(GamePrefix.Length), NumberStyles.None, CultureInfo.InvariantCulture, out uint app)) {
-					if ((json != null) && (JsonSerializer.Deserialize<Game>(json) is { } g)) {
+					if ((json != null) && (GameOf(app, json) is { } g)) {
 						t.Games[app] = g;
 					} else {
 						t.Games.Remove(app);
@@ -964,6 +971,110 @@ public sealed class SetFinder {
 		}
 	}
 
+	/// <summary>
+	/// 2.1.1: a game as one short journal line - a fill rewrites every card of a game (its time moves), and the names and
+	/// times were most of each line (about 100 KB a save on the home server). Short names; each card's name without the
+	/// game's number in front ("Card 1" for "570-Card 1"); times in seconds, and a card's left out when it's the fill's:
+	/// <c>{"n":"Name","z":10,"za":…,"f":…,"c":[["Card 1",5,25],["Card 2",6,30,&lt;seconds&gt;]]}</c>, <c>"o":true</c> for an
+	/// outside one. A card whose name doesn't start with the game's number has its time and a 1 after it: the whole name.
+	/// </summary>
+	private static string LineOf(uint app, Game g) {
+		string own = app.ToString(CultureInfo.InvariantCulture) + "-";
+		long filled = g.FilledAt / TimeSpan.TicksPerSecond;
+		using MemoryStream ms = new();
+
+		using (Utf8JsonWriter w = new(ms, new JsonWriterOptions { Encoder = System.Text.Encodings.Web.JavaScriptEncoder.UnsafeRelaxedJsonEscaping })) {
+			w.WriteStartObject();
+			w.WriteString("n", g.Name);
+			w.WriteNumber("z", g.Size);
+			w.WriteNumber("za", g.SizeAt / TimeSpan.TicksPerSecond);
+			w.WriteNumber("f", filled);
+
+			if (g.Outside) {
+				w.WriteBoolean("o", true);
+			}
+
+			w.WriteStartArray("c");
+
+			foreach ((string hash, Card c) in g.Cards) {
+				bool mine = hash.StartsWith(own, StringComparison.Ordinal);
+				long at = c.At / TimeSpan.TicksPerSecond;
+				w.WriteStartArray();
+				w.WriteStringValue(mine ? hash[own.Length..] : hash);
+				w.WriteNumberValue(c.Usd);
+				w.WriteNumberValue(c.Listings);
+
+				if (!mine || (at != filled)) {
+					w.WriteNumberValue(at);
+				}
+
+				if (!mine) {
+					w.WriteNumberValue(1);
+				}
+
+				w.WriteEndArray();
+			}
+
+			w.WriteEndArray();
+			w.WriteEndObject();
+		}
+
+		return System.Text.Encoding.UTF8.GetString(ms.ToArray());
+	}
+
+	private static bool Int32(JsonElement e, out int value) {
+		value = 0;
+
+		return (e.ValueKind == JsonValueKind.Number) && e.TryGetInt32(out value);
+	}
+
+	/// <summary>2.1.1: a game's journal line read back - the short one (<see cref="LineOf"/>), or the whole game as 2.1.0 wrote it.</summary>
+	private static Game? GameOf(uint app, string json) {
+		using JsonDocument doc = JsonDocument.Parse(json);
+		JsonElement r = doc.RootElement;
+
+		if (r.ValueKind != JsonValueKind.Object) {
+			return null;
+		}
+
+		if (!r.TryGetProperty("c", out JsonElement cards) || (cards.ValueKind != JsonValueKind.Array)) {
+			return JsonSerializer.Deserialize<Game>(json);   // 2.1.0's
+		}
+
+		long Ticks(string name) => r.TryGetProperty(name, out JsonElement v) && (v.ValueKind == JsonValueKind.Number) && v.TryGetInt64(out long secs) ? secs * TimeSpan.TicksPerSecond : 0;
+		Game g = new() {
+			Name = r.TryGetProperty("n", out JsonElement n) && (n.ValueKind == JsonValueKind.String) ? n.GetString() ?? "" : "",
+			Size = r.TryGetProperty("z", out JsonElement z) && Int32(z, out int size) ? size : 0,
+			SizeAt = Ticks("za"),
+			FilledAt = Ticks("f"),
+			Outside = r.TryGetProperty("o", out JsonElement o) && (o.ValueKind == JsonValueKind.True)
+		};
+		string own = app.ToString(CultureInfo.InvariantCulture) + "-";
+
+		foreach (JsonElement c in cards.EnumerateArray()) {
+			// One that can't be read is left out - the game is read again with its next fill.
+			if ((c.ValueKind != JsonValueKind.Array) || (c.GetArrayLength() < 3) || (c[0].ValueKind != JsonValueKind.String)
+				|| !Int32(c[1], out int usd) || !Int32(c[2], out int listings)) {
+				continue;
+			}
+
+			long at = g.FilledAt;
+
+			if (c.GetArrayLength() >= 4) {
+				if ((c[3].ValueKind != JsonValueKind.Number) || !c[3].TryGetInt64(out long secs)) {
+					continue;
+				}
+
+				at = secs * TimeSpan.TicksPerSecond;
+			}
+
+			bool whole = (c.GetArrayLength() >= 5) && Int32(c[4], out int mark) && (mark == 1);
+			g.Cards[whole ? c[0].GetString()! : own + c[0].GetString()] = new Card { Usd = usd, Listings = listings, At = at };
+		}
+
+		return g;
+	}
+
 	/// <summary>The table as the journal compares it: its numbers, each game and each hint.</summary>
 	private static Dictionary<string, string> Entries(Table t) {
 		Dictionary<string, string> all = new(StringComparer.Ordinal) {
@@ -971,7 +1082,7 @@ public sealed class SetFinder {
 		};
 
 		foreach ((uint app, Game g) in t.Games) {
-			all[GamePrefix + app.ToString(CultureInfo.InvariantCulture)] = JsonSerializer.Serialize(g);
+			all[GamePrefix + app.ToString(CultureInfo.InvariantCulture)] = LineOf(app, g);
 		}
 
 		foreach ((uint app, Hint h) in t.Hints) {
@@ -981,12 +1092,26 @@ public sealed class SetFinder {
 		return all;
 	}
 
+	/// <summary>2.1.1: whether a place in the list changed enough to be written down again - see <see cref="RewriteAfterTicks"/>.</summary>
+	private static bool Worth(string key, string had, string now) {
+		try {
+			if (key.StartsWith(HintPrefix, StringComparison.Ordinal) && (JsonSerializer.Deserialize<Hint>(had) is { } x) && (JsonSerializer.Deserialize<Hint>(now) is { } y)) {
+				return (x.UsdCents != y.UsdCents) || (x.Rank != y.Rank) || (y.At - x.At >= RewriteAfterTicks) || (y.RankAt - x.RankAt >= RewriteAfterTicks)
+					|| (y.At < x.At) || (y.RankAt < x.RankAt);
+			}
+		} catch (JsonException) {
+			// can't tell: written
+		}
+
+		return true;
+	}
+
 	/// <summary>What changed, added to the journal now - or, once a day, the whole table written again. Under <see cref="_gate"/>.</summary>
 	private void Save(bool compact = false) {
 		Table t = Load();
 
 		try {
-			_journal!.Save(Entries(t), () => JsonSerializer.Serialize(t), compact);
+			_journal!.Save(Entries(t), () => JsonSerializer.Serialize(t), compact, Worth);
 		} catch (Exception e) when (e is IOException or UnauthorizedAccessException) {
 			Log.Debug(new Said("set finder · couldn't save its list · {0}", Log.Describe(e)));
 		}

@@ -14,8 +14,14 @@ namespace GamerFarm.Core;
 /// </para>
 /// <para>
 /// The saves that wait: a cache that changes all the time (prices, the set finder, market quotes) marks itself changed and
-/// registers here; once a minute each is asked to write what changed, and on the way out (<see cref="FlushAll"/>, from
-/// <see cref="BotManager.Flush"/>) everything still waiting is written.
+/// registers here; every <see cref="SaveEvery"/> each is asked to write what changed, and on the way out
+/// (<see cref="FlushAll"/>, from <see cref="BotManager.Flush"/>) everything still waiting is written.
+/// </para>
+/// <para>
+/// 2.1.1: measured on the home server, the app's own 21 MB a day cost the disk under it about 0.8 GB - every save is the
+/// filesystem's own bookkeeping too, and a file written whole is a new copy, a sync and a rename. So the number of saves now
+/// matters more than their size: the waiting saves and the journals' lines go every 5 minutes, not every minute, and the
+/// hour's line says how many saves, syncs and renames there were.
 /// </para>
 /// </remarks>
 public static class DiskWrites {
@@ -23,6 +29,9 @@ public static class DiskWrites {
 		public long Bytes;
 		public int Writes;
 		public int Skipped;
+		public int Saves;     // 2.1.1: writes of the app's own files (not the log's lines)
+		public int Syncs;     // 2.1.1: writes the disk was asked to confirm before going on
+		public int Renames;   // 2.1.1: files written whole - a new copy moved over the old
 	}
 
 	private static readonly Dictionary<string, Tally> Hour = new(StringComparer.OrdinalIgnoreCase);
@@ -33,11 +42,25 @@ public static class DiskWrites {
 	private static readonly List<(string Name, Action<bool> Flush)> Savers = [];
 	private static readonly Lock SaversGate = new();
 
-	/// <summary>How often the waiting saves are written.</summary>
+	/// <summary>How often the minute's work runs (the hour's line is checked then).</summary>
 	public static readonly TimeSpan Every = TimeSpan.FromMinutes(1);
 
-	/// <summary>A file written: <paramref name="bytes"/> more for its group.</summary>
-	public static void Count(string path, long bytes) {
+	/// <summary>2.1.1: how often the waiting saves and the journals' lines are written - and the most often a state file
+	/// saved on a timer (the history, the lifetime totals, the currency rates) is.</summary>
+	public static readonly TimeSpan SaveEvery = TimeSpan.FromMinutes(5);
+
+	/// <summary>2.1.1: the clock the saves that wait go by - the checks move it.</summary>
+	public static Func<DateTime> Clock { get; set; } = static () => DateTime.UtcNow;
+
+	/// <summary>2.1.1: whether a save last made at <paramref name="last"/> may be made again now.</summary>
+	public static bool Due(DateTime last) => Clock() - last >= SaveEvery;
+
+	private static DateTime _flushedAt = DateTime.MinValue;
+
+	/// <summary>A file written: <paramref name="bytes"/> more for its group. 2.1.1: <paramref name="synced"/> - the disk was
+	/// asked to confirm it; <paramref name="renamed"/> - written whole and moved over the old; <paramref name="save"/> false
+	/// for the log's lines, which aren't saves.</summary>
+	public static void Count(string path, long bytes, bool synced = false, bool renamed = false, bool save = true) {
 		string group = GroupOf(path);
 
 		lock (Gate) {
@@ -48,7 +71,24 @@ public static class DiskWrites {
 
 				t.Bytes += bytes;
 				t.Writes++;
+				t.Saves += save ? 1 : 0;
+				t.Syncs += synced ? 1 : 0;
+				t.Renames += renamed ? 1 : 0;
 			}
+		}
+	}
+
+	/// <summary>2.1.1: saves, syncs and renames per group since the app started (the checks).</summary>
+	public static Dictionary<string, (int Saves, int Syncs, int Renames)> OpsByGroup() {
+		lock (Gate) {
+			return Total.ToDictionary(static kv => kv.Key, static kv => (kv.Value.Saves, kv.Value.Syncs, kv.Value.Renames), StringComparer.OrdinalIgnoreCase);
+		}
+	}
+
+	/// <summary>2.1.1: saves, syncs and renames since the app started (the checks).</summary>
+	public static (int Saves, int Syncs, int Renames) Ops() {
+		lock (Gate) {
+			return (Total.Values.Sum(static t => t.Saves), Total.Values.Sum(static t => t.Syncs), Total.Values.Sum(static t => t.Renames));
 		}
 	}
 
@@ -104,6 +144,7 @@ public static class DiskWrites {
 			Hour.Clear();
 			Total.Clear();
 			_hourFrom = DateTime.UtcNow;
+			_flushedAt = DateTime.MinValue;
 		}
 	}
 
@@ -113,8 +154,8 @@ public static class DiskWrites {
 		: bytes >= 1024 ? (bytes / 1024d).ToString("0", CultureInfo.InvariantCulture) + " KB"
 		: bytes.ToString(CultureInfo.InvariantCulture) + " B";
 
-	/// <summary>The hour's line: "disk: 3.1 MB written in the last hour (prices 2.0 MB, setfinder 0.8 MB, ...); 40 saves
-	/// skipped as unchanged". The biggest eight groups by name, the rest together.</summary>
+	/// <summary>The hour's line: "disk: 900 KB written in 14 saves in the last hour (prices 800 KB in 12, setfinder 40 KB in
+	/// 12, ...); 3 syncs, 2 renames; 40 saves skipped as unchanged". The biggest eight groups by name, the rest together.</summary>
 	public static string HourLine() {
 		lock (Gate) {
 			return Line(Hour);
@@ -131,14 +172,17 @@ public static class DiskWrites {
 			parts.Add($"{biggest.Count - 8} others {Size(biggest.Skip(8).Sum(static kv => kv.Value.Bytes))}");
 		}
 
-		return $"disk: {Size(all)} written in the last hour" + (parts.Count > 0 ? $" ({string.Join(", ", parts)})" : "")
+		int saves = d.Values.Sum(static t => t.Saves), syncs = d.Values.Sum(static t => t.Syncs), renames = d.Values.Sum(static t => t.Renames);
+
+		return $"disk: {Size(all)} written in {saves} saves in the last hour" + (parts.Count > 0 ? $" ({string.Join(", ", parts)})" : "")
+			+ $"; {syncs} syncs, {renames} renames"
 			+ (skipped > 0 ? $"; {skipped} saves skipped as unchanged" : "");
 	}
 
 	// ── the saves that wait ──────────────────────────────────────────────────
 	/// <summary>
-	/// A save that runs once a minute and on the way out - <paramref name="flush"/> writes what changed (nothing when
-	/// nothing did); its argument is true on the way out. Once per name.
+	/// A save that runs every <see cref="SaveEvery"/> and on the way out - <paramref name="flush"/> writes what changed
+	/// (nothing when nothing did); its argument is true on the way out. Once per name.
 	/// </summary>
 	public static void Register(string name, Action<bool> flush) {
 		lock (SaversGate) {
@@ -164,11 +208,27 @@ public static class DiskWrites {
 				Log.Debug(new Said("couldn't write in {0}: {1}", name, Log.Describe(e)));
 			}
 		}
+
+		// 2.1.1: and the journals' waiting lines, after the saves above added theirs.
+		CacheJournal.WriteAll();
 	}
 
-	/// <summary>One minute's work: the waiting saves, and once an hour the line about what was written.</summary>
+	/// <summary>One minute's work: every <see cref="SaveEvery"/> the waiting saves, and once an hour the line about what was
+	/// written.</summary>
 	public static void Tick(DateTime now) {
-		FlushAll(final: false);
+		bool due;
+
+		lock (Gate) {
+			due = now - _flushedAt >= SaveEvery;
+
+			if (due) {
+				_flushedAt = now;
+			}
+		}
+
+		if (due) {
+			FlushAll(final: false);
+		}
 
 		string? line = null;
 
@@ -195,6 +255,7 @@ public static class DiskWrites {
 
 		lock (Gate) {
 			_hourFrom = DateTime.UtcNow;
+			_flushedAt = DateTime.UtcNow;
 		}
 
 		_ = Task.Run(static async () => {

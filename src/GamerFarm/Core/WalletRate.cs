@@ -35,6 +35,7 @@ public static class WalletRate {
 	}
 
 	private static Dictionary<int, List<Sample>>? _samples;
+	private static bool _dirty;
 	private static readonly Lock Gate = new();
 
 	private static string FilePath => Path.Combine(ConfigStore.ConfigDir, "state", "wallet-rates.json");
@@ -45,6 +46,10 @@ public static class WalletRate {
 		}
 
 		_samples = [];
+
+		// 2.1.1: written every 5 minutes when something new came in (and on the way out), not after every quote - each was the
+		// whole file, a sync and a rename. A power cut loses at most a few samples, learned again from the next quotes.
+		DiskWrites.Register("wallet-rates", static _ => Flush());
 
 		try {
 			if (File.Exists(FilePath) && JsonSerializer.Deserialize<Dictionary<int, List<Sample>>>(File.ReadAllText(FilePath)) is { } saved) {
@@ -68,10 +73,21 @@ public static class WalletRate {
 		}
 	}
 
+	/// <summary>2.1.1: the samples learned since the last save, written now (the round of saves, the way out).</summary>
+	public static void Flush() {
+		lock (Gate) {
+			if (_dirty && (_samples != null)) {
+				_dirty = false;
+				Save();
+			}
+		}
+	}
+
 	/// <summary>Only the checks: forget everything, and read the file again next time.</summary>
 	public static void Reset() {
 		lock (Gate) {
 			_samples = null;
+			_dirty = false;
 		}
 	}
 
@@ -98,7 +114,7 @@ public static class WalletRate {
 				list.RemoveRange(0, list.Count - 20);
 			}
 
-			Save();
+			_dirty = true;   // 2.1.1: written by the next round of saves (DiskWrites)
 		}
 	}
 

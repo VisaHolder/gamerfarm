@@ -1644,7 +1644,7 @@ public static partial class PriceBook {
 	/// <summary>Anything a month old is dropped when the book is written whole.</summary>
 	private static readonly TimeSpan KeepFor = TimeSpan.FromDays(30);
 
-	/// <summary>The minute's save and the one on the way out (<see cref="DiskWrites"/>): what came in since the last.</summary>
+	/// <summary>The round of saves and the one on the way out (<see cref="DiskWrites"/>): what came in since the last.</summary>
 	private static void Flush(bool final) {
 		if (_dirty || final) {
 			Save(final);
@@ -1660,7 +1660,8 @@ public static partial class PriceBook {
 	/// <summary>
 	/// Write down what's new in the book. Called every 30 seconds while prices come in, once a minute after (see
 	/// <see cref="Flush"/>) and on the way out. 2.1.0: only the new prices, as lines added to its journal - the whole book
-	/// (2.5 MB) is written once a day, or on the way out when the journal has grown big (<paramref name="final"/>).
+	/// (2.5 MB) is written once a day, or on the way out when the journal has grown big (<paramref name="final"/>). 2.1.1: the
+	/// lines wait in memory and reach the disk with the 5-minute round of saves (see <see cref="CacheJournal"/>).
 	/// </summary>
 	public static void Save(bool final = false) {
 		try {

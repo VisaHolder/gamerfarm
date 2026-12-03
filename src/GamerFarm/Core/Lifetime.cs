@@ -68,6 +68,11 @@ public static class Lifetime {
 	///
 	/// The cost of the shorter interval is one atomic write of a few hundred bytes a minute, which is nothing
 	/// next to a total that is wrong by a factor of thirty.
+	///
+	/// 2.1.1: every 5 minutes again (<see cref="DiskWrites.SaveEvery"/>), counted from the first minute of a run - so a
+	/// run's first minute is still written straight away, and a crash loses at most 5 minutes, not everything since the
+	/// start. Two files written whole every minute were two syncs and two renames a minute on a cheap disk. The way out
+	/// writes the rest (<see cref="BotManager.Flush"/>).
 	/// </remarks>
 	public static void Add(string bot, double minutes, int games = 1) {
 		if ((minutes <= 0) || (minutes > 5)) {
@@ -85,10 +90,10 @@ public static class Lifetime {
 				GameMinutes[bot] = GameMinutes.GetValueOrDefault(bot, Minutes[bot] - minutes) + (minutes * games);
 			}
 
-			due = DateTime.UtcNow - _lastSave > TimeSpan.FromMinutes(1);
+			due = DiskWrites.Due(_lastSave);
 
 			if (due) {
-				_lastSave = DateTime.UtcNow;
+				_lastSave = DiskWrites.Clock();
 			}
 		}
 

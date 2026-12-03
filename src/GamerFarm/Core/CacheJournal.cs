@@ -21,6 +21,13 @@ namespace GamerFarm.Core;
 /// off by a power cut - is skipped, and the next line added starts on a line of its own.
 /// </para>
 /// <para>
+/// 2.1.1: the lines wait in memory and go to the end of the journal together, at most every 5 minutes (see
+/// <see cref="DiskWrites"/>), on the way out and before a backup - and without asking the disk to confirm them first. On
+/// the home server each little write cost the filesystem its own bookkeeping (about 0.8 GB a day for 21 MB of data), so how
+/// many writes there are mattered more than their size. A power cut loses at most the last 5 minutes of prices, which are
+/// simply asked for again; a line it cut off is skipped as before.
+/// </para>
+/// <para>
 /// Compacting: once a day (and on the way out when the journal has grown big, or before a backup) the whole snapshot is
 /// written again, atomically (<see cref="AtomicFile"/>), and the journal starts over. The journal's first line names the
 /// snapshot it goes on top of (a hash of its bytes): a stop between writing the snapshot and starting the journal again
@@ -39,6 +46,17 @@ public sealed class CacheJournal {
 
 	private readonly string _snapshot, _journal;
 	private readonly Lock _gate = new();
+
+	/// <summary>2.1.1: lines this big waiting are written straight away, not left for the next round.</summary>
+	public const int PendingMaxBytes = 256 * 1024;
+
+	/// <summary>2.1.1: lines decided on but not on disk yet - written by <see cref="Write"/>.</summary>
+	private readonly StringBuilder _pending = new();
+	private int _pendingBytes;
+
+	/// <summary>2.1.1: every journal made, for <see cref="WriteAll"/> - weakly, so one a check made and dropped can go.</summary>
+	private static readonly List<WeakReference<CacheJournal>> Made = [];
+	private static readonly Lock MadeGate = new();
 
 	/// <summary>Key → its value's JSON, as on disk (snapshot plus journal) - what each save is compared with.</summary>
 	private Dictionary<string, string> _onDisk = new(StringComparer.Ordinal);
@@ -60,6 +78,28 @@ public sealed class CacheJournal {
 	public CacheJournal(string snapshotPath) {
 		_snapshot = snapshotPath;
 		_journal = Path.ChangeExtension(snapshotPath, null) + Extension;
+
+		lock (MadeGate) {
+			Made.RemoveAll(static w => !w.TryGetTarget(out _));
+			Made.Add(new WeakReference<CacheJournal>(this));
+		}
+	}
+
+	/// <summary>2.1.1: every journal's waiting lines written now - the 5-minute round, the way out, before a backup.</summary>
+	public static void WriteAll() {
+		List<CacheJournal> all = [];
+
+		lock (MadeGate) {
+			foreach (WeakReference<CacheJournal> w in Made) {
+				if (w.TryGetTarget(out CacheJournal? j)) {
+					all.Add(j);
+				}
+			}
+		}
+
+		foreach (CacheJournal j in all) {
+			j.Write();
+		}
 	}
 
 	public string SnapshotPath => _snapshot;
@@ -76,6 +116,7 @@ public sealed class CacheJournal {
 			return journal;
 		}
 
+		journal.Drop();   // what it held goes whole into the new place - not into the old folder's journal as well
 		CacheJournal there = new(path) { Clock = journal.Clock };
 		there.Read();
 
@@ -83,12 +124,29 @@ public sealed class CacheJournal {
 	}
 	public string JournalPath => _journal;
 
-	/// <summary>How big the journal is now.</summary>
+	/// <summary>How big the journal is now, the lines still waiting counted in.</summary>
 	public long JournalBytes {
 		get {
 			lock (_gate) {
-				return _journalBytes;
+				return _journalBytes + _pendingBytes;
 			}
+		}
+	}
+
+	/// <summary>2.1.1: whether lines are waiting to be written.</summary>
+	public bool Pending {
+		get {
+			lock (_gate) {
+				return _pendingBytes > 0;
+			}
+		}
+	}
+
+	/// <summary>2.1.1: the waiting lines forgotten - the folder moved, or a restore put other files in place.</summary>
+	private void Drop() {
+		lock (_gate) {
+			_pending.Clear();
+			_pendingBytes = 0;
 		}
 	}
 
@@ -100,6 +158,8 @@ public sealed class CacheJournal {
 		lock (_gate) {
 			List<(string, string?)> changes = [];
 			string? text = null;
+			_pending.Clear();   // 2.1.1: read again (a restore): what was waiting belongs to the files replaced
+			_pendingBytes = 0;
 			_snapshotId = "";
 			_journalOk = false;
 			_needsNewline = false;
@@ -155,14 +215,16 @@ public sealed class CacheJournal {
 	/// Write down what changed: each entry that differs from what's on disk (and that <paramref name="worth"/> says is worth
 	/// it - old JSON, new JSON) as a line on the end of the journal, and each key no longer there as gone. Or, once a day,
 	/// with <paramref name="compact"/>, or when the files on disk aren't the ones this wrote: the whole snapshot
-	/// (<paramref name="snapshot"/>, expired entries left out) and an empty journal. Returns the bytes written.
+	/// (<paramref name="snapshot"/>, expired entries left out) and an empty journal. Returns the bytes written or set to wait.
+	/// 2.1.1: the lines wait in memory for <see cref="Write"/> (at most 5 minutes, see <see cref="DiskWrites"/>) - unless
+	/// <see cref="PendingMaxBytes"/> of them are waiting.
 	/// </summary>
 	public long Save(IReadOnlyDictionary<string, string> entries, Func<string> snapshot, bool compact = false, Func<string, string, string, bool>? worth = null) {
 		lock (_gate) {
 			bool stranger = File.Exists(_snapshot) ? (Stamp() != _snapshotStamp) : (_snapshotId.Length > 0);
 			List<string> added = Lines(entries, worth);
 
-			if (stranger || (compact && ((added.Count > 0) || (_journalOk && (_journalBytes > HeaderLength)))) || ((added.Count > 0) && _journalOk && (Clock() - _compactedAt >= CompactEvery))) {
+			if (stranger || (compact && ((added.Count > 0) || (_pendingBytes > 0) || (_journalOk && (_journalBytes > HeaderLength)))) || ((added.Count > 0) && _journalOk && (Clock() - _compactedAt >= CompactEvery))) {
 				return Compact(entries, snapshot);
 			}
 
@@ -171,58 +233,81 @@ public sealed class CacheJournal {
 				return 0;
 			}
 
-			// No journal of ours yet (the first save after an update, or one left by a stop mid-compaction): one is
-			// started over the snapshot as it was read - what is in memory now is that snapshot plus the changes below.
-			if (!_journalOk && !StartJournal()) {
-				return 0;
-			}
-
-			StringBuilder sb = new();
-
-			if (_needsNewline) {
-				sb.Append('\n');   // a line cut off by a power cut stays a line of its own, skipped - never glued to this one
-			}
+			int before = _pendingBytes;
 
 			foreach (string line in added) {
-				sb.Append(line).Append('\n');
+				_pending.Append(line).Append('\n');
+				_pendingBytes += Encoding.UTF8.GetByteCount(line) + 1;
 			}
 
-			byte[] bytes = new UTF8Encoding(false).GetBytes(sb.ToString());
-
-			try {
-				using (FileStream f = new(_journal, FileMode.Append, FileAccess.Write, FileShare.Read)) {
-					f.Write(bytes);
-					f.Flush(flushToDisk: true);
-				}
-			} catch (Exception e) when (e is IOException or UnauthorizedAccessException) {
-				Log.Debug(new Said("couldn't write in {0}: {1}", Path.GetFileName(_journal), Log.Describe(e)));
-
-				return 0;
-			}
-
-			_needsNewline = false;
-			_journalBytes += bytes.Length;
-			DiskWrites.Count(_journal, bytes.Length);
+			// Counted as on disk from now: the next save adds only what changes after this.
 			Apply(entries, worth);
 
-			return bytes.Length;
+			if (_pendingBytes >= PendingMaxBytes) {
+				WriteLocked();
+			}
+
+			return _pendingBytes > 0 ? _pendingBytes - before : 0;
 		}
 	}
 
-	/// <summary>Whether the journal holds anything worth compacting on the way out: it has grown past <see cref="BigBytes"/>.</summary>
+	/// <summary>
+	/// 2.1.1: the waiting lines added to the end of the journal, in one write, not synced to the disk (losing them to a power
+	/// cut is harmless - see the class). Returns the bytes written. Lines that couldn't be written wait for the next time.
+	/// </summary>
+	public long Write() {
+		lock (_gate) {
+			return WriteLocked();
+		}
+	}
+
+	private long WriteLocked() {
+		if (_pendingBytes == 0) {
+			return 0;
+		}
+
+		// No journal of ours yet (the first save after an update, or one left by a stop mid-compaction): one is started over
+		// the snapshot as it was read - what is in memory now is that snapshot plus the changes waiting.
+		if (!_journalOk && !StartJournal()) {
+			return 0;
+		}
+
+		string text = (_needsNewline ? "\n" : "") + _pending;   // a line cut off by a power cut stays a line of its own, skipped
+		byte[] bytes = new UTF8Encoding(false).GetBytes(text);
+
+		try {
+			using FileStream f = new(_journal, FileMode.Append, FileAccess.Write, FileShare.Read);
+			f.Write(bytes);
+		} catch (Exception e) when (e is IOException or UnauthorizedAccessException) {
+			Log.Debug(new Said("couldn't write in {0}: {1}", Path.GetFileName(_journal), Log.Describe(e)));
+
+			return 0;
+		}
+
+		_needsNewline = false;
+		_journalBytes += bytes.Length;
+		_pending.Clear();
+		_pendingBytes = 0;
+		DiskWrites.Count(_journal, bytes.Length);
+
+		return bytes.Length;
+	}
+
+	/// <summary>Whether the journal holds anything worth compacting on the way out: it has grown past <see cref="BigBytes"/>
+	/// (the lines waiting counted in).</summary>
 	public bool Big {
 		get {
 			lock (_gate) {
-				return _journalBytes >= BigBytes;
+				return _journalBytes + _pendingBytes >= BigBytes;
 			}
 		}
 	}
 
-	/// <summary>Whether the journal holds any change at all.</summary>
+	/// <summary>Whether the journal holds any change at all, or has some waiting.</summary>
 	public bool HasChanges {
 		get {
 			lock (_gate) {
-				return _journalOk && (_journalBytes > HeaderLength);
+				return (_pendingBytes > 0) || (_journalOk && (_journalBytes > HeaderLength));
 			}
 		}
 	}
@@ -234,7 +319,7 @@ public sealed class CacheJournal {
 
 		try {
 			Folder(_journal);
-			AtomicFile.Write(_journal, header);
+			WriteHeader(header);
 		} catch (Exception e) when (e is IOException or UnauthorizedAccessException) {
 			Log.Debug(new Said("couldn't write in {0}: {1}", Path.GetFileName(_journal), Log.Describe(e)));
 
@@ -247,6 +332,21 @@ public sealed class CacheJournal {
 		_journalBytes = HeaderLength = Encoding.UTF8.GetByteCount(header);
 
 		return true;
+	}
+
+	/// <summary>
+	/// 2.1.1: the journal started over with its first line - written in place, not as a new copy synced and renamed. Cut
+	/// off by a power cut, it names no snapshot and is ignored: the snapshot on disk already holds everything (it is written,
+	/// whole and synced, before this), or the lines lost are prices simply asked for again.
+	/// </summary>
+	private void WriteHeader(string header) {
+		byte[] bytes = new UTF8Encoding(false).GetBytes(header);
+
+		using (FileStream f = new(_journal, FileMode.Create, FileAccess.Write, FileShare.Read)) {
+			f.Write(bytes);
+		}
+
+		DiskWrites.Count(_journal, bytes.Length);
 	}
 
 	/// <summary>The journal's first line: which snapshot it goes on top of, and when it was started (unix seconds).</summary>
@@ -264,7 +364,7 @@ public sealed class CacheJournal {
 			// The snapshot first, then the journal starts over naming it: stopped between the two, the old journal names the
 			// old snapshot and is ignored - everything in it is in the new snapshot already.
 			AtomicFile.Write(_snapshot, bytes);
-			AtomicFile.Write(_journal, header);
+			WriteHeader(header);
 		} catch (Exception e) when (e is IOException or UnauthorizedAccessException) {
 			Log.Debug(new Said("couldn't write in {0}: {1}", Path.GetFileName(_snapshot), Log.Describe(e)));
 
@@ -274,6 +374,8 @@ public sealed class CacheJournal {
 		_snapshotId = Id(bytes);
 		_snapshotStamp = Stamp();
 		_compactedAt = Clock();
+		_pending.Clear();   // 2.1.1: everything waiting is in the snapshot just written
+		_pendingBytes = 0;
 		_journalOk = true;
 		_needsNewline = false;
 		_journalBytes = Encoding.UTF8.GetByteCount(header);

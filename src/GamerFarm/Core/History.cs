@@ -366,6 +366,9 @@ public static class History {
 		}
 	}
 
+	/// <summary>2.1.1: when the timer last wrote the history - every 5 minutes now, not every minute (the way out writes the rest).</summary>
+	private static DateTime _tickSavedAt = DateTime.MinValue;
+
 	private static void Tick() {
 		try {
 			lock (Gate) {
@@ -377,6 +380,13 @@ public static class History {
 				}
 			}
 
+			// 2.1.1: a month's file written whole every minute was 60 syncs and renames an hour for a few minutes counted.
+			// A crash loses at most 5 minutes of the day's play time; cards and comments are counted from the records again.
+			if (!DiskWrites.Due(_tickSavedAt)) {
+				return;
+			}
+
+			_tickSavedAt = DiskWrites.Clock();
 			Save();
 		} catch (Exception e) {
 			// A timer callback: nothing above catches it. Save catches its own, so this is a bug - once, with its stack.

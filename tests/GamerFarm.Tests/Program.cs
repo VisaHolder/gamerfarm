@@ -15038,6 +15038,7 @@ if (Environment.GetEnvironmentVariable("NOCAT_BANPAGES") is { Length: > 0 } banP
 		// 2.1.0: the book's file and its journal (see CacheJournal) - the new lines are in the journal.
 		string file = Path.Combine(GamerFarm.Config.ConfigStore.ConfigDir, "state", "prices.json");
 		GamerFarm.PriceBook.Save();
+		GamerFarm.Core.CacheJournal.WriteAll();   // 2.1.1: the lines wait for the round of saves - a restart's way out writes them
 		string saved = (File.Exists(file) ? File.ReadAllText(file) : "") + (File.Exists(Path.ChangeExtension(file, ".journal")) ? File.ReadAllText(Path.ChangeExtension(file, ".journal")) : "");
 		var keep = Trouble(730, bad);
 		lock (troubled) troubled.Clear();
@@ -26409,6 +26410,7 @@ await CommandSweep.RunAsync(Check);
 			&& (GamerFarm.Core.SpareRun.StillToPrice(bigPlan, Cad, bigRules) == 0),
 			$"searches {searches}, singles {singles}, gems {bigPlan.Count(GamerFarm.Core.SpareVerdict.Gems)}, sell {bigPlan.Count(GamerFarm.Core.SpareVerdict.Sell)}, unpriced {bigPlan.Count(GamerFarm.Core.SpareVerdict.Unpriced)}");
 		double? learned = GamerFarm.Core.WalletRate.Learned(Cad, DateTime.UtcNow);
+		GamerFarm.Core.WalletRate.Flush();   // 2.1.1: the way out writes what the round of saves hadn't yet
 		GamerFarm.Core.WalletRate.Reset();   // as after a restart
 		Check("market in Canadian dollars: the rate is learned from items priced both ways (about 1.40), kept over a restart, and asked again after a day",
 			(learned is double l1) && (Math.Abs(l1 - 1.4) < 0.05) && (GamerFarm.Core.WalletRate.Learned(Cad, DateTime.UtcNow) == learned)
@@ -34545,6 +34547,7 @@ static class SetFinderChecks {
 			for (int i = 0; i < 6; i++) {
 				await reread.BatchAsync(t0.AddMinutes(i), CancellationToken.None);
 			}
+			GamerFarm.Core.CacheJournal.WriteAll();   // 2.1.1: the way out writes what waited for the round of saves
 			var again = new GamerFarm.Core.SetFinder(kept, small.Get);
 			Check("set finder: what it knows is kept across a restart",
 				(again.Known(t0.AddMinutes(10)).Count > 0) && again.Known(t0.AddMinutes(10)).Select(static k => k.App).SequenceEqual(reread.Known(t0.AddMinutes(10)).Select(static k => k.App)));
@@ -38309,6 +38312,7 @@ static class QuickSetsChecks {
 				var sharedFinder = new GamerFarm.Core.SetFinder(Path.Combine(GamerFarm.Config.ConfigStore.ConfigDir, "state", "setfinder.json"), mk.Get);
 				sharedFinder.Seed([570, 552990, 1181000, 2000, 2001, 2002, 2003, 2004, 2005], DateTime.UtcNow);
 				await sharedFinder.BatchAsync(DateTime.UtcNow, CancellationToken.None);
+				GamerFarm.Core.CacheJournal.WriteAll();   // 2.1.1: on disk for the app's own copy, read from the file
 				look = await new GamerFarm.Modules.CardBuyer(bot, buyerMarket, GamerFarm.Modules.SwapCost.None, FakeCardMarket.Clock).LookAsync(GamerFarm.Modules.CardBuyer.Mode.Preview, CancellationToken.None);
 			} finally {
 				GamerFarm.Log.Written -= Heard;
@@ -41377,6 +41381,7 @@ static class AddonTradeChecks {
 			for (int i = 0; i < 6; i++) {
 				await gemSetReader.BatchAsync(DateTime.UtcNow.AddMinutes(i - 10), CancellationToken.None);
 			}
+			GamerFarm.Core.CacheJournal.WriteAll();   // 2.1.1: the way out writes what waited for the round of saves
 			typeof(GamerFarm.Core.SetFinder).GetField("_shared", BindingFlags.NonPublic | BindingFlags.Static)!.SetValue(null, null);   // read from its file, as after a restart
 			File.WriteAllText(Path.Combine(GamerFarm.Config.ConfigStore.ConfigDir, "state", "invvalue-gem-robot.json"), System.Text.Json.JsonSerializer.Serialize(new {
 				ReadAt = DateTime.UtcNow.Ticks,

@@ -741,7 +741,7 @@ public static class Log {
 				File.AppendAllText(file, text);
 				int bytes = System.Text.Encoding.UTF8.GetByteCount(text);
 				_fileBytes += bytes;
-				Core.DiskWrites.Count(file, bytes);   // 2.1.0: in the hour's "disk:" line
+				Core.DiskWrites.Count(file, bytes, save: false);   // 2.1.0: in the hour's "disk:" line (2.1.1: a line, not a save)
 			} catch {
 				// logging must never take the app down
 			}
