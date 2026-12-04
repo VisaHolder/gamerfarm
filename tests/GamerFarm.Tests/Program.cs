@@ -14170,6 +14170,64 @@ if (Environment.GetEnvironmentVariable("NOCAT_BANPAGES") is { Length: > 0 } banP
 	}
 }
 
+// ── 2.1.2: Steam retired /market/mylistings/render/ - its 404 is "no listings", not a broken spare look ──────────────
+{
+	const BindingFlags All = BindingFlags.NonPublic | BindingFlags.Public | BindingFlags.Static | BindingFlags.Instance;
+	string realRoot = GamerFarm.Config.ConfigStore.Root;
+	GamerFarm.Config.GlobalConfig liveBefore = GamerFarm.Config.Live.Global;
+	string tmpRoot = Path.Combine(Path.GetTempPath(), "nf-mylistings404-" + Guid.NewGuid().ToString("N"));
+	string host = GamerFarm.Core.WebSession.Community.Host;
+	GamerFarm.Config.ConfigStore.UseRoot(tmpRoot);
+	GamerFarm.Config.Live.Global = new GamerFarm.Config.GlobalConfig { MarketGapSeconds = 0, WebRequestGapMs = 0 };
+	GamerFarm.Core.Limiters.Remember(host, DateTime.MinValue, 0);
+
+	GamerFarm.Core.Bot ListingBot(string name, Func<HttpRequestMessage, HttpResponseMessage> answer) {
+		var b = new GamerFarm.Core.Bot(name, new GamerFarm.Config.BotConfig());
+		ulong id = 76561190000000017UL;
+		typeof(GamerFarm.Core.Bot).GetProperty("SteamId")!.SetValue(b, id);
+		typeof(GamerFarm.Core.Bot).GetProperty("WalletCurrency")!.SetValue(b, SteamKit2.ECurrencyCode.USD);
+		var web = (GamerFarm.Core.WebSession) typeof(GamerFarm.Core.Bot).GetProperty("Web", All)!.GetValue(b)!;
+		string exp = DateTimeOffset.UtcNow.AddHours(20).ToUnixTimeSeconds().ToString(System.Globalization.CultureInfo.InvariantCulture);
+		web.Init(id, "e30." + Convert.ToBase64String(System.Text.Encoding.UTF8.GetBytes("{\"exp\":" + exp + "}")).TrimEnd('=').Replace('+', '-').Replace('/', '_') + ".x");
+		typeof(GamerFarm.Core.WebSession).GetField("_http", All)!.SetValue(web, new HttpClient(new FakePing((r, _) => Task.FromResult(answer(r)))));
+		GamerFarm.Core.Limiters.ForgetMarketTurns(name);
+
+		return b;
+	}
+
+	try {
+		bool Mine(HttpRequestMessage r) => r.RequestUri!.AbsolutePath.StartsWith("/market/mylistings/render/", StringComparison.Ordinal);
+		var retired = ListingBot("ml-retired", r => Mine(r) ? new HttpResponseMessage(System.Net.HttpStatusCode.NotFound)
+			: new HttpResponseMessage(System.Net.HttpStatusCode.OK) { Content = new StringContent("""{"listings":[]}""") });
+		List<GamerFarm.Core.Seller.Listing>? retiredList = await GamerFarm.Core.Seller.ListingsAsync(retired, CancellationToken.None);
+		Check("mylistings: a 404 on the retired page reads as no listings, not as Steam wouldn't say", retiredList is { Count: 0 },
+			retiredList == null ? "null" : $"{retiredList.Count}");
+
+		// The other ways Steam fails are still unknown: taking listings for gone there would relist the wrong items.
+		foreach ((System.Net.HttpStatusCode status, string label) in new[] {
+			(System.Net.HttpStatusCode.InternalServerError, "500"), (System.Net.HttpStatusCode.Forbidden, "403") }) {
+			var broken = ListingBot("ml-" + label, _ => new HttpResponseMessage(status) { Content = new StringContent("Steam's trouble") });
+			GamerFarm.Core.Limiters.Remember(host, DateTime.MinValue, 0);
+			List<GamerFarm.Core.Seller.Listing>? brokenList = await GamerFarm.Core.Seller.ListingsAsync(broken, CancellationToken.None);
+			Check($"mylistings: a {label} is still an unknown - Steam wouldn't say what's on the market", brokenList == null);
+		}
+
+		// A page that still answers is read exactly as before.
+		var answered = ListingBot("ml-answered", _ => new HttpResponseMessage(System.Net.HttpStatusCode.OK) { Content = new StringContent(
+			"""{"listings":[{"listingid":"7","time_created":"1","price":"10","fee":"2","asset":{"id":"5","market_hash_name":"753-Sack of Gems"}}]}""") });
+		GamerFarm.Core.Limiters.Remember(host, DateTime.MinValue, 0);
+		List<GamerFarm.Core.Seller.Listing>? answeredList = await GamerFarm.Core.Seller.ListingsAsync(answered, CancellationToken.None);
+		Check("mylistings: an answer that still comes back is parsed as before, 404 special case only",
+			(answeredList?.Count == 1) && (answeredList[0].AssetId == 5) && (answeredList[0].Hash == "753-Sack of Gems")
+			&& (answeredList[0].YouGetCents == 10) && (answeredList[0].BuyerCents == 12));
+	} finally {
+		GamerFarm.Config.Live.Global = liveBefore;
+		GamerFarm.Config.ConfigStore.UseRoot(realRoot);
+		GamerFarm.Core.Limiters.Remember(host, DateTime.MinValue, 0);
+		try { Directory.Delete(tmpRoot, true); } catch (IOException) { }
+	}
+}
+
 // ── 2.0.6: the market's new search (rebuilt 2026-11-23) - saved answers, its JSON query, and a 404 that stops nothing ──
 {
 	string ms = Path.Combine(AppContext.BaseDirectory, "samples", "market-search");
@@ -20954,6 +21012,59 @@ if (GamerFarm.Core.SelfUpdate.Supported) {
 		Check("gems: selling a sack still keeps to the daily value cap", gemFake.Sold.Count == 0);
 		await GamerFarm.Core.SpareRun.GemsAfterAsync([sackStack], 4, 0, "", gemFake, _ => sackSale, rules, GemsOnLedger("harness-gems-sell"), () => localNow, "harness-gems", CancellationToken.None);
 		Check("gems: sell the sacks - one a look", gemFake.Sold.SequenceEqual([72ul]));
+
+		// ── 2.1.2: a retired mylistings 404 must not stop the look that then packs or lists sacks ──
+		{
+			const BindingFlags Inst = BindingFlags.NonPublic | BindingFlags.Public | BindingFlags.Instance;
+			GamerFarm.Config.GlobalConfig mlLiveBefore = GamerFarm.Config.Live.Global;
+			TimeSpan mlGapBefore = GamerFarm.Core.Inventory.ReadGap;
+			string mlHost = GamerFarm.Core.WebSession.Community.Host;
+			string mlName = "ml-look-" + Guid.NewGuid().ToString("N");
+			GamerFarm.Config.Live.Global = new GamerFarm.Config.GlobalConfig { MarketGapSeconds = 0, WebRequestGapMs = 0 };
+			GamerFarm.Core.Inventory.ReadGap = TimeSpan.Zero;
+			GamerFarm.Core.Limiters.Remember(mlHost, DateTime.MinValue, 0);
+
+			try {
+				ulong mlId = 76561190000000019UL;
+				var mlBot = new GamerFarm.Core.Bot(mlName, new GamerFarm.Config.BotConfig { SpareItems = true });
+				typeof(GamerFarm.Core.Bot).GetProperty("SteamId")!.SetValue(mlBot, mlId);
+				typeof(GamerFarm.Core.Bot).GetProperty("WalletCurrency")!.SetValue(mlBot, SteamKit2.ECurrencyCode.USD);
+				var mlWeb = (GamerFarm.Core.WebSession) typeof(GamerFarm.Core.Bot).GetProperty("Web", Inst)!.GetValue(mlBot)!;
+				string mlExp = DateTimeOffset.UtcNow.AddHours(20).ToUnixTimeSeconds().ToString(System.Globalization.CultureInfo.InvariantCulture);
+				mlWeb.Init(mlId, "e30." + Convert.ToBase64String(System.Text.Encoding.UTF8.GetBytes("{\"exp\":" + mlExp + "}")).TrimEnd('=').Replace('+', '-').Replace('/', '_') + ".x");
+				List<string> mlAsked = [];
+				typeof(GamerFarm.Core.WebSession).GetField("_http", Inst)!.SetValue(mlWeb, new HttpClient(new FakePing((r, _) => {
+					string path = r.RequestUri!.AbsolutePath;
+					lock (mlAsked) mlAsked.Add(path);
+					HttpResponseMessage Ok(string body) => new(System.Net.HttpStatusCode.OK) { Content = new StringContent(body) };
+
+					if (path.StartsWith("/market/mylistings/render/", StringComparison.Ordinal)) return Task.FromResult(new HttpResponseMessage(System.Net.HttpStatusCode.NotFound));
+					if (path.StartsWith("/IPlayerService/GetBadges", StringComparison.Ordinal)) return Task.FromResult(Ok("""{"response":{"player_xp":0,"badges":[]}}"""));
+					if (path.StartsWith("/IEconService/GetTradeOffers", StringComparison.Ordinal)) return Task.FromResult(Ok("""{"response":{}}"""));
+					if (path.StartsWith("/IPlayerService/GetProfileItemsEquipped", StringComparison.Ordinal)) return Task.FromResult(Ok("""{"response":{}}"""));
+					if (path.StartsWith("/inventory/", StringComparison.Ordinal)) return Task.FromResult(Ok("""{"success":true,"assets":[],"descriptions":[]}"""));
+					if (path.StartsWith("/profiles/", StringComparison.Ordinal)) return Task.FromResult(Ok("""<script>g_rgProfileData = {"steamid":"1"};</script>"""));
+
+					return Task.FromResult(new HttpResponseMessage(System.Net.HttpStatusCode.NotFound));
+				})));
+				var (mlLook, mlProblem) = await GamerFarm.Core.SpareRun.ReadAsync(mlBot, CancellationToken.None, priceThem: false);
+				Check("mylistings: a 404 on the retired page lets a spare look finish, instead of saying Steam wouldn't say what's on the market",
+					(mlLook != null) && (mlProblem == null) && mlAsked.Contains("/market/mylistings/render/"), mlProblem ?? "ok");
+
+				// The look is over: the same look's sacks still go up, as they did before Steam retired the page.
+				var mlSack = new GamerFarm.Core.SpareItem(900, 753, GamerFarm.Core.SpareKind.GemSack, "753-Sack of Gems", "Sack of Gems", true, true, 2);
+				var mlSteam = new FakeSpareSteam();
+				var mlLedger = GamerFarm.Core.SpareLedger.Load(mlName);
+				mlLedger.Approved = true;
+				var mlSale = new GamerFarm.Core.SpareDecision(mlSack, GamerFarm.Core.SpareVerdict.Sell, new GamerFarm.Core.Said("sack of gems"), 40, 0, 39, 34);
+				await GamerFarm.Core.SpareRun.GemsAfterAsync([mlSack], 4, 0, "", mlSteam, _ => mlSale, rules, mlLedger, () => localNow, mlName, CancellationToken.None);
+				Check("mylistings: a look that got past the 404 can still list a sack of gems", mlSteam.Sold.SequenceEqual([900ul]), string.Join(",", mlSteam.Sold));
+			} finally {
+				GamerFarm.Core.Inventory.ReadGap = mlGapBefore;
+				GamerFarm.Config.Live.Global = mlLiveBefore;
+				GamerFarm.Core.Limiters.Remember(mlHost, DateTime.MinValue, 0);
+			}
+		}
 
 		// ── booster packs: open or keep
 		GamerFarm.Core.SpareItem Pack(ulong id, uint game = G, bool tradable = true) => new(id, game, GamerFarm.Core.SpareKind.BoosterPack, $"{game}-Fake Booster Pack", "Fake Booster Pack", tradable, true);

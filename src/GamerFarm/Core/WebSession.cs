@@ -156,6 +156,18 @@ public sealed partial class WebSession : IDisposable {
 	// ── requests ────────────────────────────────────────────────────────────
 	public async Task<string?> GetAsync(Uri url, CancellationToken ct = default) => await SendAsync(url, null, null, true, ct).ConfigureAwait(false);
 
+	/// <summary>
+	/// A GET that also says what HTTP status Steam answered with. Only for the few pages whose status carries a meaning
+	/// of its own (a retired endpoint's 404): every other GET keeps the same body-or-null answer, and a null body here
+	/// still means Steam wouldn't say.
+	/// </summary>
+	public async Task<(string? Body, HttpStatusCode Status)> GetWithStatusAsync(Uri url, CancellationToken ct = default) {
+		SendNote note = new();
+		string? body = await SendAsync(url, null, null, true, ct, note: note).ConfigureAwait(false);
+
+		return (body, note.Status);
+	}
+
 	/// <summary>GET from a page: with the page it's asked from (the Referer a browser sends) - the market answers some reads only then.</summary>
 	public async Task<string?> GetFromAsync(Uri url, Uri referer, CancellationToken ct = default) => await SendAsync(url, null, referer, true, ct).ConfigureAwait(false);
 
@@ -178,6 +190,9 @@ public sealed partial class WebSession : IDisposable {
 	/// <summary>Whether a request actually left this PC - set the moment it's handed to the network.</summary>
 	private sealed class SendNote {
 		public bool Sent;
+
+		/// <summary>What Steam answered with, even when the body wasn't handed back (an error status, a retry).</summary>
+		public HttpStatusCode Status;
 	}
 
 	/// <summary>
@@ -266,6 +281,12 @@ public sealed partial class WebSession : IDisposable {
 				NoteSkippedForRateLimit(url);
 
 				return null;
+			}
+
+			// Keep the answer's status even where the body is thrown away, so a caller that asks for it (a retired
+			// endpoint's 404) can tell it from a page that simply didn't come back.
+			if (note != null) {
+				note.Status = response.StatusCode;
 			}
 
 			Uri final = response.RequestMessage?.RequestUri ?? url;

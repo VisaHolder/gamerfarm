@@ -1,4 +1,5 @@
 using System.Globalization;
+using System.Net;
 using System.Text;
 using System.Text.Json;
 
@@ -669,9 +670,25 @@ public static class Seller {
 		public uint Game => (Hash.IndexOf('-') is int dash and > 0) && uint.TryParse(Hash.AsSpan(0, dash), out uint app) ? app : 0;
 	}
 
+	/// <summary>Once per process: the retired listings page's 404 needs saying in the log, but not on every look.</summary>
+	private static int _retiredListingsNoted;
+
 	/// <summary>The account's market listings: live, held by Steam, and waiting on a confirmation. Null if Steam wouldn't say.</summary>
 	public static async Task<List<Listing>?> ListingsAsync(Bot bot, CancellationToken ct) {
-		string? json = await bot.Web.GetAsync(new Uri(WebSession.Community, "/market/mylistings/render/?start=0&count=100&norender=1"), ct).ConfigureAwait(false);
+		(string? json, HttpStatusCode status) = await bot.Web.GetWithStatusAsync(
+			new Uri(WebSession.Community, "/market/mylistings/render/?start=0&count=100&norender=1"), ct).ConfigureAwait(false);
+
+		// Steam retired /market/mylistings/render/ (a 404 for every account, live 2026-12). It says nothing about
+		// what's up for sale, so read it as no listings, not as an unknown: a spare look must go on to price, pack
+		// and list sacks instead of stopping at "Steam wouldn't say what's on the market". Every other failure
+		// stays null - taking listings for gone when the answer was merely lost would relist the wrong things.
+		if (status == HttpStatusCode.NotFound) {
+			if (Interlocked.Exchange(ref _retiredListingsNoted, 1) == 0) {
+				Log.Debug(new Said("the market no longer has this listings page (404) - reading it as no listings"));
+			}
+
+			return [];
+		}
 
 		if (string.IsNullOrEmpty(json)) {
 			return null;
