@@ -20941,6 +20941,68 @@ if (GamerFarm.Core.SelfUpdate.Supported) {
 		gemFake.Packed.Clear();
 		await GamerFarm.Core.SpareRun.GemsAfterAsync([gemStack], 2, 600, "", gemFake, _ => null, rules, gemLedger, () => localNow, "harness-gems", CancellationToken.None);
 		Check("gems: keeping 600 loose packs only 1 sack", gemFake.Packed.SequenceEqual([(70ul, 1)]));
+
+		// ── several stacks: Steam's exchange takes one asset per call, so each stack gets its own call and its own amount
+		GamerFarm.Core.SpareItem Stack(ulong id, uint amount, bool tradable = true) =>
+			new(id, 753, GamerFarm.Core.SpareKind.Gems, "753-Gems", "Gems", tradable, false, amount);
+		var gemPacks = new FakeSpareSteam();
+		await GamerFarm.Core.SpareRun.GemsAfterAsync([Stack(80, 1200), Stack(81, 1100), Stack(82, 9000, tradable: false)], 2, 0, "", gemPacks,
+			_ => null, rules, gemLedger, () => localNow, "harness-gems", CancellationToken.None);
+		Check("gems: every tradable stack with 1000+ packs its own sack, untradable gems stay loose",
+			gemPacks.Packed.SequenceEqual([(80ul, 1), (81ul, 1)]), string.Join(",", gemPacks.Packed));
+
+		gemPacks.Packed.Clear();
+		await GamerFarm.Core.SpareRun.GemsAfterAsync([Stack(83, 800), Stack(84, 1500)], 2, 1000, "", gemPacks, _ => null, rules, gemLedger,
+			() => localNow, "harness-gems", CancellationToken.None);
+		Check("gems: keeping 1000 is one reserve across the stacks, not one per stack", gemPacks.Packed.SequenceEqual([(84ul, 1)]), string.Join(",", gemPacks.Packed));
+
+		gemPacks.Packed.Clear();
+		await GamerFarm.Core.SpareRun.GemsAfterAsync([gemStack, Stack(85, 1200)], 2, 600, "", gemPacks, _ => null, rules, gemLedger,
+			() => localNow, "harness-gems", CancellationToken.None);
+		Check("gems: the reserve is kept in the smaller stack so the bigger one still packs both its sacks",
+			gemPacks.Packed.SequenceEqual([(70ul, 2)]), string.Join(",", gemPacks.Packed));
+
+		gemPacks.Packed.Clear();
+		await GamerFarm.Core.SpareRun.GemsAfterAsync([Stack(86, 2100), Stack(87, 1100), Stack(88, 900)], 2, 0, "", gemPacks,
+			_ => null, rules, gemLedger, () => localNow, "harness-gems", CancellationToken.None);
+		Check("gems: a stack's remainder under 1000 stays in that stack - Steam can't join two stacks into a sack",
+			gemPacks.Packed.SequenceEqual([(86ul, 2), (87ul, 1)]), string.Join(",", gemPacks.Packed));
+
+		gemPacks.Packed.Clear();
+		await GamerFarm.Core.SpareRun.GemsAfterAsync([Stack(89, 600), Stack(90, 570), Stack(91, 1000, tradable: false)], 2, 0, "", gemPacks,
+			_ => null, rules, gemLedger, () => localNow, "harness-gems", CancellationToken.None);
+		Check("gems: 1170 split into two stacks packs nothing - no call asks for more than the asset it names holds",
+			gemPacks.Packed.Count == 0, string.Join(",", gemPacks.Packed));
+
+		gemPacks.Packed.Clear();
+		await GamerFarm.Core.SpareRun.GemsAfterAsync([Stack(92, 2100), Stack(93, 1100)], 2, 0, "", gemPacks, _ => null, rules, gemLedger,
+			() => localNow, "harness-gems", CancellationToken.None, new GamerFarm.Core.LookBudget(1, false));
+		Check("gems: a human-mode look with one action left packs one stack, then stops", gemPacks.Packed.SequenceEqual([(92ul, 2)]), string.Join(",", gemPacks.Packed));
+
+		var ending = new FakeSpareSteamDayEnds();
+		ending.Allowed = () => ending.Packed.Count == 0;
+		await GamerFarm.Core.SpareRun.GemsAfterAsync([Stack(94, 1100), Stack(95, 1100)], 2, 0, "", ending, _ => null, rules, gemLedger,
+			() => localNow, "harness-gems", CancellationToken.None);
+		Check("gems: human mode ending between two stacks stops the second pack", ending.Packed.SequenceEqual([94ul]), string.Join(",", ending.Packed));
+
+		var gemRefused = new FakeSpareSteam { FailPackOn = [96ul] };
+		List<string> packLines = [];
+		void SawPack(GamerFarm.Log.Entry e) {
+			if (e.Source == "harness-gems") {
+				lock (packLines) { packLines.Add(e.Said.ToEnglish()); }
+			}
+		}
+		GamerFarm.Log.Written += SawPack;
+		try {
+			await GamerFarm.Core.SpareRun.GemsAfterAsync([Stack(96, 1100), Stack(97, 1100)], 2, 0, "", gemRefused, _ => null, rules, gemLedger,
+				() => localNow, "harness-gems", CancellationToken.None);
+		} finally {
+			GamerFarm.Log.Written -= SawPack;
+		}
+		Check("gems: a refused pack is logged once, with Steam's reason, and the later stacks are left alone",
+			gemRefused.Packed.SequenceEqual([(96ul, 1)]) && packLines.Count == 1 && packLines[0].Contains("couldn't pack gems into sacks: steam said no", StringComparison.Ordinal),
+			string.Join(" | ", packLines));
+
 		gemFake.Packed.Clear();
 		await GamerFarm.Core.SpareRun.GemsAfterAsync([gemStack, sackStack], 1, 0, "main", gemFake, _ => null, rules, gemLedger, () => localNow, "harness-gems", CancellationToken.None);
 		Check("gems: kept loose - nothing packed, sent or sold", gemFake.Packed.Count == 0 && gemFake.Sent.Count == 0 && gemFake.Sold.Count == 0);
@@ -31449,6 +31511,7 @@ sealed class FakeSpareSteam : GamerFarm.Core.ISpareSteam {
 	public List<(string To, ulong Asset)> Sent { get; } = [];
 	public List<ulong> Released { get; } = [];
 	public HashSet<ulong> Busy { get; init; } = [];
+	public HashSet<ulong> FailPackOn { get; init; } = [];
 	public bool Refuse { get; init; }
 	public int Tries { get; private set; }
 	public int SellCalls { get; private set; }
@@ -31478,7 +31541,7 @@ sealed class FakeSpareSteam : GamerFarm.Core.ISpareSteam {
 	public Task<(bool Ok, string? Why)> PackSacksAsync(GamerFarm.Core.SpareItem gems, int sacks, CancellationToken ct) {
 		Packed.Add((gems.AssetId, sacks));
 
-		return Task.FromResult((true, (string?) null));
+		return Task.FromResult(FailPackOn.Contains(gems.AssetId) ? ((bool) false, (string?) "steam said no") : ((bool) true, (string?) null));
 	}
 
 	public Task<(bool Ok, List<string> Cards, string? Why)> UnpackAsync(GamerFarm.Core.SpareItem pack, CancellationToken ct) {
@@ -31508,6 +31571,7 @@ sealed class FakeSpareSteam : GamerFarm.Core.ISpareSteam {
 sealed class FakeSpareSteamDayEnds : GamerFarm.Core.ISpareSteam {
 	public List<ulong> Ground { get; } = [];
 	public List<ulong> Unpacked { get; } = [];
+	public List<ulong> Packed { get; } = [];
 	public int SellCalls { get; private set; }
 	public bool Refuse { get; init; }
 	public int GrindDelayMs { get; init; }
@@ -31545,7 +31609,11 @@ sealed class FakeSpareSteamDayEnds : GamerFarm.Core.ISpareSteam {
 		return Task.FromResult((items.Count, $"listed {items.Count}"));
 	}
 
-	public Task<(bool Ok, string? Why)> PackSacksAsync(GamerFarm.Core.SpareItem gems, int sacks, CancellationToken ct) => Task.FromResult((true, (string?) null));
+	public Task<(bool Ok, string? Why)> PackSacksAsync(GamerFarm.Core.SpareItem gems, int sacks, CancellationToken ct) {
+		Packed.Add(gems.AssetId);
+
+		return Task.FromResult((true, (string?) null));
+	}
 
 	public Task<(bool Ok, List<string> Cards, string? Why)> UnpackAsync(GamerFarm.Core.SpareItem pack, CancellationToken ct) {
 		Unpacked.Add(pack.AssetId);

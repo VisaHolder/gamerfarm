@@ -566,16 +566,37 @@ public static class SpareRun {
 		async Task<bool> MayGo(SpareItem item) => ((budget == null) || await budget.TakeAsync(steam.PauseAsync, ct).ConfigureAwait(false))
 			&& ledger.Approved && steam.MayAct && !steam.Held && (steam.StillOk(item, 0) is null);
 
-		if (items.Where(static i => (i.Kind == SpareKind.Gems) && i.Tradable).OrderByDescending(static i => i.Amount).FirstOrDefault() is { } stack) {
-			int sacks = (int) ((Math.Max(0, (long) stack.Amount - Math.Max(0, keepGems))) / 1000);
+		// Steam's goo exchange takes ONE asset per call and never more gems than that stack holds (see LiveSpareSteam.PackSacks-
+		// Async). So every tradable stack gets its own call. SpareKeepGems is ONE reserve across all of them: taken from the
+		// smallest stacks first, so a stack under 1000 is kept whole rather than making a bigger stack lose a sack. Gems left
+		// under 1000 stay where they are - Steam can't join two stacks into one sack, so no call ever asks for more gems than
+		// the asset it names really holds.
+		List<(SpareItem Stack, uint Left)> gems = [.. items.Where(static i => (i.Kind == SpareKind.Gems) && i.Tradable)
+			.Select(static i => (i, i.Amount)).OrderBy(static g => g.Amount)];
+		int leftToKeep = Math.Max(0, keepGems);
 
-			if (sacks > 0) {
-				if (!await MayGo(stack).ConfigureAwait(false)) {
-					return Told(said, account);
-				}
+		for (int i = 0; (i < gems.Count) && (leftToKeep > 0); i++) {
+			int reserved = (int) Math.Min(gems[i].Left, leftToKeep);
+			leftToKeep -= reserved;
+			gems[i] = (gems[i].Stack, gems[i].Left - (uint) reserved);
+		}
 
-				(bool ok, string? why) = await steam.PackSacksAsync(stack, sacks, ct).ConfigureAwait(false);
-				said.Add(ok ? new Said("packed {0} gems into {1} sack(s) of gems", sacks * 1000, sacks) : new Said("couldn't pack gems into sacks: {0}", why ?? "-"));
+		foreach ((SpareItem stack, uint left) in gems.OrderByDescending(static g => g.Left)) {
+			int sacks = (int) (left / 1000);
+
+			if (sacks <= 0) {
+				continue;
+			}
+
+			if (!await MayGo(stack).ConfigureAwait(false)) {
+				return Told(said, account);
+			}
+
+			(bool ok, string? why) = await steam.PackSacksAsync(stack, sacks, ct).ConfigureAwait(false);
+			said.Add(ok ? new Said("packed {0} gems into {1} sack(s) of gems", sacks * 1000, sacks) : new Said("couldn't pack gems into sacks: {0}", why ?? "-"));
+
+			if (!ok) {
+				break;
 			}
 		}
 
