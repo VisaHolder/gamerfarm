@@ -536,6 +536,35 @@ public static class SpareRun {
 	};
 
 	/// <summary>
+	/// 2.1.2: the sacks each tradable gems stack can make, biggest first - never more gems from a stack than it holds, since
+	/// Steam's exchange takes one stack a call and can't join two (two stacks of 600 make no sack). <paramref name="keepGems"/>
+	/// is one reserve across them all, taken first from what no stack could pack anyway (each one's gems over its whole
+	/// thousands), then whole thousands from the smallest stacks up: so keeping gems costs as few sacks as it can.
+	/// </summary>
+	public static List<(SpareItem Stack, int Sacks)> SacksFrom(IReadOnlyList<SpareItem> items, int keepGems) {
+		List<(SpareItem Stack, long Left)> stacks = [.. items.Where(static i => (i.Kind == SpareKind.Gems) && i.Tradable && (i.Amount > 0))
+			.Select(static i => (Stack: i, Left: (long) i.Amount)).OrderBy(static s => s.Left).ThenBy(static s => s.Stack.AssetId)];
+		long keep = Math.Max(0, keepGems);
+
+		// What no sack could use anyway first...
+		for (int i = 0; (i < stacks.Count) && (keep > 0); i++) {
+			long spare = Math.Min(stacks[i].Left % 1000, keep);
+			keep -= spare;
+			stacks[i] = (stacks[i].Stack, stacks[i].Left - spare);
+		}
+
+		// ...then whole thousands, a stack at a time: the least sacks lost.
+		for (int i = 0; (i < stacks.Count) && (keep > 0); i++) {
+			long taken = Math.Min(stacks[i].Left, keep);
+			keep -= taken;
+			stacks[i] = (stacks[i].Stack, stacks[i].Left - taken);
+		}
+
+		return [.. stacks.Where(static s => s.Left >= 1000).OrderByDescending(static s => s.Left).ThenBy(static s => s.Stack.AssetId)
+			.Select(static s => (s.Stack, (int) Math.Min(s.Left / 1000, int.MaxValue / 1000)))];
+	}
+
+	/// <summary>
 	/// After a look: loose tradable gems into sacks of 1000 (keeping the number set loose), then the sacks sent or one
 	/// sold, as chosen. Untradable gems stay loose - a sack of them couldn't go anywhere either. Nothing at all while Spare
 	/// items is off on the account, scam watch holds it, or human mode says not now - asked again before each step, since a
@@ -566,16 +595,27 @@ public static class SpareRun {
 		async Task<bool> MayGo(SpareItem item) => ((budget == null) || await budget.TakeAsync(steam.PauseAsync, ct).ConfigureAwait(false))
 			&& ledger.Approved && steam.MayAct && !steam.Held && (steam.StillOk(item, 0) is null);
 
-		if (items.Where(static i => (i.Kind == SpareKind.Gems) && i.Tradable).OrderByDescending(static i => i.Amount).FirstOrDefault() is { } stack) {
-			int sacks = (int) ((Math.Max(0, (long) stack.Amount - Math.Max(0, keepGems))) / 1000);
+		// 2.1.2 (thanks to killerboyyy777): every tradable stack packs its own sacks - Steam's exchange takes one stack a call,
+		// and never more gems than that stack holds; before, only the biggest stack was ever packed. "Keep this many gems
+		// loose" is one reserve across them all (SacksFrom).
+		bool packed = false;
 
-			if (sacks > 0) {
-				if (!await MayGo(stack).ConfigureAwait(false)) {
-					return Told(said, account);
-				}
+		foreach ((SpareItem stack, int sacks) in SacksFrom(items, keepGems)) {
+			// Between two packs on a robot account its few seconds' gap (a human-mode look waits its own in MayGo).
+			if (packed && (budget == null) && !await steam.PauseAsync(ct).ConfigureAwait(false)) {
+				return Told(said, account);
+			}
 
-				(bool ok, string? why) = await steam.PackSacksAsync(stack, sacks, ct).ConfigureAwait(false);
-				said.Add(ok ? new Said("packed {0} gems into {1} sack(s) of gems", sacks * 1000, sacks) : new Said("couldn't pack gems into sacks: {0}", why ?? "-"));
+			if (!await MayGo(stack).ConfigureAwait(false)) {
+				return Told(said, account);
+			}
+
+			packed = true;
+			(bool ok, string? why) = await steam.PackSacksAsync(stack, sacks, ct).ConfigureAwait(false);
+			said.Add(ok ? new Said("packed {0} gems into {1} sack(s) of gems", sacks * 1000, sacks) : new Said("couldn't pack gems into sacks: {0}", why ?? "-"));
+
+			if (!ok) {
+				break;   // Steam said no: the rest wait for the next look, read afresh
 			}
 		}
 
@@ -879,7 +919,15 @@ public static class SpareRun {
 			return (null, "Steam wouldn't say which items are in a waiting trade - try again in a while");
 		}
 
-		if (await Seller.ListingsAsync(bot, ct).ConfigureAwait(false) is not { } listings) {
+		// 2.1.2: where Steam no longer has anywhere to ask (its own query and the old page both gone), the look goes on
+		// without them, as if nothing were listed - safe here: a listed item isn't in the inventory to be sold or turned into
+		// gems twice, and nothing of ours is judged sold, declined or taken down from a list that wasn't read (below).
+		// Anything else - signed out, a rate limit, a bad answer - still stops the look, as before.
+		Seller.ListingsRead read = await Seller.ReadListingsAsync(bot, ct).ConfigureAwait(false);
+
+		List<Seller.Listing>? listings = read.Listings ?? (read.NowhereToAsk ? new List<Seller.Listing>() : null);
+
+		if (listings == null) {
 			return (null, "Steam wouldn't say what's on the market - try again in a while");
 		}
 
@@ -909,8 +957,10 @@ public static class SpareRun {
 
 		// A listing of ours gone before it was ever seen up: sold quickly, or declined - the market history says which. And
 		// one gone after it was up: sold, or taken down - the history says whether it sold, so a sale is told. Not read,
-		// nothing is judged this look.
-		await JudgeListingsAsync(bot, listings, currency, rules, memory, now, ct).ConfigureAwait(false);
+		// nothing is judged this look - nor when the listings themselves weren't read (2.1.2).
+		if (read.Listings != null) {
+			await JudgeListingsAsync(bot, listings, currency, rules, memory, now, ct).ConfigureAwait(false);
+		}
 
 		foreach (SpareItem item in items.Where(i => memory.CameBack(i.Hash, ledger.Received(i.AssetId)))) {
 			ledger.MarkOld(item.AssetId);

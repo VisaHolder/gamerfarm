@@ -1,0 +1,9 @@
+{"data":{"eResult":1,"bMore":false,"cTotalListings":2,"rgListings":[
+ {"listing":{"listingid":"6100000000000000001","time_created":1764800000,"price":"26","steam_fee":"2","publisher_fee":"2","currencyid":"2020","status":1,"has_pending_price_change":false,"asset":{"amount":"1"}},
+  "asset":{"appid":753,"contextid":"6","assetid":"31000000001","amount":"1","asset_properties":[]},
+  "description":{"appid":753,"classid":"100","instanceid":"0","market_hash_name":"440-Scout","market_name":"Scout","name":"Scout","marketable":1},
+  "recent_price":30,"recent_price_currency":20,"market_low":29},
+ {"listing":{"listingid":"6100000000000000002","time_created":1764810000,"price":"103","steam_fee":"5","publisher_fee":"10","currencyid":"2020","status":1,"has_pending_price_change":false,"asset":{"amount":"1"}},
+  "asset":{"appid":753,"contextid":"6","assetid":"31000000002","amount":"1"},
+  "description":{"appid":753,"market_hash_name":"753-Sack of Gems","name":"Sack of Gems"}}
+]},"metrics":{}}

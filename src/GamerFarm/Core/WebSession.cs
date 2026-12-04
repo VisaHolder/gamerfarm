@@ -156,6 +156,25 @@ public sealed partial class WebSession : IDisposable {
 	// ── requests ────────────────────────────────────────────────────────────
 	public async Task<string?> GetAsync(Uri url, CancellationToken ct = default) => await SendAsync(url, null, null, true, ct).ConfigureAwait(false);
 
+	/// <summary>
+	/// 2.1.2: a GET that also says what HTTP status Steam answered with - only for the few pages whose status means
+	/// something of its own (a retired page's 404, the market's own queries turning a name down with a 400). Every other
+	/// GET keeps the same body-or-null answer, and a null body here still means Steam wouldn't say. Status 0: no answer
+	/// came at all (not sent, a timeout, the network).
+	/// </summary>
+	public async Task<(string? Body, HttpStatusCode Status)> GetWithStatusAsync(Uri url, CancellationToken ct = default) {
+		SendNote note = new();
+		string? body = await SendAsync(url, null, null, true, ct, note: note).ConfigureAwait(false);
+
+		return (body, note.Status);
+	}
+
+	/// <summary>
+	/// 2.1.2: one of the rebuilt market's own queries (/market/actions?q=...) - its JSON answers, asked the way the market
+	/// page's own script asks them (with <see cref="MarketSearch.RequestTypeHeader"/>).
+	/// </summary>
+	internal static bool IsMarketQuery(Uri url) => IsMarket(url) && url.AbsolutePath.Equals("/market/actions", StringComparison.OrdinalIgnoreCase);
+
 	/// <summary>GET from a page: with the page it's asked from (the Referer a browser sends) - the market answers some reads only then.</summary>
 	public async Task<string?> GetFromAsync(Uri url, Uri referer, CancellationToken ct = default) => await SendAsync(url, null, referer, true, ct).ConfigureAwait(false);
 
@@ -178,6 +197,9 @@ public sealed partial class WebSession : IDisposable {
 	/// <summary>Whether a request actually left this PC - set the moment it's handed to the network.</summary>
 	private sealed class SendNote {
 		public bool Sent;
+
+		/// <summary>2.1.2: what Steam answered with, even when the body wasn't handed back (an error status).</summary>
+		public HttpStatusCode Status;
 	}
 
 	/// <summary>
@@ -255,6 +277,11 @@ public sealed partial class WebSession : IDisposable {
 					request.Headers.Referrer = referer;
 				}
 
+				// 2.1.2: the rebuilt market's queries come back as JSON only when asked the way its own page asks them.
+				if ((form == null) && IsMarketQuery(url)) {
+					request.Headers.TryAddWithoutValidation(MarketSearch.RequestTypeHeader, "queryAction");
+				}
+
 				if (note != null) {
 					note.Sent = true;   // from here on it may have reached Steam, whatever happens next
 				}
@@ -266,6 +293,11 @@ public sealed partial class WebSession : IDisposable {
 				NoteSkippedForRateLimit(url);
 
 				return null;
+			}
+
+			// 2.1.2: the status kept even where the body is thrown away, for a caller that asks for it (GetWithStatusAsync).
+			if (note != null) {
+				note.Status = response.StatusCode;
 			}
 
 			Uri final = response.RequestMessage?.RequestUri ?? url;
@@ -307,7 +339,9 @@ public sealed partial class WebSession : IDisposable {
 				}
 
 				// The Web API says a token is no good with a 401 - the next call renews it rather than failing forever.
-				if ((response.StatusCode == System.Net.HttpStatusCode.Unauthorized) && (url.Host == Api.Host)) {
+				// 2.1.2: and the rebuilt market's queries say "not signed in" the same way (a 401, eResult 21) - not a redirect to
+				// the login page as its old pages did.
+				if ((response.StatusCode == System.Net.HttpStatusCode.Unauthorized) && ((url.Host == Api.Host) || IsMarketQuery(url))) {
 					Ready = false;
 				}
 

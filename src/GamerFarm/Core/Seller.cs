@@ -670,21 +670,160 @@ public static class Seller {
 	}
 
 	/// <summary>The account's market listings: live, held by Steam, and waiting on a confirmation. Null if Steam wouldn't say.</summary>
-	public static async Task<List<Listing>?> ListingsAsync(Bot bot, CancellationToken ct) {
-		string? json = await bot.Web.GetAsync(new Uri(WebSession.Community, "/market/mylistings/render/?start=0&count=100&norender=1"), ct).ConfigureAwait(false);
+	public static async Task<List<Listing>?> ListingsAsync(Bot bot, CancellationToken ct) => (await ReadListingsAsync(bot, ct).ConfigureAwait(false)).Listings;
 
-		if (string.IsNullOrEmpty(json)) {
-			return null;
+	/// <summary>
+	/// 2.1.2: the account's listings as read (null: Steam wouldn't say), and whether neither place Steam ever said them is
+	/// there any more - the rebuilt market's own query turned down by name (400/404) and the old page gone (404). Then it
+	/// isn't a bad moment that passes in a while: only a caller for whom no listings can't cause a wrong sale, listing or
+	/// take-down goes on without them (see SpareRun.ReadAsync); every other caller keeps the null.
+	/// </summary>
+	public sealed record ListingsRead(List<Listing>? Listings, bool NowhereToAsk);
+
+	/// <summary>The rebuilt market's own query for the account's listings, as its "My listings" asks it (2026-12).</summary>
+	internal const string ListingsQuery = "QueryMyListings";
+
+	/// <summary>Its three lists, as the market page asks them: up for sale, held by Steam for a while, waiting on the phone.</summary>
+	internal static readonly (string Category, bool Waiting, bool Held)[] ListingCategories = [("active", false, false), ("onhold", false, true), ("pendingconfirmation", true, false)];
+
+	/// <summary>Listings asked for at a time (the market page's own first page), and the most pages of each list read.</summary>
+	internal const int ListingsPage = 50, ListingsPages = 10;
+
+	/// <summary>The address of one page of one of the lists, as the market page's script writes it.</summary>
+	internal static Uri ListingsUri(string category, int start) {
+		string qp = string.Create(CultureInfo.InvariantCulture, $"[{start},{ListingsPage},{{\"bGetAllData\":true,\"category\":\"{category}\"}}]");
+
+		return new Uri(WebSession.Community, $"/market/actions?q={ListingsQuery}&qp={Uri.EscapeDataString(qp)}");
+	}
+
+	/// <summary>The old page, retired in the rebuild (2026-12: 404 for every account) - asked only when the new query isn't there.</summary>
+	internal static readonly Uri OldListingsPage = new(WebSession.Community, "/market/mylistings/render/?start=0&count=100&norender=1");
+
+	public static async Task<ListingsRead> ReadListingsAsync(Bot bot, CancellationToken ct) {
+		(List<Listing>? found, bool notThere) = await QueryListingsAsync(bot, ct).ConfigureAwait(false);
+
+		if ((found != null) || !notThere) {
+			return new ListingsRead(found, false);
 		}
 
-		List<Listing>? found = ParseListings(json);
+		// The market's own query isn't there (a name Steam no longer takes): the old page, in case it came back.
+		(string? json, System.Net.HttpStatusCode status) = await bot.Web.GetWithStatusAsync(OldListingsPage, ct).ConfigureAwait(false);
 
-		// 1.8.2: an answer it can't read is "not known" - never "no listings", which would take every listing for gone.
-		if (found == null) {
+		if (!string.IsNullOrEmpty(json) && (ParseListings(json) is { } old)) {
+			return new ListingsRead(old, false);
+		}
+
+		if (!string.IsNullOrEmpty(json)) {
 			Log.Debug($"market listings: Steam's answer had no listings in it: {Log.Scrub(json[..Math.Min(150, json.Length)])}", bot.Name);
 		}
 
-		return found;
+		bool nowhere = status == System.Net.HttpStatusCode.NotFound;
+
+		if (nowhere) {
+			Log.DebugOnChange($"listings:nowhere:{bot.Name}", $"market listings: Steam has neither its {ListingsQuery} query nor the old page any more - not known what's listed", bot.Name);
+		}
+
+		return new ListingsRead(null, nowhere);
+	}
+
+	/// <summary>
+	/// Every page of the three lists through the market's own query. Null when any page couldn't be read - never part of
+	/// them, which would take the rest for gone; NotThere when the very first was turned down by name (400/404).
+	/// </summary>
+	private static async Task<(List<Listing>? Found, bool NotThere)> QueryListingsAsync(Bot bot, CancellationToken ct) {
+		List<Listing> found = [];
+		bool first = true;
+
+		foreach ((string category, bool waiting, bool held) in ListingCategories) {
+			for (int page = 0, start = 0; page < ListingsPages; page++, start += ListingsPage) {
+				(string? json, System.Net.HttpStatusCode status) = await bot.Web.GetWithStatusAsync(ListingsUri(category, start), ct).ConfigureAwait(false);
+				bool wasFirst = first;
+				first = false;
+
+				if (string.IsNullOrEmpty(json)) {
+					return (null, wasFirst && (status is System.Net.HttpStatusCode.NotFound or System.Net.HttpStatusCode.BadRequest));
+				}
+
+				if (ParseListingsPage(json, waiting, held) is not { } read) {
+					Log.Debug($"market listings ({category}): Steam's answer had no listings in it: {Log.Scrub(json[..Math.Min(150, json.Length)])}", bot.Name);
+
+					return (null, false);
+				}
+
+				found.AddRange(read.Listings);
+
+				if (!read.More || (read.Listings.Count == 0)) {
+					break;
+				}
+			}
+		}
+
+		return (found, false);
+	}
+
+	/// <summary>
+	/// 2.1.2: one page of the rebuilt market's QueryMyListings answer - {"data":{"eResult":1,"bMore":..,"rgListings":[..],
+	/// "cTotalListings":..}} - read into the same <see cref="Listing"/> the old page gave, as the market page's own script
+	/// reads it: each entry's listing (listingid, time_created, price - what the seller gets - plus steam_fee and
+	/// publisher_fee, which make what a buyer pays), its asset (assetid) and its description (market_hash_name). Which list
+	/// it came from says whether it waits on the phone or is held. Null when it isn't such an answer, or Steam said no
+	/// (eResult other than 1 - 21 is "not signed in").
+	/// </summary>
+	public static (List<Listing> Listings, bool More)? ParseListingsPage(string json, bool waiting, bool held) {
+		JsonDocument doc;
+
+		try {
+			doc = JsonDocument.Parse(json);
+		} catch (JsonException) {
+			return null;
+		}
+
+		using (doc) {
+			JsonElement root = doc.RootElement;
+			JsonElement data = (root.ValueKind == JsonValueKind.Object) && root.TryGetProperty("data", out JsonElement d) ? d : root;
+
+			if ((data.ValueKind != JsonValueKind.Object) || (InventoryContents.Text(data, "eResult") != "1")
+				|| !data.TryGetProperty("rgListings", out JsonElement list) || (list.ValueKind != JsonValueKind.Array)) {
+				return null;
+			}
+
+			List<Listing> found = [];
+
+			foreach (JsonElement e in list.EnumerateArray()) {
+				if (e.ValueKind != JsonValueKind.Object) {
+					continue;
+				}
+
+				// The listing itself, or (written the old way) the entry is the listing.
+				JsonElement l = e.TryGetProperty("listing", out JsonElement inner) && (inner.ValueKind == JsonValueKind.Object) ? inner : e;
+				ulong.TryParse(InventoryContents.Text(l, "listingid"), out ulong id);
+
+				if (id == 0) {
+					continue;
+				}
+
+				JsonElement Obj(JsonElement of, string name) => of.TryGetProperty(name, out JsonElement v) && (v.ValueKind == JsonValueKind.Object) ? v : default;
+				string Of(JsonElement of, string name) => of.ValueKind == JsonValueKind.Object ? InventoryContents.Text(of, name) : "";
+				string First(params string[] seen) => seen.FirstOrDefault(static t => t.Length > 0) ?? "";
+
+				JsonElement asset = Obj(e, "asset"), listingAsset = Obj(l, "asset"), description = Obj(e, "description");
+				ulong.TryParse(First(Of(asset, "assetid"), Of(listingAsset, "assetid"), Of(asset, "id"), Of(listingAsset, "id")), out ulong assetId);
+				string hash = First(Of(description, "market_hash_name"), Of(listingAsset, "market_hash_name"), Of(asset, "market_hash_name"));
+
+				int.TryParse(First(Of(l, "price"), Of(l, "original_price_per_unit")), out int price);
+				int.TryParse(First(Of(l, "steam_fee"), Of(l, "steam_fee_per_unit")), out int steamFee);
+				int.TryParse(First(Of(l, "publisher_fee"), Of(l, "publisher_fee_per_unit")), out int publisherFee);
+				int fee = (steamFee > 0) || (publisherFee > 0) ? steamFee + publisherFee : int.TryParse(Of(l, "fee"), out int f) ? f : 0;
+				int buyer = (price > 0) && (fee > 0) ? price + fee : 0;
+				long.TryParse(Of(l, "time_created"), out long created);
+
+				found.Add(new Listing(id, assetId, hash, price, DateTimeOffset.FromUnixTimeSeconds(Math.Clamp(created, 0, 253402300799)).UtcDateTime, waiting, buyer, held));
+			}
+
+			bool more = (data.TryGetProperty("bMore", out JsonElement m) && (m.ValueKind == JsonValueKind.True));
+
+			return (found, more);
+		}
 	}
 
 	/// <summary>

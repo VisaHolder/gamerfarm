@@ -35,10 +35,15 @@ public sealed class SteamCardMarket(Bot bot, IMarketWeb? web = null) : ICardMark
 
 	private readonly IMarketWeb _web = web ?? new BotMarketWeb(bot);
 
-	public async Task<CardMarket.Wallet?> WalletAsync(CancellationToken ct) {
-		string? json = await _web.GetAsync(new Uri(WebSession.Community, "/market/userbillinginfo"), ct).ConfigureAwait(false);
+	/// <summary>2.1.2: the rebuilt market's own query for the wallet, the confirmation type and the saved billing details.</summary>
+	internal static readonly Uri BillingQuery = new(WebSession.Community, "/market/actions?q=QueryUserBillingInfo&qp=%5B%5D");
 
-		if (CardMarket.ParseWallet(json) is { } wallet) {
+	/// <summary>The page that said them before the rebuild (2026-12: 404) - asked only when the query didn't answer.</summary>
+	internal static readonly Uri OldBillingPage = new(WebSession.Community, "/market/userbillinginfo");
+
+	public async Task<CardMarket.Wallet?> WalletAsync(CancellationToken ct) {
+		if ((CardMarket.ParseWallet(await _web.GetAsync(BillingQuery, ct).ConfigureAwait(false))
+			?? CardMarket.ParseWallet(await _web.GetAsync(OldBillingPage, ct).ConfigureAwait(false))) is { } wallet) {
 			return wallet;
 		}
 
@@ -327,11 +332,91 @@ public sealed class SteamCardMarket(Bot bot, IMarketWeb? web = null) : ICardMark
 	private static readonly Uri MarketHome = new(WebSession.Community, "/market/");
 
 	/// <summary>
-	/// 1.8.2: the account's open buy orders, as the market's front page lists them - one read, from the page itself as a
-	/// browser opens it. Null when the page couldn't be read (nothing is taken back on a guess then).
+	/// 1.8.2: the account's open buy orders. 2.1.2: through the rebuilt market's own query (its "My buy orders" asks
+	/// QueryMyBuyOrders) - the front page no longer has them in its HTML; that page, read as a browser opens it, only when
+	/// the query didn't answer. Null when neither could be read (nothing is taken back on a guess then).
 	/// </summary>
 	public async Task<IReadOnlyList<OpenBuyOrder>?> OpenOrdersAsync(CancellationToken ct) =>
-		ReadOpenOrders(await _web.GetFromAsync(MarketHome, MarketHome, ct).ConfigureAwait(false));
+		await QueryOpenOrdersAsync(ct).ConfigureAwait(false) ?? ReadOpenOrders(await _web.GetFromAsync(MarketHome, MarketHome, ct).ConfigureAwait(false));
+
+	/// <summary>Buy orders asked for at a time (the market page's own first page), and the most pages read.</summary>
+	internal const int OrdersPageSize = 50, OrdersPages = 10;
+
+	/// <summary>One page of the account's buy orders, as the market page's script asks it: start, count, every detail.</summary>
+	internal static Uri BuyOrdersQuery(int start) => new(WebSession.Community,
+		string.Create(CultureInfo.InvariantCulture, $"/market/actions?q=QueryMyBuyOrders&qp={Uri.EscapeDataString($"[{start},{OrdersPageSize},true]")}"));
+
+	/// <summary>Every page of them. Null when any page couldn't be read - never part of them.</summary>
+	private async Task<List<OpenBuyOrder>?> QueryOpenOrdersAsync(CancellationToken ct) {
+		List<OpenBuyOrder> found = [];
+
+		for (int page = 0, start = 0; page < OrdersPages; page++, start += OrdersPageSize) {
+			if (ParseOpenOrders(await _web.GetAsync(BuyOrdersQuery(start), ct).ConfigureAwait(false)) is not { } read) {
+				return null;
+			}
+
+			found.AddRange(read.Orders);
+
+			if (!read.More || (read.Rows == 0)) {
+				break;
+			}
+		}
+
+		return found;
+	}
+
+	/// <summary>
+	/// 2.1.2: one page of the rebuilt market's QueryMyBuyOrders answer - {"data":{"eResult":1,"bMore":..,"rgBuyOrders":[{"order":
+	/// {buy_orderid, price (per card), quantity, quantity_remaining, wallet_currency}, "description":{appid, market_hash_name}}]}}
+	/// - read as the market page's own script reads it. Only Steam's own items (753), as the front page's card links were; an
+	/// order it can't read whole is left out - never taken back. Null when it isn't such an answer, or Steam said no.
+	/// </summary>
+	public static (List<OpenBuyOrder> Orders, int Rows, bool More)? ParseOpenOrders(string? json) {
+		if (string.IsNullOrWhiteSpace(json) || !json.TrimStart().StartsWith('{')) {
+			return null;
+		}
+
+		try {
+			using JsonDocument doc = JsonDocument.Parse(json);
+			JsonElement root = doc.RootElement;
+			JsonElement data = (root.ValueKind == JsonValueKind.Object) && root.TryGetProperty("data", out JsonElement d) ? d : root;
+
+			if ((data.ValueKind != JsonValueKind.Object) || (InventoryContents.Text(data, "eResult") != "1")
+				|| !data.TryGetProperty("rgBuyOrders", out JsonElement list) || (list.ValueKind != JsonValueKind.Array)) {
+				return null;
+			}
+
+			List<OpenBuyOrder> found = [];
+			int rows = 0;
+
+			foreach (JsonElement e in list.EnumerateArray()) {
+				rows++;
+
+				if (e.ValueKind != JsonValueKind.Object) {
+					continue;
+				}
+
+				JsonElement order = e.TryGetProperty("order", out JsonElement o) && (o.ValueKind == JsonValueKind.Object) ? o : e;
+				JsonElement description = e.TryGetProperty("description", out JsonElement de) && (de.ValueKind == JsonValueKind.Object) ? de : default;
+				string Of(JsonElement of, string name) => of.ValueKind == JsonValueKind.Object ? InventoryContents.Text(of, name) : "";
+				string id = Of(order, "buy_orderid");
+				string hash = Of(description, "market_hash_name") is { Length: > 0 } named ? named : Of(order, "hash_name");
+				string app = Of(description, "appid") is { Length: > 0 } fromItem ? fromItem : Of(order, "appid");
+
+				if ((id.Length == 0) || !id.All(char.IsAsciiDigit) || (hash.Length == 0) || (app != CardMarket.SteamItems.ToString(CultureInfo.InvariantCulture))
+					|| !long.TryParse(Of(order, "price"), NumberStyles.None, CultureInfo.InvariantCulture, out long price) || (price <= 0)
+					|| !int.TryParse(Of(order, "quantity"), NumberStyles.None, CultureInfo.InvariantCulture, out int quantity) || (quantity <= 0)) {
+					continue;
+				}
+
+				found.Add(new OpenBuyOrder(id, hash, price, quantity));
+			}
+
+			return (found, rows, data.TryGetProperty("bMore", out JsonElement m) && (m.ValueKind == JsonValueKind.True));
+		} catch (JsonException) {
+			return null;
+		}
+	}
 
 	private static readonly Regex OrderRow = new("<div[^>]*\\bid=\"mybuyorder_(\\d+)\"", RegexOptions.CultureInvariant);
 	private static readonly Regex OrderItem = new("href=\"[^\"]*/market/listings/753/([^\"?#]+)\"", RegexOptions.CultureInvariant);

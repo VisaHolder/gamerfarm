@@ -1,0 +1,4 @@
+{"data":{"success":true,"eResult":1,"wallet_info":{"wallet_currency":20,"wallet_country":"CA","wallet_balance":"1234","wallet_delayed_balance":"0","wallet_fee":"1","wallet_fee_minimum":"1","wallet_fee_base":"0","wallet_fee_percent":"0.05","wallet_publisher_fee_percent_default":"0.10","wallet_trade_max_balance":"1000000","wallet_max_balance":"1000000","rwgrsn":-2,"success":1},
+ "confirmation_type":2,"require_billing_info":true,"country_code":"CA","localized_country":"Canada","account_name":"example",
+ "billing_address":{"firstname":"Pat","lastname":"Example","address1":"1 Test Street","address2":"","city":"Testville","state":"NL","postcode":"A1A 1A1"},
+ "billing_states":{"NL":"Newfoundland"},"tax_rate":{"tradefee_addtax":true,"tradefee_taxrate":13},"ssa":{"last_update":0,"eu_ssa":false}},"metrics":{}}

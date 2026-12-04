@@ -1,0 +1,6 @@
+{"data":{"eResult":1,"bMore":false,"cTotalBuyOrders":3,"rgBuyOrders":[
+ {"order":{"buy_orderid":"7001","price":"9","quantity":"1","quantity_remaining":"1","wallet_currency":20},"description":{"appid":753,"market_hash_name":"100-Card 2"},"recent_price":10,"recent_price_currency":20},
+ {"order":{"buy_orderid":"7002","price":"123","quantity":"1","quantity_remaining":"1","wallet_currency":20},"description":{"appid":753,"market_hash_name":"440-Scout"}},
+ {"order":{"buy_orderid":"7003","price":"500","quantity":"1","quantity_remaining":"1","wallet_currency":20},"description":{"appid":730,"market_hash_name":"AK-47 | Redline (Field-Tested)"}},
+ {"order":{"buy_orderid":"7004","quantity":"1","quantity_remaining":"1","wallet_currency":20},"description":{"appid":753,"market_hash_name":"440-Pyro"}}
+]}}

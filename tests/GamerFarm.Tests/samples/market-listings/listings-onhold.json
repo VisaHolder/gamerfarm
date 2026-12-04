@@ -1,0 +1,5 @@
+{"data":{"eResult":1,"bMore":false,"cTotalListings":1,"rgListings":[
+ {"listing":{"listingid":"6100000000000000003","time_created":1764820000,"price":"9","steam_fee":"1","publisher_fee":"1","currencyid":"2020","status":2},
+  "asset":{"appid":753,"contextid":"6","assetid":"31000000003","amount":"1"},
+  "description":{"appid":753,"market_hash_name":"440-Pyro"}}
+]}}

@@ -191,7 +191,10 @@ public static class CardMarket {
 		public override string ToString() => "billing details";
 	}
 
-	/// <summary>A /market/userbillinginfo answer. Null when it isn't one (signed out, an error page).</summary>
+	/// <summary>
+	/// A /market/userbillinginfo answer - or, since the market was rebuilt (2026-12), its own QueryUserBillingInfo query's,
+	/// the same fields wrapped in {"data":{...}}. Null when it isn't one (signed out, an error page, success false).
+	/// </summary>
 	public static Wallet? ParseWallet(string? json) {
 		if (string.IsNullOrWhiteSpace(json) || !json.TrimStart().StartsWith('{')) {
 			return null;
@@ -200,6 +203,11 @@ public static class CardMarket {
 		try {
 			using JsonDocument doc = JsonDocument.Parse(json);
 			JsonElement root = doc.RootElement;
+
+			if ((root.ValueKind == JsonValueKind.Object) && !root.TryGetProperty("wallet_info", out _) && root.TryGetProperty("data", out JsonElement data)
+				&& (data.ValueKind == JsonValueKind.Object)) {
+				root = data;
+			}
 
 			if ((root.ValueKind != JsonValueKind.Object) || !root.TryGetProperty("wallet_info", out JsonElement w) || (w.ValueKind != JsonValueKind.Object)) {
 				return null;

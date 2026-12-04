@@ -14170,6 +14170,213 @@ if (Environment.GetEnvironmentVariable("NOCAT_BANPAGES") is { Length: > 0 } banP
 	}
 }
 
+// ── 2.1.2: the rebuilt market (2026-12) keeps an account's listings, buy orders and wallet behind its own queries ─────
+{
+	const BindingFlags All = BindingFlags.NonPublic | BindingFlags.Public | BindingFlags.Static | BindingFlags.Instance;
+	string mlDir = Path.Combine(AppContext.BaseDirectory, "samples", "market-listings");
+	string Ml(string file) => File.ReadAllText(Path.Combine(mlDir, file));
+	DateTime At(long unix) => DateTimeOffset.FromUnixTimeSeconds(unix).UtcDateTime;
+
+	// ── reading one page of QueryMyListings
+	var active = GamerFarm.Core.Seller.ParseListingsPage(Ml("listings-active.json"), false, false);
+	Check("listings query: a page read into the same listings the old page gave - id, item, what you get, what a buyer pays, when",
+		active is { More: false, Listings: [var a1, var a2] }
+		&& a1 is { Id: 6100000000000000001UL, AssetId: 31000000001UL, Hash: "440-Scout", YouGetCents: 26, BuyerCents: 30, AwaitingConfirmation: false, OnHold: false }
+		&& (a1.Created == At(1764800000)) && a2 is { AssetId: 31000000002UL, Hash: "753-Sack of Gems", YouGetCents: 103, BuyerCents: 118 },
+		active == null ? "null" : string.Join(" | ", active.Value.Listings));
+	Check("listings query: held by Steam, and waiting on the phone, said by the list they came from",
+		GamerFarm.Core.Seller.ParseListingsPage(Ml("listings-onhold.json"), false, true) is { Listings: [{ OnHold: true, AwaitingConfirmation: false, Hash: "440-Pyro", BuyerCents: 11 }] }
+		&& GamerFarm.Core.Seller.ParseListingsPage(Ml("listings-pendingconfirmation.json"), true, false) is { Listings: [{ OnHold: false, AwaitingConfirmation: true, Hash: "440-Medic", AssetId: 31000000004UL }] });
+	Check("listings query: none listed is an answer - no listings, never 'not known'",
+		GamerFarm.Core.Seller.ParseListingsPage(Ml("listings-empty.json"), false, false) is { Listings.Count: 0, More: false });
+	Check("listings query: signed out (eResult 21, Steam's real answer), Steam saying no, a web page, or not JSON - not known, never 'no listings'",
+		(GamerFarm.Core.Seller.ParseListingsPage(Ml("signed-out-listings.json"), false, false) == null)
+		&& (GamerFarm.Core.Seller.ParseListingsPage("""{"data":{"eResult":2,"bMore":false,"rgListings":[]}}""", false, false) == null)
+		&& (GamerFarm.Core.Seller.ParseListingsPage("<html><title>Steam Community :: Error</title></html>", false, false) == null)
+		&& (GamerFarm.Core.Seller.ParseListingsPage("""{"data":{"eResult":1}}""", false, false) == null));
+	Check("listings query: a listing written the old way inside it (asset id and name on the listing, one fee) is still read",
+		GamerFarm.Core.Seller.ParseListingsPage("""{"data":{"eResult":1,"bMore":true,"rgListings":[{"listingid":"9","time_created":"1700000000","price":"10","fee":"2","asset":{"id":"5","market_hash_name":"753-Sack of Gems"}}]}}""", false, false)
+			is { More: true, Listings: [{ Id: 9UL, AssetId: 5UL, Hash: "753-Sack of Gems", YouGetCents: 10, BuyerCents: 12 }] });
+	string qp = Uri.UnescapeDataString(GamerFarm.Core.Seller.ListingsUri("onhold", 50).Query);
+	Check("listings query: asked as the market page asks it - QueryMyListings, start, count, every detail, the list",
+		qp == """?q=QueryMyListings&qp=[50,50,{"bGetAllData":true,"category":"onhold"}]""", qp);
+
+	// ── asking Steam: a fake Steam behind the account's own web session
+	string realRoot = GamerFarm.Config.ConfigStore.Root;
+	GamerFarm.Config.GlobalConfig liveBefore = GamerFarm.Config.Live.Global;
+	TimeSpan gapBefore = GamerFarm.Core.Inventory.ReadGap;
+	string tmpRoot = Path.Combine(Path.GetTempPath(), "nf-mylistings-" + Guid.NewGuid().ToString("N"));
+	string host = GamerFarm.Core.WebSession.Community.Host;
+	GamerFarm.Config.ConfigStore.UseRoot(tmpRoot);
+	GamerFarm.Config.Live.Global = new GamerFarm.Config.GlobalConfig { MarketGapSeconds = 0, WebRequestGapMs = 0 };
+	GamerFarm.Core.Inventory.ReadGap = TimeSpan.Zero;
+	GamerFarm.Core.Limiters.Remember(host, DateTime.MinValue, 0);
+	List<string> asked = [];
+
+	GamerFarm.Core.Bot ListingBot(string name, Func<HttpRequestMessage, HttpResponseMessage> answer, GamerFarm.Config.BotConfig? cfg = null) {
+		var b = new GamerFarm.Core.Bot(name, cfg ?? new GamerFarm.Config.BotConfig());
+		ulong id = 76561190000000017UL;
+		typeof(GamerFarm.Core.Bot).GetProperty("SteamId")!.SetValue(b, id);
+		typeof(GamerFarm.Core.Bot).GetProperty("WalletCurrency")!.SetValue(b, SteamKit2.ECurrencyCode.USD);
+		var web = (GamerFarm.Core.WebSession) typeof(GamerFarm.Core.Bot).GetProperty("Web", All)!.GetValue(b)!;
+		string exp = DateTimeOffset.UtcNow.AddHours(20).ToUnixTimeSeconds().ToString(System.Globalization.CultureInfo.InvariantCulture);
+		web.Init(id, "e30." + Convert.ToBase64String(System.Text.Encoding.UTF8.GetBytes("{\"exp\":" + exp + "}")).TrimEnd('=').Replace('+', '-').Replace('/', '_') + ".x");
+		typeof(GamerFarm.Core.WebSession).GetField("_http", All)!.SetValue(web, new HttpClient(new FakePing((r, _) => {
+			string type = r.Headers.TryGetValues("x-valve-request-type", out IEnumerable<string>? v) ? string.Join(",", v) : "-";
+			lock (asked) asked.Add($"{Uri.UnescapeDataString(r.RequestUri!.PathAndQuery)} [{type}]");
+			return Task.FromResult(answer(r));
+		})));
+		GamerFarm.Core.Limiters.ForgetMarketTurns(name);
+		GamerFarm.Core.Limiters.Remember(host, DateTime.MinValue, 0);
+		asked.Clear();
+
+		return b;
+	}
+
+	HttpResponseMessage Json(string body, System.Net.HttpStatusCode status = System.Net.HttpStatusCode.OK) => new(status) { Content = new StringContent(body) };
+	bool IsQuery(HttpRequestMessage r) => r.RequestUri!.AbsolutePath == "/market/actions";
+	bool IsOld(HttpRequestMessage r) => r.RequestUri!.AbsolutePath.StartsWith("/market/mylistings/render/", StringComparison.Ordinal);
+	string CategoryOf(HttpRequestMessage r) => Uri.UnescapeDataString(r.RequestUri!.Query) is var q && q.Contains("\"onhold\"", StringComparison.Ordinal) ? "onhold"
+		: q.Contains("\"pendingconfirmation\"", StringComparison.Ordinal) ? "pendingconfirmation" : "active";
+	HttpResponseMessage Samples(HttpRequestMessage r) => IsQuery(r) ? Json(Ml($"listings-{CategoryOf(r)}.json")) : Json("not here", System.Net.HttpStatusCode.NotFound);
+
+	try {
+		// The three lists, read through the market's own query - the page's own header on each, the retired page never asked.
+		var all = await GamerFarm.Core.Seller.ReadListingsAsync(ListingBot("ml-all", Samples), CancellationToken.None);
+		Check("listings: up, held and waiting on the phone all read through the market's own query - one request a list",
+			all is { NowhereToAsk: false, Listings.Count: 4 } && (all.Listings.Count(static l => l.OnHold) == 1) && (all.Listings.Count(static l => l.AwaitingConfirmation) == 1)
+			&& (asked.Count == 3) && asked.All(static a => a.StartsWith("/market/actions?q=QueryMyListings&qp=[0,50,", StringComparison.Ordinal) && a.EndsWith("[queryAction]", StringComparison.Ordinal)),
+			string.Join(" | ", asked));
+
+		// More than a page: the next asked for, from where the last ended.
+		int activePages = 0;
+		var paged = await GamerFarm.Core.Seller.ListingsAsync(ListingBot("ml-paged", r => {
+			if (!IsQuery(r) || (CategoryOf(r) != "active")) return Samples(r);
+			return ++activePages == 1
+				? Json("""{"data":{"eResult":1,"bMore":true,"rgListings":[{"listing":{"listingid":"1","time_created":1,"price":"5","steam_fee":"1","publisher_fee":"1"},"asset":{"assetid":"11"},"description":{"market_hash_name":"440-A"}}]}}""")
+				: Json("""{"data":{"eResult":1,"bMore":false,"rgListings":[{"listing":{"listingid":"2","time_created":1,"price":"5","steam_fee":"1","publisher_fee":"1"},"asset":{"assetid":"12"},"description":{"market_hash_name":"440-B"}}]}}""");
+		}), CancellationToken.None);
+		Check("listings: more than a page - every page read, the next from where the last ended",
+			(paged?.Count(static l => !l.OnHold && !l.AwaitingConfirmation) == 2) && asked.Any(static a => a.Contains("qp=[50,50,{\"bGetAllData\":true,\"category\":\"active\"}]", StringComparison.Ordinal)),
+			string.Join(" | ", asked));
+
+		// One list that couldn't be read: not known at all - never the others alone, which would take its listings for gone.
+		var partial = await GamerFarm.Core.Seller.ReadListingsAsync(ListingBot("ml-partial", r => IsQuery(r) && (CategoryOf(r) == "onhold") ? Json("trouble", System.Net.HttpStatusCode.InternalServerError) : Samples(r)), CancellationToken.None);
+		Check("listings: one list Steam wouldn't give - not known (null), not the rest alone", partial is { Listings: null, NowhereToAsk: false });
+
+		// Signed out: Steam's real answer - not known, the session renewed next time; the old page isn't asked.
+		var signedOut = await GamerFarm.Core.Seller.ReadListingsAsync(ListingBot("ml-signedout", r => IsQuery(r) ? Json(Ml("signed-out-listings.json"), System.Net.HttpStatusCode.Unauthorized) : Samples(r)), CancellationToken.None);
+		Check("listings: signed out (401, eResult 21) - not known, and nothing taken for gone", signedOut is { Listings: null, NowhereToAsk: false } && !asked.Any(static a => a.StartsWith("/market/mylistings", StringComparison.Ordinal)),
+			string.Join(" | ", asked));
+
+		foreach ((System.Net.HttpStatusCode status, string label) in new[] { (System.Net.HttpStatusCode.InternalServerError, "500"), (System.Net.HttpStatusCode.Forbidden, "403") }) {
+			var broken = await GamerFarm.Core.Seller.ReadListingsAsync(ListingBot("ml-" + label, _ => Json("Steam's trouble", status)), CancellationToken.None);
+			Check($"listings: a {label} is not known - Steam wouldn't say what's on the market", broken is { Listings: null, NowhereToAsk: false });
+		}
+
+		// The query not there (a name Steam no longer takes) but the old page back: read the old way.
+		var oldBack = await GamerFarm.Core.Seller.ReadListingsAsync(ListingBot("ml-oldback", r => IsQuery(r) ? Json("", System.Net.HttpStatusCode.BadRequest)
+			: IsOld(r) ? Json("""{"success":true,"listings":[{"listingid":"7","time_created":"1","price":"10","fee":"2","asset":{"id":"5","market_hash_name":"753-Sack of Gems"}}]}""") : Json("", System.Net.HttpStatusCode.NotFound)), CancellationToken.None);
+		Check("listings: the query turned down, the old page there - read from the old page as before",
+			oldBack is { NowhereToAsk: false, Listings: [{ Id: 7UL, AssetId: 5UL, YouGetCents: 10, BuyerCents: 12 }] } && asked.Any(static a => a.StartsWith("/market/mylistings/render/", StringComparison.Ordinal) && a.EndsWith("[-]", StringComparison.Ordinal)),
+			string.Join(" | ", asked));
+
+		// Both gone: nowhere left to ask - still null for every caller that reads ListingsAsync.
+		Func<HttpRequestMessage, HttpResponseMessage> nowhere = r => IsQuery(r) ? Json("", System.Net.HttpStatusCode.BadRequest) : IsOld(r) ? Json("<html>Steam Community :: Error</html>", System.Net.HttpStatusCode.NotFound)
+			: r.RequestUri!.AbsolutePath.StartsWith("/market/myhistory/", StringComparison.Ordinal) ? Json("""{"success":true,"total_count":0,"events":[],"listings":{},"assets":{}}""")
+			: Json("", System.Net.HttpStatusCode.NotFound);
+		var gone = await GamerFarm.Core.Seller.ReadListingsAsync(ListingBot("ml-gone", nowhere), CancellationToken.None);
+		Check("listings: the query turned down and the old page 404 - nowhere to ask, and still not known (null)", gone is { Listings: null, NowhereToAsk: true });
+		Check("listings: ...the same for every caller of ListingsAsync - never an empty list there",
+			await GamerFarm.Core.Seller.ListingsAsync(ListingBot("ml-gone2", nowhere), CancellationToken.None) == null);
+		var oldOther = await GamerFarm.Core.Seller.ReadListingsAsync(ListingBot("ml-old500", r => IsQuery(r) ? Json("", System.Net.HttpStatusCode.NotFound) : Json("x", System.Net.HttpStatusCode.InternalServerError)), CancellationToken.None);
+		Check("listings: the query gone but the old page failing some other way (500) - just not known, a passing thing", oldOther is { Listings: null, NowhereToAsk: false });
+
+		// ── each caller with nowhere to ask
+		var takeDown = ListingBot("ml-stepdown", nowhere);
+		int stepped = await GamerFarm.Core.Seller.StepDownAsync(takeDown, 1, CancellationToken.None);
+		(int relisted, int stale) = await GamerFarm.Core.Seller.RelistAsync(ListingBot("ml-relist", nowhere), CancellationToken.None);
+		Check("listings, nowhere to ask: stepping down and relisting take nothing down - not a single removelisting",
+			(stepped == 0) && (relisted == 0) && (stale == 0) && !asked.Any(static a => a.Contains("removelisting", StringComparison.Ordinal)), string.Join(" | ", asked));
+
+		var pendingBot = ListingBot("ml-pending", nowhere);
+		GamerFarm.Core.OurListings.Add(pendingBot.Name, 555, "440-Scout", 20, DateTime.UtcNow.AddDays(-2));
+		Check("listings, nowhere to ask: the light look for a listing waiting on the phone says nothing, judges nothing",
+			!await GamerFarm.Core.SpareRun.CheckPendingAsync(pendingBot, CancellationToken.None)
+			&& GamerFarm.Core.OurListings.Load(pendingBot.Name) is [{ Settled: false, Active: false }]);
+
+		// Spare items' look: goes on as if nothing were listed - and judges none of ours from a list it never read.
+		var lookBot = ListingBot("ml-look", r => {
+			string path = r.RequestUri!.AbsolutePath;
+			if (path.StartsWith("/IPlayerService/GetBadges", StringComparison.Ordinal)) return Json("""{"response":{"player_xp":0,"badges":[]}}""");
+			if (path.StartsWith("/IEconService/GetTradeOffers", StringComparison.Ordinal)) return Json("""{"response":{}}""");
+			if (path.StartsWith("/IPlayerService/GetProfileItemsEquipped", StringComparison.Ordinal)) return Json("""{"response":{}}""");
+			if (path.StartsWith("/inventory/", StringComparison.Ordinal)) return Json("""{"success":true,"assets":[],"descriptions":[]}""");
+			if (path.StartsWith("/profiles/", StringComparison.Ordinal)) return Json("""<script>g_rgProfileData = {"steamid":"1"};</script>""");
+			return nowhere(r);
+		}, new GamerFarm.Config.BotConfig { SpareItems = true });
+		GamerFarm.Core.OurListings.Add(lookBot.Name, 556, "440-Pyro", 20, DateTime.UtcNow.AddDays(-2));
+		var (look, problem) = await GamerFarm.Core.SpareRun.ReadAsync(lookBot, CancellationToken.None, priceThem: false);
+		Check("listings, nowhere to ask: a spare look still finishes (as if nothing were listed), instead of stopping at 'Steam wouldn't say what's on the market'",
+			(look != null) && (problem == null), problem ?? "ok");
+		Check("listings, nowhere to ask: ...and judges none of ours - one of ours isn't taken for declined or sold from a list it never read",
+			GamerFarm.Core.OurListings.Load(lookBot.Name) is [{ Settled: false, Active: false }] && !asked.Any(static a => a.StartsWith("/market/myhistory", StringComparison.Ordinal)),
+			string.Join(" | ", GamerFarm.Core.OurListings.Load(lookBot.Name)));
+
+		var lookTrouble = ListingBot("ml-look500", r => r.RequestUri!.AbsolutePath.StartsWith("/market/", StringComparison.Ordinal) ? Json("x", System.Net.HttpStatusCode.InternalServerError)
+			: r.RequestUri!.AbsolutePath.StartsWith("/IPlayerService/GetBadges", StringComparison.Ordinal) ? Json("""{"response":{"player_xp":0,"badges":[]}}""")
+			: r.RequestUri!.AbsolutePath.StartsWith("/IEconService/GetTradeOffers", StringComparison.Ordinal) ? Json("""{"response":{}}""")
+			: r.RequestUri!.AbsolutePath.StartsWith("/inventory/", StringComparison.Ordinal) ? Json("""{"success":true,"assets":[],"descriptions":[]}""")
+			: Json("", System.Net.HttpStatusCode.NotFound), new GamerFarm.Config.BotConfig { SpareItems = true });
+		var (_, troubleProblem) = await GamerFarm.Core.SpareRun.ReadAsync(lookTrouble, CancellationToken.None, priceThem: false);
+		Check("listings: Steam merely failing (500) still stops a spare look, as before", troubleProblem == "Steam wouldn't say what's on the market - try again in a while", troubleProblem ?? "no problem");
+
+		string gemsSrc = File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "..", "..", "..", "..", "..", "src", "GamerFarm", "Modules", "Boosters.Gems.cs"));
+		string sellerSrc212 = File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "..", "..", "..", "..", "..", "src", "GamerFarm", "Core", "Seller.cs"));
+		Check("listings, nowhere to ask: a sack whose listing wasn't a clear yes waits (not known whether it went up) - never a second sack on a guess",
+			gemsSrc.Contains("if (await Seller.ListingsAsync(Bot, ct).ConfigureAwait(false) is not { } up) {", StringComparison.Ordinal));
+		Check("listings, nowhere to ask: after listing, nothing is confirmed on a list it couldn't read",
+			sellerSrc212.Contains("List<Listing> now = await ListingsAsync(bot, ct).ConfigureAwait(false) ?? [];", StringComparison.Ordinal));
+	} finally {
+		GamerFarm.Core.Inventory.ReadGap = gapBefore;
+		GamerFarm.Config.Live.Global = liveBefore;
+		GamerFarm.Config.ConfigStore.UseRoot(realRoot);
+		GamerFarm.Core.Limiters.Remember(host, DateTime.MinValue, 0);
+		try { Directory.Delete(tmpRoot, true); } catch (IOException) { }
+	}
+
+	// ── buy orders and the wallet, through the market's own queries
+	var orders = GamerFarm.Core.SteamCardMarket.ParseOpenOrders(Ml("buyorders.json"));
+	Check("buy orders query: each order's id, card and price per card - only Steam's own items, one it can't read whole left out (never taken back)",
+		orders is { Rows: 4, More: false, Orders: [{ Id: "7001", Hash: "100-Card 2", Price: 9, Quantity: 1 }, { Id: "7002", Hash: "440-Scout", Price: 123, Quantity: 1 }] },
+		orders == null ? "null" : string.Join(" | ", orders.Value.Orders));
+	Check("buy orders query: signed out (Steam's real answer) or not an answer - not known, never 'no orders'",
+		(GamerFarm.Core.SteamCardMarket.ParseOpenOrders(Ml("signed-out-buyorders.json")) == null) && (GamerFarm.Core.SteamCardMarket.ParseOpenOrders("<html>") == null)
+		&& (GamerFarm.Core.SteamCardMarket.ParseOpenOrders(null) == null)
+		&& GamerFarm.Core.SteamCardMarket.ParseOpenOrders("""{"data":{"eResult":1,"bMore":false,"rgBuyOrders":[]}}""") is { Orders.Count: 0 });
+	var ordersWeb = new UrlMarketWeb(u => u.AbsolutePath == "/market/actions" ? Ml("buyorders.json") : null);
+	var viaQuery = await new GamerFarm.Core.SteamCardMarket(new GamerFarm.Core.Bot("ml-orders", new GamerFarm.Config.BotConfig()), ordersWeb).OpenOrdersAsync(CancellationToken.None);
+	Check("buy orders: read through the market's own query, the front page not asked",
+		(viaQuery?.Count == 2) && ordersWeb.Reads is [var oq] && Uri.UnescapeDataString(oq).EndsWith("/market/actions?q=QueryMyBuyOrders&qp=[0,50,true]", StringComparison.Ordinal),
+		string.Join(" | ", ordersWeb.Reads));
+	var noOrdersWeb = new UrlMarketWeb(_ => null);
+	var noOrders = await new GamerFarm.Core.SteamCardMarket(new GamerFarm.Core.Bot("ml-orders2", new GamerFarm.Config.BotConfig()), noOrdersWeb).OpenOrdersAsync(CancellationToken.None);
+	Check("buy orders: the query not answering - the front page asked as before, and still not known when it isn't there",
+		(noOrders == null) && (noOrdersWeb.Reads.Count == 2) && noOrdersWeb.Reads[1].EndsWith("/market/ from https://steamcommunity.com/market/", StringComparison.Ordinal), string.Join(" | ", noOrdersWeb.Reads));
+
+	var wallet = GamerFarm.Modules.CardMarket.ParseWallet(Ml("billing.json"));
+	Check("wallet query: the market's own QueryUserBillingInfo read as /market/userbillinginfo was - balance, currency, phone confirmations, billing details",
+		wallet is { Balance: 1234, Currency: 20, Confirm: 2, NeedsBilling: true, Saved: { Complete: true, Country: "CA" } }, $"{wallet}");
+	Check("wallet query: signed out (Steam's real answer) - not an answer", GamerFarm.Modules.CardMarket.ParseWallet(Ml("signed-out-billing.json")) == null);
+	var walletWeb = new UrlMarketWeb(u => u.AbsolutePath == "/market/actions" ? Ml("billing.json") : null);
+	var walletRead = await new GamerFarm.Core.SteamCardMarket(new GamerFarm.Core.Bot("ml-wallet", new GamerFarm.Config.BotConfig()), walletWeb).WalletAsync(CancellationToken.None);
+	Check("wallet: asked through the market's own query - the retired page not asked",
+		walletRead is { Balance: 1234 } && walletWeb.Reads is [var wq] && Uri.UnescapeDataString(wq).EndsWith("/market/actions?q=QueryUserBillingInfo&qp=[]", StringComparison.Ordinal), string.Join(" | ", walletWeb.Reads));
+	var oldWalletWeb = new UrlMarketWeb(u => u.AbsolutePath == "/market/userbillinginfo" ? """{"wallet_info":{"wallet_currency":20,"wallet_balance":"77"},"confirmation_type":2}""" : null);
+	var oldWallet = await new GamerFarm.Core.SteamCardMarket(new GamerFarm.Core.Bot("ml-wallet2", new GamerFarm.Config.BotConfig()), oldWalletWeb).WalletAsync(CancellationToken.None);
+	Check("wallet: the query not answering - the old page asked, as before", oldWallet is { Balance: 77 } && (oldWalletWeb.Reads.Count == 2), string.Join(" | ", oldWalletWeb.Reads));
+}
+
 // ── 2.0.6: the market's new search (rebuilt 2026-11-23) - saved answers, its JSON query, and a 404 that stops nothing ──
 {
 	string ms = Path.Combine(AppContext.BaseDirectory, "samples", "market-search");
@@ -20941,6 +21148,92 @@ if (GamerFarm.Core.SelfUpdate.Supported) {
 		gemFake.Packed.Clear();
 		await GamerFarm.Core.SpareRun.GemsAfterAsync([gemStack], 2, 600, "", gemFake, _ => null, rules, gemLedger, () => localNow, "harness-gems", CancellationToken.None);
 		Check("gems: keeping 600 loose packs only 1 sack", gemFake.Packed.SequenceEqual([(70ul, 1)]));
+
+		// ── 2.1.2 (PR #14, killerboyyy777): several stacks - Steam's exchange takes one asset a call, so each stack packs its own
+		GamerFarm.Core.SpareItem Stack(ulong id, uint amount, bool tradable = true) =>
+			new(id, 753, GamerFarm.Core.SpareKind.Gems, "753-Gems", "Gems", tradable, false, amount);
+		var gemPacks = new FakeSpareSteam();
+		await GamerFarm.Core.SpareRun.GemsAfterAsync([Stack(80, 1200), Stack(81, 1100), Stack(82, 9000, tradable: false)], 2, 0, "", gemPacks,
+			_ => null, rules, gemLedger, () => localNow, "harness-gems", CancellationToken.None);
+		Check("gems: every tradable stack with 1000+ packs its own sack, untradable gems stay loose",
+			gemPacks.Packed.SequenceEqual([(80ul, 1), (81ul, 1)]), string.Join(",", gemPacks.Packed));
+		Check("gems: on a robot account two packs are a few seconds apart, not back to back", gemPacks.Pauses == 1, $"{gemPacks.Pauses}");
+
+		gemPacks.Packed.Clear();
+		await GamerFarm.Core.SpareRun.GemsAfterAsync([Stack(83, 800), Stack(84, 1500)], 2, 1000, "", gemPacks, _ => null, rules, gemLedger,
+			() => localNow, "harness-gems", CancellationToken.None);
+		Check("gems: keeping 1000 is one reserve across the stacks, not one per stack", gemPacks.Packed.SequenceEqual([(84ul, 1)]), string.Join(",", gemPacks.Packed));
+
+		gemPacks.Packed.Clear();
+		await GamerFarm.Core.SpareRun.GemsAfterAsync([gemStack, Stack(85, 1200)], 2, 600, "", gemPacks, _ => null, rules, gemLedger,
+			() => localNow, "harness-gems", CancellationToken.None);
+		Check("gems: the reserve comes first out of what no sack could use - 2,500 and 1,200 keeping 600 still pack 2 and 1",
+			gemPacks.Packed.SequenceEqual([(70ul, 2), (85ul, 1)]), string.Join(",", gemPacks.Packed));
+
+		gemPacks.Packed.Clear();
+		await GamerFarm.Core.SpareRun.GemsAfterAsync([Stack(86, 2100), Stack(87, 1100), Stack(88, 900)], 2, 0, "", gemPacks,
+			_ => null, rules, gemLedger, () => localNow, "harness-gems", CancellationToken.None);
+		Check("gems: a stack's remainder under 1000 stays in that stack - Steam can't join two stacks into a sack",
+			gemPacks.Packed.SequenceEqual([(86ul, 2), (87ul, 1)]), string.Join(",", gemPacks.Packed));
+
+		gemPacks.Packed.Clear();
+		await GamerFarm.Core.SpareRun.GemsAfterAsync([Stack(89, 600), Stack(90, 570), Stack(91, 1000, tradable: false)], 2, 0, "", gemPacks,
+			_ => null, rules, gemLedger, () => localNow, "harness-gems", CancellationToken.None);
+		Check("gems: 1170 split into two stacks packs nothing - no call asks for more than the asset it names holds",
+			gemPacks.Packed.Count == 0, string.Join(",", gemPacks.Packed));
+
+		gemPacks.Packed.Clear();
+		await GamerFarm.Core.SpareRun.GemsAfterAsync([Stack(92, 2100), Stack(93, 1100)], 2, 0, "", gemPacks, _ => null, rules, gemLedger,
+			() => localNow, "harness-gems", CancellationToken.None, new GamerFarm.Core.LookBudget(1, false));
+		Check("gems: a human-mode look with one action left packs one stack, then stops", gemPacks.Packed.SequenceEqual([(92ul, 2)]), string.Join(",", gemPacks.Packed));
+
+		var ending = new FakeSpareSteamDayEnds();
+		ending.Allowed = () => ending.Packed.Count == 0;
+		await GamerFarm.Core.SpareRun.GemsAfterAsync([Stack(94, 1100), Stack(95, 1100)], 2, 0, "", ending, _ => null, rules, gemLedger,
+			() => localNow, "harness-gems", CancellationToken.None);
+		Check("gems: human mode ending between two stacks stops the second pack", ending.Packed.SequenceEqual([94ul]), string.Join(",", ending.Packed));
+
+		var gemRefused = new FakeSpareSteam { FailPackOn = [96ul] };
+		List<string> packLines = [];
+		void SawPack(GamerFarm.Log.Entry e) {
+			if (e.Source == "harness-gems") {
+				lock (packLines) { packLines.Add(e.Said.ToEnglish()); }
+			}
+		}
+		GamerFarm.Log.Written += SawPack;
+		try {
+			await GamerFarm.Core.SpareRun.GemsAfterAsync([Stack(96, 1100), Stack(97, 1100)], 2, 0, "", gemRefused, _ => null, rules, gemLedger,
+				() => localNow, "harness-gems", CancellationToken.None);
+		} finally {
+			GamerFarm.Log.Written -= SawPack;
+		}
+		Check("gems: a refused pack is logged once, with Steam's reason, and the later stacks are left alone",
+			gemRefused.Packed.SequenceEqual([(96ul, 1)]) && packLines.Count == 1 && packLines[0].Contains("couldn't pack gems into sacks: steam said no", StringComparison.Ordinal),
+			string.Join(" | ", packLines));
+
+		// The split itself: never more from a stack than it holds, the reserve always kept, and no sack lost that keeping it doesn't cost.
+		int SacksOf(uint[] amounts, int keep) => GamerFarm.Core.SpareRun.SacksFrom([.. amounts.Select((a, i) => Stack((ulong) (500 + i), a))], keep).Sum(static p => p.Sacks);
+		Check("gems: 1,500 and 1,999 keeping 600 - 2 sacks (taking it all from the smaller stack lost one)", SacksOf([1500, 1999], 600) == 2, $"{SacksOf([1500, 1999], 600)}");
+		Check("gems: 3,000 and 2,000 keeping 2,500 - 2 sacks, the rest kept", SacksOf([3000, 2000], 2500) == 2, $"{SacksOf([3000, 2000], 2500)}");
+		var fuzz = new Random(212);
+		string? splitWrong = null;
+
+		for (int round = 0; (round < 3000) && (splitWrong == null); round++) {
+			uint[] amounts = [.. Enumerable.Range(0, fuzz.Next(0, 5)).Select(_ => (uint) fuzz.Next(0, 4000))];
+			int keep = fuzz.Next(0, 3) == 0 ? 0 : fuzz.Next(0, 6000);
+			List<GamerFarm.Core.SpareItem> stacks = [.. amounts.Select((a, i) => Stack((ulong) (600 + i), a))];
+			List<(GamerFarm.Core.SpareItem Stack, int Sacks)> split = GamerFarm.Core.SpareRun.SacksFrom(stacks, keep);
+			long total = amounts.Sum(static a => (long) a), packedGems = split.Sum(static p => p.Sacks * 1000L);
+			long whole = amounts.Sum(static a => (long) (a / 1000)), spare = amounts.Sum(static a => (long) (a % 1000));
+			long best = Math.Max(0, whole - (keep <= spare ? 0 : (keep - spare + 999) / 1000));
+
+			if (split.Any(static p => (p.Sacks <= 0) || (p.Sacks * 1000L > p.Stack.Amount)) || (split.Select(static p => p.Stack.AssetId).Distinct().Count() != split.Count)
+				|| (total - packedGems < Math.Min(keep, total)) || (split.Sum(static p => p.Sacks) != best)) {
+				splitWrong = $"[{string.Join(",", amounts)}] keep {keep}: {string.Join(",", split.Select(static p => $"{p.Stack.AssetId}x{p.Sacks}"))} best {best}";
+			}
+		}
+
+		Check("gems: any stacks, any reserve - each pack within its stack, the reserve kept, as many sacks as keeping it allows", splitWrong == null, splitWrong ?? "");
 		gemFake.Packed.Clear();
 		await GamerFarm.Core.SpareRun.GemsAfterAsync([gemStack, sackStack], 1, 0, "main", gemFake, _ => null, rules, gemLedger, () => localNow, "harness-gems", CancellationToken.None);
 		Check("gems: kept loose - nothing packed, sent or sold", gemFake.Packed.Count == 0 && gemFake.Sent.Count == 0 && gemFake.Sold.Count == 0);
@@ -31449,6 +31742,7 @@ sealed class FakeSpareSteam : GamerFarm.Core.ISpareSteam {
 	public List<(string To, ulong Asset)> Sent { get; } = [];
 	public List<ulong> Released { get; } = [];
 	public HashSet<ulong> Busy { get; init; } = [];
+	public HashSet<ulong> FailPackOn { get; init; } = [];
 	public bool Refuse { get; init; }
 	public int Tries { get; private set; }
 	public int SellCalls { get; private set; }
@@ -31478,7 +31772,7 @@ sealed class FakeSpareSteam : GamerFarm.Core.ISpareSteam {
 	public Task<(bool Ok, string? Why)> PackSacksAsync(GamerFarm.Core.SpareItem gems, int sacks, CancellationToken ct) {
 		Packed.Add((gems.AssetId, sacks));
 
-		return Task.FromResult((true, (string?) null));
+		return Task.FromResult(FailPackOn.Contains(gems.AssetId) ? (false, (string?) "steam said no") : (true, (string?) null));
 	}
 
 	public Task<(bool Ok, List<string> Cards, string? Why)> UnpackAsync(GamerFarm.Core.SpareItem pack, CancellationToken ct) {
@@ -31508,6 +31802,7 @@ sealed class FakeSpareSteam : GamerFarm.Core.ISpareSteam {
 sealed class FakeSpareSteamDayEnds : GamerFarm.Core.ISpareSteam {
 	public List<ulong> Ground { get; } = [];
 	public List<ulong> Unpacked { get; } = [];
+	public List<ulong> Packed { get; } = [];
 	public int SellCalls { get; private set; }
 	public bool Refuse { get; init; }
 	public int GrindDelayMs { get; init; }
@@ -31545,7 +31840,11 @@ sealed class FakeSpareSteamDayEnds : GamerFarm.Core.ISpareSteam {
 		return Task.FromResult((items.Count, $"listed {items.Count}"));
 	}
 
-	public Task<(bool Ok, string? Why)> PackSacksAsync(GamerFarm.Core.SpareItem gems, int sacks, CancellationToken ct) => Task.FromResult((true, (string?) null));
+	public Task<(bool Ok, string? Why)> PackSacksAsync(GamerFarm.Core.SpareItem gems, int sacks, CancellationToken ct) {
+		Packed.Add(gems.AssetId);
+
+		return Task.FromResult((true, (string?) null));
+	}
 
 	public Task<(bool Ok, List<string> Cards, string? Why)> UnpackAsync(GamerFarm.Core.SpareItem pack, CancellationToken ct) {
 		Unpacked.Add(pack.AssetId);
@@ -37357,7 +37656,7 @@ static class SweepListingChecks {
 				priced is { YouGetCents: 19, BuyerCents: 21 } && (GamerFarm.Core.Seller.FeesFor(19) == 2), $"{priced?.YouGetCents} {priced?.BuyerCents}");
 			string seller = Src("src/GamerFarm/Core/Seller.cs");
 			Check("sweep listings: an answer about the listings it can't read is 'not known' - never 'no listings'",
-				seller.Contains("\t\treturn found;\n\t}", StringComparison.Ordinal) && !seller.Contains("return found ?? [];", StringComparison.Ordinal));
+				seller.Contains("return new ListingsRead(null, nowhere);", StringComparison.Ordinal) && !seller.Contains("return found ?? [];", StringComparison.Ordinal));
 		} finally {
 			GamerFarm.Core.SparePrices.Get = realGet;
 			GamerFarm.Core.MarketQuotes.Reset();
@@ -42742,4 +43041,26 @@ static class SteamSearch {
 	public static string Query(HttpRequestMessage r) { string p = PathAndQuery(r); int i = p.IndexOf('?'); return i < 0 ? "" : p[i..]; }
 
 	public static bool IsSearch(HttpRequestMessage r) => PathAndQuery(r).StartsWith("/market/search", StringComparison.Ordinal);
+}
+
+/// <summary>2.1.2: the market's answers by address - every read noted, with the page it was asked from.</summary>
+sealed class UrlMarketWeb(Func<Uri, string?> answer) : GamerFarm.Core.IMarketWeb {
+	public List<string> Reads { get; } = [];
+
+	public Task<string?> GetAsync(Uri url, CancellationToken ct) {
+		Reads.Add(url.AbsoluteUri);
+		return Task.FromResult(answer(url));
+	}
+
+	public Task<string?> GetFromAsync(Uri url, Uri referer, CancellationToken ct) {
+		Reads.Add($"{url} from {referer}");
+		return Task.FromResult(answer(url));
+	}
+
+	public Task<(string? Body, bool Sent)> PostAsync(Uri url, Dictionary<string, string> form, Uri? referer, CancellationToken ct) => Task.FromResult<(string?, bool)>((null, false));
+	public string SessionId => "fake";
+	public bool CanConfirm => false;
+	public Task<(bool Ok, IReadOnlyList<GamerFarm.Core.Confirmations.Item> Items)> ConfirmationsAsync(CancellationToken ct) => Task.FromResult<(bool, IReadOnlyList<GamerFarm.Core.Confirmations.Item>)>((false, []));
+	public Task<bool> ActAsync(GamerFarm.Core.Confirmations.Item item, bool accept, CancellationToken ct) => Task.FromResult(false);
+	public Task DelayAsync(TimeSpan wait, CancellationToken ct) => Task.CompletedTask;
 }
