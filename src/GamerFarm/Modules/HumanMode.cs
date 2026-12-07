@@ -3311,8 +3311,12 @@ public sealed partial class HumanMode(Bot bot) : BotModule(bot) {
 		HashSet<uint> banned = BannedNow();
 		games = [.. games.Where(a => MayBankAtNight(a, banned, play))];
 
-		return games.Count > Core.SteamIds.GamesAtOnce ? games[..Core.SteamIds.GamesAtOnce] : games;
+		// ONE game overnight, as in the day: several at once is the idler's night, invisible or not.
+		return games.Count > NightAtOnce ? games[..NightAtOnce] : games;
 	}
+
+	/// <summary>How many games the night banks at once: one - a person leaves one game running, not eight.</summary>
+	internal const int NightAtOnce = 1;
 
 	/// <summary>
 	/// With nothing on the overnight list, the account's own most-played games - "...or, with none chosen, its top games"
@@ -3335,7 +3339,7 @@ public sealed partial class HumanMode(Bot bot) : BotModule(bot) {
 		get {
 			HashSet<uint> banned = BannedNow();
 
-			return Math.Min(Core.SteamIds.GamesAtOnce, Bot.Cfg.OfflineIdleGames.Count(a => MayBankAtNight(a, banned)));
+			return Math.Min(NightAtOnce, Bot.Cfg.OfflineIdleGames.Count(a => MayBankAtNight(a, banned)));
 		}
 	}
 
@@ -3908,6 +3912,14 @@ public sealed partial class HumanMode(Bot bot) : BotModule(bot) {
 	/// <summary>Asleep by its own plan (or idling the night away) - known only once human mode has looked at the clock this run.</summary>
 	public static bool Asleep(Bot bot) => bot.Cfg.LegitMode && (bot.Modules.OfType<HumanMode>().FirstOrDefault() is { _ticked: true } human)
 		&& ((human.Current is Phase.Asleep or Phase.NightIdle) || human.NightGrind);
+
+	/// <summary>
+	/// The account's quiet hours: asleep (idling the night or not), done for today, or a day off - false without human mode.
+	/// Web pages a person opens (an inventory, the account pages) wait for these to end: nobody loads their inventory at
+	/// 6am in their sleep, and Steam sees the page load under the account all the same.
+	/// </summary>
+	public static bool QuietHours(Bot bot) => bot.Cfg.LegitMode && (bot.Modules.OfType<HumanMode>().FirstOrDefault() is { _ticked: true } human)
+		&& ((human.Current is Phase.Asleep or Phase.NightIdle or Phase.DoneForToday or Phase.DayOff) || human.NightGrind);
 
 	/// <summary>On a break it's spending offline (appearing offline, back in a while) - false without human mode.</summary>
 	public static bool OnOfflineBreak(Bot bot) => bot.Cfg.LegitMode && (bot.Modules.OfType<HumanMode>().FirstOrDefault() is { _offlineBreak: true });

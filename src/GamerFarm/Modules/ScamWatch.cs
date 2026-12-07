@@ -196,7 +196,10 @@ public sealed partial class ScamWatch(Bot bot) : BotModule(bot) {
 		}
 
 		while (!ct.IsCancellationRequested) {
-			if (Bot.Cfg.WatchForScams && Ready) {
+			if (Bot.Cfg.WatchForScams && Ready && LookNow(HumanMode.QuietHours(Bot), _lookedAt, _quietGap, DateTime.UtcNow)) {
+				_lookedAt = DateTime.UtcNow;
+				_quietGap = TimeSpan.FromMinutes(Rng.Next(180, 301));
+
 				try {
 					await CheckAsync(ct).ConfigureAwait(false);
 				} catch (OperationCanceledException) when (ct.IsCancellationRequested) {
@@ -213,6 +216,17 @@ public sealed partial class ScamWatch(Bot bot) : BotModule(bot) {
 			}
 		}
 	}
+
+	private DateTime _lookedAt = DateTime.MinValue;
+	private TimeSpan _quietGap = TimeSpan.FromHours(4);
+
+	/// <summary>
+	/// Whether to look now. A look is three account pages (the API key page, the devices, the account details), loaded
+	/// under the account. In a human-mode account's quiet hours - asleep, done for the day, a day off - that is a person
+	/// opening their API key page at 3am, every 45 minutes all night: so then only every 3 to 5 hours (<paramref name="quietGap"/>),
+	/// still often enough that a hijack overnight is seen by morning.
+	/// </summary>
+	internal static bool LookNow(bool quiet, DateTime lastLook, TimeSpan quietGap, DateTime now) => !quiet || (now - lastLook >= quietGap);
 
 	/// <summary>The wait between looks, in minutes: the two settings, in order, within 10 minutes and a day.</summary>
 	public static (int Lo, int Hi) Gap(BotConfig cfg) {

@@ -2530,7 +2530,6 @@
     "{0}: couldn't ask Steam to lend another family member's copy ({1}) - left out for now": "{0}: não deu para pedir ao Steam a cópia de outro membro da família ({1}) - fora por enquanto",
     "{0}: {1}'s copy is in use - borrowing {2}'s free copy (already set that way)": "{0}: a cópia de {1} está em uso - pegando emprestada a cópia livre de {2} (já estava assim)",
     "another family member": "outro membro da família",
-    "{0} left out - Steam plays {1} at once": "{0} ficou de fora - o Steam roda {1} de uma vez",
     "{0} left out - someone in your Steam Family just stopped playing it (back at {1})": "{0} ficou de fora - alguém da sua Família Steam acabou de parar de jogar (volta às {1})",
     "{0} left out - someone in your Steam Family is playing it (back {1} min after they stop)": "{0} ficou de fora - alguém da sua Família Steam está jogando (volta {1} min depois que a pessoa parar)",
     "{0}: {1}'s copy is in use - borrowing {2}'s free copy instead": "{0}: a cópia de {1} está em uso - pegando emprestada a cópia livre de {2} no lugar",
@@ -3507,7 +3506,17 @@
     "Let {0} send trade offers?": "Deixar {0} enviar ofertas de troca?",
     "{0} can send trade offers from your accounts by itself, including accounts in human mode, which makes them act less like a person and can put them at risk. Enable it anyway?": "{0} pode enviar ofertas de troca das suas contas sozinho, inclusive de contas em modo humano, o que as faz parecer menos uma pessoa e pode colocá-las em risco. Ativar mesmo assim?",
     "Enable": "Ativar",
-    "It can send trade offers by itself, and sends none until you say yes.": "Ele pode enviar ofertas de troca sozinho e não envia nenhuma até você dizer sim."
+    "It can send trade offers by itself, and sends none until you say yes.": "Ele pode enviar ofertas de troca sozinho e não envia nenhuma até você dizer sim.",
+    "it has anti-cheat - its achievements are left alone": "tem anti-cheat - as conquistas dele não são tocadas",
+    "an online game (free to play, an MMO, in-game shop or a publisher account) - its achievements are left alone": "um jogo online (gratuito, um MMO, loja no jogo ou uma conta da publicadora) - as conquistas dele não são tocadas",
+    "it has multiplayer or co-op - its achievements are left alone": "tem multijogador ou cooperativo - as conquistas dele não são tocadas",
+    "borrowed from your Steam Family - achievements only in games this account owns": "emprestado da sua Família Steam - conquistas só em jogos que são desta conta",
+    "waiting for this account's library": "esperando a biblioteca desta conta",
+    "{0}: nothing unlocked - {1}": "{0}: nada desbloqueado - {1}",
+    "achievements: leaving {0} alone - {1}": "conquistas: {0} não é tocado - {1}",
+    "leaving {0} alone - {1}": "{0} não é tocado - {1}",
+    "{0} game(s) left alone - online, anti-cheat or borrowed from the family": "{0} jogo(s) deixado(s) de lado - online, com anti-cheat ou emprestados da família",
+    "{0} left out - human mode idles one game at a time": "{0} ficou de fora - o modo humano deixa um jogo por vez"
   },
   "settings": {
     "BackupToTelegram": {
@@ -3820,7 +3829,7 @@
     },
     "OfflineIdleGames": {
       "label": "Jogos para a noite",
-      "tip": "Jogos para deixar rodando enquanto ela aparece offline à noite. Vários podem rodar ao mesmo tempo. Deixe vazio para usar os jogos mais jogados dela. Só vale quando “Acumular horas à noite” está ligado."
+      "tip": "Jogos para deixar abertos enquanto aparece offline à noite - um por vez, o primeiro da lista que ele pode jogar, como uma pessoa deixa um jogo aberto. Deixe vazio para usar o jogo mais jogado. Só é usado com \"Acumular horas à noite\" ligado."
     },
     "IdleGames": {
       "label": "Jogos em segundo plano",
@@ -4580,7 +4589,7 @@
     },
     "OfflineIdleTopGames": {
       "label": "Jogos mais jogados à noite",
-      "tip": "Sem nada em “Jogos para rodar à noite”, ele roda à noite esta quantidade dos jogos mais jogados da conta. 1 ou 2 parece o mais natural - muitos de uma vez é a primeira coisa que o comando `selfcheck` avisa."
+      "tip": "Sem nada em \"Jogos para a noite\", ele deixa aberto à noite o jogo mais jogado da conta - um por vez, nunca vários ao mesmo tempo."
     },
     "ClaimFree": {
       "label": "Resgatar jogos grátis",

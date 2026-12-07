@@ -10946,15 +10946,16 @@ if (Environment.GetEnvironmentVariable("NOCAT_BANPAGES") is { Length: > 0 } banP
 	Check("overnight: not a game Steam has it banned in", hm.NightPicked.SequenceEqual<uint>([620]), string.Join(",", hm.NightPicked));
 	typeof(GamerFarm.Modules.BanWatch).GetField("_seen", inst)!.SetValue(bw, Activator.CreateInstance(savedT, 0, 0, false, "none", 0, 0L, null));
 	cfg.OfflineIdleTopGames = 3;
-	Check("overnight: the number sets how many", hm.NightPicked.SequenceEqual<uint>([570, 620, 550]) && (hm.NightGameCount == 3));
-	Check("overnight: selfcheck counts the games it really banks (the picked ones)", GamerFarm.Core.SelfCheck.NightGames(nb) == 3);
+	// Safety audit 2026-12: a human-mode night idles ONE game - the top one of those picked.
+	Check("overnight: the number sets how many are picked from, and one of them plays", hm.NightPicked.SequenceEqual<uint>([570, 620, 550]) && (hm.NightGameCount == 1));
+	Check("overnight: selfcheck counts the games it really banks - one", GamerFarm.Core.SelfCheck.NightGames(nb) == 1, $"{GamerFarm.Core.SelfCheck.NightGames(nb)}");
 	cfg.OfflineIdleGames = [4000];
 	Check("overnight: a list with games wins, and the number is ignored", (hm.NightPicked.Count == 0) && (hm.NightGameCount == 1) && (GamerFarm.Core.SelfCheck.NightGames(nb) == 1));
 	cfg.OfflineIdleGames = [440, 730, 8001, 4000, 77777];
 	Check("overnight: the list goes by the same rules as the games it picks - not held for a refund, blacklisted or a family game; one the library doesn't show still goes on",
-		hm.NightGameCount == 2, $"{hm.NightGameCount}");
+		hm.NightGameCount == 1, $"{hm.NightGameCount}");
 	cfg.IncludeFamilyLibrary = true;
-	Check("overnight: a family game on the list goes on once shared games are allowed", hm.NightGameCount == 3, $"{hm.NightGameCount}");
+	Check("overnight: a family game on the list may go on once shared games are allowed - still one at a time", hm.NightGameCount == 1, $"{hm.NightGameCount}");
 	cfg.IncludeFamilyLibrary = false;
 
 	// The self-check's advice goes by what the list puts on, not by the dated hour target that needs the night too: with a
@@ -10966,12 +10967,12 @@ if (Environment.GetEnvironmentVariable("NOCAT_BANPAGES") is { Length: > 0 } banP
 	var report = (GamerFarm.Core.SelfCheck.Report) score.Invoke(null, [nb, null])!;
 	string fixes = string.Join(" | ", report.Tells.Select(static t => t.Fix));
 	Check("self-check: a list of one and an hour target - the advice is about the target, not \"cut it down to one or two\"",
-		(hm.NightGameCount == 2) && fixes.Contains("dated hour targets", StringComparison.Ordinal) && !fixes.Contains("down to one or two", StringComparison.Ordinal), fixes);
+		(hm.NightGameCount == 1) && !fixes.Contains("down to one or two", StringComparison.Ordinal), fixes);
 	cfg.HourTargets = "";
 	cfg.OfflineIdleGames = [4000, 620, 550];
 	report = (GamerFarm.Core.SelfCheck.Report) score.Invoke(null, [nb, null])!;
 	fixes = string.Join(" | ", report.Tells.Select(static t => t.Fix));
-	Check("self-check: a list of three still says to cut it down", fixes.Contains("it banks 3 games at once every night - cut OfflineIdleGames down to one or two", StringComparison.Ordinal), fixes);
+	Check("self-check: a list of three banks one game, so there is nothing to cut down", !fixes.Contains("games at once every night", StringComparison.Ordinal) && (hm.NightGameCount == 1), fixes);
 	typeof(GamerFarm.Core.Library).GetField("_twoWeeks", inst)!.SetValue(nb.Library, new Dictionary<uint, int>());
 	cfg.OfflineIdleGames = [4000];
 
@@ -11708,7 +11709,7 @@ if (Environment.GetEnvironmentVariable("NOCAT_BANPAGES") is { Length: > 0 } banP
 		string achSrc = Src("Core/Achievements.cs");
 		Check("achievement writes: not asked (not connected, the read before failed, ownership changed) is no strike and no skip; a real refusal still strikes or parks",
 			untouched && struck && parked && (notConnected.Refused == GamerFarm.Core.Achievements.Refusal.NotAsked)
-			&& (System.Text.RegularExpressions.Regex.Matches(achSrc, @", 0, Refusal\.NotAsked\);").Count == 4)
+			&& (System.Text.RegularExpressions.Regex.Matches(achSrc, @", 0, Refusal\.NotAsked\);").Count == 5)
 			&& !achSrc.Contains(", 0, Refusal.Transient);", StringComparison.Ordinal),
 			$"untouched {untouched}, struck {struck}, parked {parked}, not connected {notConnected.Refused}");
 	} finally {
@@ -22520,19 +22521,21 @@ if (GamerFarm.Core.SelfUpdate.Supported) {
 		eLibT.GetMethod("NoteFamilyRunning", EI)!.Invoke(eBot.Library,
 			[new List<(uint, IEnumerable<(ulong, ulong)>)> { (1808500u, new List<(ulong, ulong)> { (76561190000000201UL, 76561190000000101UL) }) }]);
 		eLibT.GetProperty("Family", EI)!.SetValue(eBot.Library, new FakeFamily());
-		Check("night: the family game in use is left out, the rest (software too) banks", eMode.NightGameCount == 7, $"{eMode.NightGameCount}");
+		Check("night: the family game in use is left out, and only one game banks", eMode.NightGameCount == 1, $"{eMode.NightGameCount}");
 		var eOut = eMode.NightLeftOut();
-		Check("night: the reason names the game and why", (eOut.Count == 1) && (eOut[0].App == 1808500)
-			&& (eOut[0].Why.ToEnglish() == "ARC Raiders left out - someone in your Steam Family is playing it (back 20 min after they stop)"), string.Join(" | ", eOut.Select(static o => o.Why.ToEnglish())));
+		Check("night: the reason names the game and why - the family one, and the rest as one at a time", (eOut.Count == 7)
+			&& eOut.Any(static o => (o.App == 1808500) && (o.Why.ToEnglish() == "ARC Raiders left out - someone in your Steam Family is playing it (back 20 min after they stop)"))
+			&& eOut.Where(static o => o.App != 1808500).All(static o => o.Why.ToEnglish().EndsWith("left out - human mode idles one game at a time", StringComparison.Ordinal)),
+			string.Join(" | ", eOut.Select(static o => o.Why.ToEnglish())));
 		string eItems = eMode.NightItems();
-		Check("night: every item is named, software marked", eItems == "Counter-Strike 2, Team Fortress 2, sbox, ShareX (software), OBS Studio (software), Godot Engine (software), Blender (software)", eItems);
+		Check("night: the one item is named", eItems == "Counter-Strike 2", eItems);
 		typeof(GamerFarm.Modules.HumanMode).GetField("_phase", EI)!.SetValue(eMode, GamerFarm.Modules.HumanMode.Phase.NightIdle);
 		string eStatus = eMode.Status;
 		Check("night status: lists each item and the game left out with why",
-			eStatus.StartsWith("asleep, banking hours quietly on Counter-Strike 2, Team Fortress 2, sbox, ShareX (software)", StringComparison.Ordinal)
+			eStatus.StartsWith("asleep, banking hours quietly on Counter-Strike 2 ", StringComparison.Ordinal)
 			&& eStatus.Contains(" · ARC Raiders left out - someone in your Steam Family is playing it (back 20 min after they stop)", StringComparison.Ordinal), eStatus);
 		string eHuman = await Commands.RunAsync(eMgr, "human e-night");
-		Check("human: the night's items and the left-out game with why", eHuman.Contains("overnight   Counter-Strike 2, Team Fortress 2, sbox, ShareX (software)", StringComparison.Ordinal)
+		Check("human: the night's items and the left-out game with why", eHuman.Contains("overnight   Counter-Strike 2", StringComparison.Ordinal) && !eHuman.Contains("overnight   Counter-Strike 2, ", StringComparison.Ordinal)
 			&& eHuman.Contains("ARC Raiders left out - someone in your Steam Family is playing it", StringComparison.Ordinal), eHuman);
 		string eConfig = await Commands.RunAsync(eMgr, "config e-night");
 		Check("config: says it too", eConfig.Contains("ARC Raiders left out - someone in your Steam Family is playing it", StringComparison.Ordinal), eConfig);
@@ -22556,7 +22559,8 @@ if (GamerFarm.Core.SelfUpdate.Supported) {
 		foreach (object k in eFree.Keys.Cast<object>().ToList()) {
 			eFree[k] = DateTime.UtcNow.AddMinutes(-21);
 		}
-		Check("night: 20 minutes after they stop, the family game is back on", eMode.NightLeftOut().All(static o => o.App != 1808500) && eMode.NightItems().Contains("ARC Raiders", StringComparison.Ordinal));
+		Check("night: 20 minutes after they stop, the family game is no longer held for the family (one game at a time still holds)",
+			eMode.NightLeftOut().Where(static o => o.App == 1808500).All(static o => o.Why.ToEnglish() == "ARC Raiders left out - human mode idles one game at a time"));
 
 		string eHost = File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "..", "..", "..", "..", "..", "src", "GamerFarm", "Web", "WebHost.cs"));
 		string eJs = File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "..", "..", "..", "..", "..", "src", "GamerFarm", "wwwroot", "app.js"));
@@ -31733,6 +31737,9 @@ await SignInLinkChecks.RunAsync(Check, Path.Combine(AppContext.BaseDirectory, ".
 		(top.GetProperty("file").GetString() == "nocatfarm.rep4rep.dll") && (top.GetProperty("minAppVersion").GetString() == "1.9.0")
 		&& top.GetProperty("url").GetString()!.StartsWith("https://github.com/VisaHolder/nocatfarm/releases/download/", StringComparison.Ordinal));
 }
+
+// ── safety audit (2026-12): see SafetyChecks ──────────────────────────────────────────────────────────────────────────
+await SafetyChecks.RunAsync(Check);
 
 // ── 2.1.0: fewer writes to disk (see DiskWriteChecks) ─────────────────────────────────────────────────────────────────
 await DiskWriteChecks.RunAsync(Check);

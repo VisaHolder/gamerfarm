@@ -415,6 +415,12 @@ public static class Achievements {
 			return (false, "not connected", 0, Refusal.NotAsked);
 		}
 
+		// Never in an online game, one with anti-cheat, or one borrowed from the family - whoever asked (see
+		// AchievementSafety). Locking again is always allowed: that only takes back what was written.
+		if (unlock && (await AchievementSafety.CheckAsync(bot, set.AppId, ct).ConfigureAwait(false) is var verdict and not AchievementSafety.Verdict.Safe)) {
+			return (false, new Said("{0}: nothing unlocked - {1}", GameNames.Of(set.AppId), AchievementSafety.Why(verdict)).ToString(), 0, Refusal.NotAsked);
+		}
+
 		// One write per account and game at a time, worked out from the stats as they are NOW. A write stores whole
 		// stat values, and the set it was worked out from can be many seconds old: the pacer's pick, 'cheevo lock all'
 		// and unlock-everything each read a set, and whichever wrote second put its old copy of a shared stat back -

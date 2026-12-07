@@ -2530,7 +2530,6 @@
     "{0}: couldn't ask Steam to lend another family member's copy ({1}) - left out for now": "{0}：无法请 Steam 借出其他家庭成员的副本 ({1}) —— 暂时排除",
     "{0}: {1}'s copy is in use - borrowing {2}'s free copy (already set that way)": "{0}：{1} 的副本正在使用 —— 借用 {2} 的空闲副本 (本来就是这样设置的)",
     "another family member": "另一位家庭成员",
-    "{0} left out - Steam plays {1} at once": "{0} 已排除 —— Steam 一次最多运行 {1} 款",
     "{0} left out - someone in your Steam Family just stopped playing it (back at {1})": "{0} 已排除 —— 你的 Steam 家庭里有人刚停止游玩 ({1} 恢复)",
     "{0} left out - someone in your Steam Family is playing it (back {1} min after they stop)": "{0} 已排除 —— 你的 Steam 家庭里有人正在玩 (对方停下 {1} 分钟后恢复)",
     "{0}: {1}'s copy is in use - borrowing {2}'s free copy instead": "{0}：{1} 的副本正在使用 —— 改为借用 {2} 的空闲副本",
@@ -3507,7 +3506,17 @@
     "Let {0} send trade offers?": "允许 {0} 发送交易报价吗？",
     "{0} can send trade offers from your accounts by itself, including accounts in human mode, which makes them act less like a person and can put them at risk. Enable it anyway?": "{0} 可以自行从你的账号发送交易报价，包括人类模式的账号。这会让账号不那么像真人，并可能让它们面临风险。仍要启用吗？",
     "Enable": "启用",
-    "It can send trade offers by itself, and sends none until you say yes.": "它可以自行发送交易报价，在你同意之前不会发送任何报价。"
+    "It can send trade offers by itself, and sends none until you say yes.": "它可以自行发送交易报价，在你同意之前不会发送任何报价。",
+    "it has anti-cheat - its achievements are left alone": "有反作弊 - 不碰它的成就",
+    "an online game (free to play, an MMO, in-game shop or a publisher account) - its achievements are left alone": "在线游戏(免费游玩、MMO、游戏内商店或发行商账户) - 不碰它的成就",
+    "it has multiplayer or co-op - its achievements are left alone": "有多人或合作模式 - 不碰它的成就",
+    "borrowed from your Steam Family - achievements only in games this account owns": "从你的 Steam 家庭借来的 - 只在这个账户拥有的游戏里解锁成就",
+    "waiting for this account's library": "正在等待这个账户的库",
+    "{0}: nothing unlocked - {1}": "{0}:没有解锁任何成就 - {1}",
+    "achievements: leaving {0} alone - {1}": "成就:不碰 {0} - {1}",
+    "leaving {0} alone - {1}": "不碰 {0} - {1}",
+    "{0} game(s) left alone - online, anti-cheat or borrowed from the family": "{0} 个游戏没有碰 - 在线、有反作弊或从家庭借来的",
+    "{0} left out - human mode idles one game at a time": "{0} 已排除 - 真人模式一次只挂一个游戏"
   },
   "settings": {
     "BackupToTelegram": {
@@ -3820,7 +3829,7 @@
     },
     "OfflineIdleGames": {
       "label": "夜间挂的游戏",
-      "tip": "夜里显示离线时挂的游戏。可以同时挂好几个。留空则改用它玩得最多的游戏。只在开启「夜间累积时长」时使用。"
+      "tip": "夜里显示离线时挂的游戏 - 一次一个,列表里第一个能玩的,就像一个人只开着一个游戏。留空则用它玩得最多的游戏。只在\"夜里挂时长\"开启时使用。"
     },
     "IdleGames": {
       "label": "挂时长的游戏",
@@ -4580,7 +4589,7 @@
     },
     "OfflineIdleTopGames": {
       "label": "夜间挂机的常玩游戏数",
-      "tip": "“夜间挂机的游戏”为空时，夜里挂这个账号最常玩的这么多个游戏。1 或 2 个最自然——一次挂很多是 `selfcheck` 命令首先会警告的。"
+      "tip": "\"夜里挂的游戏\"为空时,夜里挂这个账户玩得最多的游戏 - 一次一个,从不同时挂好几个。"
     },
     "ClaimFree": {
       "label": "领取免费游戏",

@@ -849,8 +849,10 @@ public sealed class CardFarmer(Bot bot) : BotModule(bot) {
 				// Building playtime runs up to 32 games at once - fine at night, invisible, but in a visible day's
 				// sitting that's the loudest tell there is. One game at a time there.
 				// ...and on a human-mode account that's awake and showing online, whatever the farming setting says.
-				bool visible = FarmsInHumanDay || (Bot.HumanOwned && !(human is { InBed: true, AwakeHoursNow: false }));
-				await BumpHoursAsync(visible ? [.. underThreshold.Take(1)] : underThreshold, threshold, ct).ConfigureAwait(false);
+				// And on a human-mode account at night too: invisible or not, Steam records every game's session, and twenty
+				// at once is an idler's night, not a person's.
+				bool oneAtATime = FarmsInHumanDay || Bot.HumanOwned || Bot.Cfg.LegitMode;
+				await BumpHoursAsync(oneAtATime ? [.. underThreshold.Take(1)] : underThreshold, threshold, ct).ConfigureAwait(false);
 			}
 		} finally {
 			if (slot) {

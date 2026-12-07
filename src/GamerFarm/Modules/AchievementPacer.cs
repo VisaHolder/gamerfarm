@@ -37,8 +37,9 @@ namespace GamerFarm.Modules;
 ///
 /// The main game came across as "never touched" and isn't any more: it earns like every other game unless
 /// <c>AchievementIncludeMainGame</c> is turned off (see <see cref="CurrentGames"/>), and a deliberate grind earns it either way.
-/// Games are excluded only if you list them under <c>AchievementNeverGames</c>; nothing is hardcoded off. (VAC
-/// does not act on achievement writes - it's an in-game anti-cheat - so there is no game to block on that basis.)
+/// Games are excluded if you list them under <c>AchievementNeverGames</c> - and, whatever the settings, every game that
+/// isn't plainly single-player and offline, or is borrowed from the family (<see cref="AchievementSafety"/>): an online
+/// game's achievements are its servers' business, and a write from outside is what their anti-cheat looks for.
 /// </remarks>
 public sealed class AchievementPacer(Bot bot) : BotModule(bot) {
 	/// <summary>
@@ -683,6 +684,10 @@ public sealed class AchievementPacer(Bot bot) : BotModule(bot) {
 
 		List<uint> running = CurrentGames();
 
+		// Only games an achievement may ever be written in: single-player, nothing online, owned rather than borrowed
+		// (AchievementSafety). The rest are played as ever, but earn nothing here and don't count towards it.
+		(running, uint leftAlone, AchievementSafety.Verdict leftWhy) = await SafeOnlyAsync(running, ct).ConfigureAwait(false);
+
 		// The minutes this app runs a game without playing it for achievements - a night idle on a human-mode account, the
 		// main game left alone, a game beside a grind - count as its own too, or Steam's count of them reads as the owner
 		// playing (see OwnerPlayed). Only for a game already known here: that is the only kind that can be stopped.
@@ -706,7 +711,8 @@ public sealed class AchievementPacer(Bot bot) : BotModule(bot) {
 			HumanMode? mode = BotManager.ModuleOf<HumanMode>(Bot);
 			uint main = mode?.MainGameId ?? 0;
 
-			_status = (mode is { Current: not HumanMode.Phase.Off }) && (mode.PlayingNow != 0) && (mode.PlayingNow == main)
+			_status = leftAlone != 0 ? new Said("leaving {0} alone - {1}", GameNames.Of(leftAlone), AchievementSafety.Why(leftWhy))
+				: (mode is { Current: not HumanMode.Phase.Off }) && (mode.PlayingNow != 0) && (mode.PlayingNow == main)
 				? new Said("leaving {0} alone - it's the main game", GameNames.Of(main))
 				: new Said("nothing being played");
 
@@ -817,6 +823,39 @@ public sealed class AchievementPacer(Bot bot) : BotModule(bot) {
 		}
 
 		_status = Describe();
+	}
+
+	/// <summary>Games already said to be left alone this run - said once each, not every minute.</summary>
+	private readonly HashSet<uint> _saidLeftAlone = [];
+
+	/// <summary>
+	/// The games among <paramref name="games"/> an achievement may be written in (see <see cref="AchievementSafety"/>), and
+	/// the first one that isn't, with why (0 when none was turned away).
+	/// </summary>
+	private async Task<(List<uint> Safe, uint LeftAlone, AchievementSafety.Verdict Why)> SafeOnlyAsync(List<uint> games, CancellationToken ct) {
+		List<uint> safe = [];
+		uint left = 0;
+		AchievementSafety.Verdict why = AchievementSafety.Verdict.Safe;
+
+		foreach (uint app in games) {
+			AchievementSafety.Verdict v = await AchievementSafety.CheckAsync(Bot, app, ct).ConfigureAwait(false);
+
+			if (v == AchievementSafety.Verdict.Safe) {
+				safe.Add(app);
+
+				continue;
+			}
+
+			if (left == 0) {
+				(left, why) = (app, v);
+			}
+
+			if ((v is not (AchievementSafety.Verdict.Unknown or AchievementSafety.Verdict.NoLibrary)) && _saidLeftAlone.Add(app)) {
+				Log.Info(new Said("achievements: leaving {0} alone - {1}", GameNames.Of(app), AchievementSafety.Why(v)), Bot.Name);
+			}
+		}
+
+		return (safe, left, why);
 	}
 
 	/// <summary>2.1.0: how often the minute's counting is written when nothing was unlocked.</summary>

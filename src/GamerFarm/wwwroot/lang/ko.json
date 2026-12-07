@@ -2530,7 +2530,6 @@
     "{0}: couldn't ask Steam to lend another family member's copy ({1}) - left out for now": "{0}: 다른 가족 구성원의 사본을 빌려달라고 Steam에 요청하지 못했습니다 ({1}) - 일단 제외",
     "{0}: {1}'s copy is in use - borrowing {2}'s free copy (already set that way)": "{0}: {1}의 사본이 사용 중입니다 - {2}의 빈 사본을 빌립니다 (이미 그렇게 설정되어 있었음)",
     "another family member": "다른 가족 구성원",
-    "{0} left out - Steam plays {1} at once": "{0} 제외 - Steam은 한 번에 {1}개까지 플레이합니다",
     "{0} left out - someone in your Steam Family just stopped playing it (back at {1})": "{0} 제외 - Steam 가족 중 누군가 방금 플레이를 그만뒀습니다 ({1}에 돌아옴)",
     "{0} left out - someone in your Steam Family is playing it (back {1} min after they stop)": "{0} 제외 - Steam 가족 중 누군가 플레이 중입니다 (그만둔 뒤 {1}분 후 돌아옴)",
     "{0}: {1}'s copy is in use - borrowing {2}'s free copy instead": "{0}: {1}의 사본이 사용 중입니다 - 대신 {2}의 빈 사본을 빌립니다",
@@ -3507,7 +3506,17 @@
     "Let {0} send trade offers?": "{0}이(가) 거래 제안을 보내게 할까요?",
     "{0} can send trade offers from your accounts by itself, including accounts in human mode, which makes them act less like a person and can put them at risk. Enable it anyway?": "{0}은(는) 사람 모드 계정을 포함해 내 계정에서 스스로 거래 제안을 보낼 수 있습니다. 그러면 계정이 사람처럼 보이지 않게 되고 위험해질 수 있습니다. 그래도 켤까요?",
     "Enable": "켜기",
-    "It can send trade offers by itself, and sends none until you say yes.": "스스로 거래 제안을 보낼 수 있으며, 허락할 때까지 보내지 않습니다."
+    "It can send trade offers by itself, and sends none until you say yes.": "스스로 거래 제안을 보낼 수 있으며, 허락할 때까지 보내지 않습니다.",
+    "it has anti-cheat - its achievements are left alone": "안티 치트가 있음 - 도전 과제는 건드리지 않음",
+    "an online game (free to play, an MMO, in-game shop or a publisher account) - its achievements are left alone": "온라인 게임(무료 플레이, MMO, 게임 내 상점 또는 퍼블리셔 계정) - 도전 과제는 건드리지 않음",
+    "it has multiplayer or co-op - its achievements are left alone": "멀티플레이 또는 협동이 있음 - 도전 과제는 건드리지 않음",
+    "borrowed from your Steam Family - achievements only in games this account owns": "Steam 패밀리에서 빌린 게임 - 도전 과제는 이 계정이 소유한 게임에서만",
+    "waiting for this account's library": "이 계정의 라이브러리를 기다리는 중",
+    "{0}: nothing unlocked - {1}": "{0}: 아무것도 달성하지 않음 - {1}",
+    "achievements: leaving {0} alone - {1}": "도전 과제: {0}은(는) 건드리지 않음 - {1}",
+    "leaving {0} alone - {1}": "{0}은(는) 건드리지 않음 - {1}",
+    "{0} game(s) left alone - online, anti-cheat or borrowed from the family": "게임 {0}개는 건드리지 않음 - 온라인, 안티 치트 또는 패밀리에서 빌린 게임",
+    "{0} left out - human mode idles one game at a time": "{0} 제외 - 휴먼 모드는 한 번에 게임 하나만 실행함"
   },
   "settings": {
     "BackupToTelegram": {
@@ -3820,7 +3829,7 @@
     },
     "OfflineIdleGames": {
       "label": "밤에 돌릴 게임",
-      "tip": "밤에 오프라인으로 보이는 동안 시간을 쌓을 게임입니다. 여러 개를 동시에 돌릴 수 있습니다. 비워 두면 가장 많이 한 게임을 대신 씁니다. “밤에 시간 쌓기”가 켜져 있을 때만 쓰입니다."
+      "tip": "밤에 오프라인으로 보이는 동안 실행해 둘 게임 - 한 번에 하나, 목록에서 실행할 수 있는 첫 게임만. 사람이 게임 하나를 켜 두는 것처럼요. 비워 두면 가장 많이 플레이한 게임을 씁니다. \"밤새 시간 쌓기\"가 켜져 있을 때만 쓰입니다."
     },
     "IdleGames": {
       "label": "시간을 쌓을 게임",
@@ -4580,7 +4589,7 @@
     },
     "OfflineIdleTopGames": {
       "label": "밤에 돌릴 많이 한 게임 수",
-      "tip": "\"밤에 돌릴 게임\"이 비어 있으면, 밤에 계정이 가장 많이 한 게임을 이만큼 돌립니다. 1~2개가 가장 자연스럽고, 한꺼번에 많이 돌리는 건 `selfcheck` 명령이 가장 먼저 경고하는 점입니다."
+      "tip": "\"밤에 실행할 게임\"이 비어 있으면 밤에는 이 계정에서 가장 많이 플레이한 게임을 실행합니다 - 한 번에 하나만, 여러 개를 동시에 실행하지 않습니다."
     },
     "ClaimFree": {
       "label": "무료 게임 받기",

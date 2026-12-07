@@ -53,7 +53,7 @@ public static class UnlockEverything {
 
 		Log.Warn(new Said("unlocking all achievements in {0} app(s) - can't be undone", owned.Count), bot.Name);
 
-		int games = 0, unlocked = 0, failed = 0, looked = 0, held = 0, unsure = 0, steamOnly = 0, unmapped = 0, counted = 0, skipped = 0, metas = 0;
+		int games = 0, unlocked = 0, failed = 0, looked = 0, held = 0, unsure = 0, steamOnly = 0, unmapped = 0, counted = 0, skipped = 0, metas = 0, unsafeGames = 0;
 		int step = Math.Max(25, owned.Count / 10);
 
 		foreach (uint app in owned.Keys) {
@@ -100,6 +100,15 @@ public static class UnlockEverything {
 			steamOnly += set.All.Count(static a => !a.Unlocked && !a.Settable);
 
 			if (!set.Locked.Any()) {
+				await Breathe().ConfigureAwait(false);
+
+				continue;
+			}
+
+			// Online, anti-cheat or borrowed from the family: never, not even here (AchievementSafety) - a throwaway still
+			// gets its game bans, and a borrowed game's owner shares them.
+			if (await AchievementSafety.CheckAsync(bot, app, CancellationToken.None).ConfigureAwait(false) != AchievementSafety.Verdict.Safe) {
+				unsafeGames++;
 				await Breathe().ConfigureAwait(false);
 
 				continue;
@@ -185,6 +194,10 @@ public static class UnlockEverything {
 
 		if (unsure > 0) {
 			trouble = new Said("{0}, {1}", trouble, new Said("{0} game(s) skipped - couldn't tell which achievements come with DLC", unsure));
+		}
+
+		if (unsafeGames > 0) {
+			trouble = new Said("{0}, {1}", trouble, new Said("{0} game(s) left alone - online, anti-cheat or borrowed from the family", unsafeGames));
 		}
 
 		if (counted > 0) {

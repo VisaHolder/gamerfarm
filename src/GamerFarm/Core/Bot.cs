@@ -3741,6 +3741,13 @@ public sealed class Bot : IAsyncDisposable {
 	/// Steam then shows the custom name on the profile and the friends list while the real games still accrue
 	/// playtime. Order matters: the shortcut has to lead, or the real game's store name wins the display.
 	/// </summary>
+	/// <summary>
+	/// A human-mode account plays ONE thing at a time - day, night, card farming, whatever asked. Several games running at
+	/// once is the idler's fingerprint, invisible or not: Steam records the sessions all the same. The first one asked for
+	/// is the one that plays. Every caller already sends one game on a human-mode account; this is the backstop.
+	/// </summary>
+	internal static List<uint> OneAtATime(bool humanMode, List<uint> apps) => humanMode && (apps.Count > 1) ? [apps[0]] : apps;
+
 	public void SetPlaying(IReadOnlyCollection<uint> appIds, string? overrideName = null, bool force = false) {
 		// One decision at a time, and never across a stand-down. Unlocked, a caller passed the "you're playing" check,
 		// the stand-down for the owner cleared what was announced, and the caller then sent its games anyway - over the
@@ -3770,7 +3777,7 @@ public sealed class Bot : IAsyncDisposable {
 		}
 
 		string label = overrideName ?? CustomName;
-		List<uint> apps = appIds.Distinct().Where(static a => a != 0).ToList();
+		List<uint> apps = OneAtATime(Cfg.LegitMode, appIds.Distinct().Where(static a => a != 0).ToList());
 		PlayingApps = apps;
 
 		// A re-assert that changes nothing is NOT free.

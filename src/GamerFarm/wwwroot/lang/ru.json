@@ -2530,7 +2530,6 @@
     "{0}: couldn't ask Steam to lend another family member's copy ({1}) - left out for now": "{0}: не удалось попросить Steam одолжить копию другого члена семьи ({1}) - пока пропущена",
     "{0}: {1}'s copy is in use - borrowing {2}'s free copy (already set that way)": "{0}: копия {1} занята - берём свободную копию {2} (уже было так настроено)",
     "another family member": "другого члена семьи",
-    "{0} left out - Steam plays {1} at once": "{0} пропущена - Steam запускает одновременно {1}",
     "{0} left out - someone in your Steam Family just stopped playing it (back at {1})": "{0} пропущена - кто-то из вашей семьи Steam только что перестал в неё играть (вернётся в {1})",
     "{0} left out - someone in your Steam Family is playing it (back {1} min after they stop)": "{0} пропущена - кто-то из вашей семьи Steam в неё играет (вернётся через {1} мин. после того, как закончит)",
     "{0}: {1}'s copy is in use - borrowing {2}'s free copy instead": "{0}: копия {1} занята - вместо неё берём свободную копию {2}",
@@ -3507,7 +3506,17 @@
     "Let {0} send trade offers?": "Разрешить {0} отправлять предложения обмена?",
     "{0} can send trade offers from your accounts by itself, including accounts in human mode, which makes them act less like a person and can put them at risk. Enable it anyway?": "{0} может само отправлять предложения обмена с ваших аккаунтов, в том числе с аккаунтов в режиме человека. Из-за этого они меньше похожи на человека, и это может подвергнуть их риску. Всё равно включить?",
     "Enable": "Включить",
-    "It can send trade offers by itself, and sends none until you say yes.": "Оно может само отправлять предложения обмена и не отправит ни одного, пока вы не разрешите."
+    "It can send trade offers by itself, and sends none until you say yes.": "Оно может само отправлять предложения обмена и не отправит ни одного, пока вы не разрешите.",
+    "it has anti-cheat - its achievements are left alone": "есть античит - его достижения не трогаются",
+    "an online game (free to play, an MMO, in-game shop or a publisher account) - its achievements are left alone": "онлайн-игра (бесплатная, MMO, внутриигровой магазин или аккаунт издателя) - её достижения не трогаются",
+    "it has multiplayer or co-op - its achievements are left alone": "есть мультиплеер или кооператив - её достижения не трогаются",
+    "borrowed from your Steam Family - achievements only in games this account owns": "взята у вашей семьи Steam - достижения только в играх, которые принадлежат этому аккаунту",
+    "waiting for this account's library": "ждёт библиотеку этого аккаунта",
+    "{0}: nothing unlocked - {1}": "{0}: ничего не открыто - {1}",
+    "achievements: leaving {0} alone - {1}": "достижения: {0} не трогается - {1}",
+    "leaving {0} alone - {1}": "{0} не трогается - {1}",
+    "{0} game(s) left alone - online, anti-cheat or borrowed from the family": "не тронуто игр: {0} - онлайн, с античитом или взятые у семьи",
+    "{0} left out - human mode idles one game at a time": "{0} пропущена - режим человека запускает одну игру за раз"
   },
   "settings": {
     "BackupToTelegram": {
@@ -3820,7 +3829,7 @@
     },
     "OfflineIdleGames": {
       "label": "Игры на ночь",
-      "tip": "Игры, которые крутятся ночью, пока он показывается не в сети. Можно несколько сразу. Оставьте пустым, чтобы вместо них брались самые наигранные игры. Используется, только когда включено «Копить часы ночью»."
+      "tip": "Игры, которые идут ночью, пока аккаунт выглядит офлайн, - по одной, первая из списка, в которую можно играть, как человек оставляет включённой одну игру. Оставьте пустым, чтобы брать самую играемую игру. Используется, только когда включено «Набирать часы ночью»."
     },
     "IdleGames": {
       "label": "Игры для фарма часов",
@@ -4580,7 +4589,7 @@
     },
     "OfflineIdleTopGames": {
       "label": "Любимых игр на ночь",
-      "tip": "Если в «Игры на ночь» ничего нет, ночью он держит запущенными столько самых играемых игр аккаунта. 1–2 выглядят естественнее всего — много сразу команда `selfcheck` отмечает первым делом."
+      "tip": "Если в «Играх на ночь» ничего нет, ночью идёт самая играемая игра аккаунта - по одной, никогда несколько сразу."
     },
     "ClaimFree": {
       "label": "Забирать бесплатные игры",

@@ -2530,7 +2530,6 @@
     "{0}: couldn't ask Steam to lend another family member's copy ({1}) - left out for now": "{0}: 他のファミリーメンバーのコピーを貸してもらうよう Steam に頼めませんでした ({1}) - いったん外します",
     "{0}: {1}'s copy is in use - borrowing {2}'s free copy (already set that way)": "{0}: {1} のコピーは使用中です - {2} の空いているコピーを借ります (すでにその設定でした)",
     "another family member": "別のファミリーメンバー",
-    "{0} left out - Steam plays {1} at once": "{0} を外しました - Steam が同時に動かせるのは {1} 本までです",
     "{0} left out - someone in your Steam Family just stopped playing it (back at {1})": "{0} を外しました - Steam ファミリーの誰かがプレイをやめたばかりです ({1} に戻します)",
     "{0} left out - someone in your Steam Family is playing it (back {1} min after they stop)": "{0} を外しました - Steam ファミリーの誰かがプレイ中です (やめてから {1} 分後に戻します)",
     "{0}: {1}'s copy is in use - borrowing {2}'s free copy instead": "{0}: {1} のコピーは使用中です - 代わりに {2} の空いているコピーを借ります",
@@ -3507,7 +3506,17 @@
     "Let {0} send trade offers?": "{0} にトレードオファーの送信を許可しますか?",
     "{0} can send trade offers from your accounts by itself, including accounts in human mode, which makes them act less like a person and can put them at risk. Enable it anyway?": "{0} は、人間モードのアカウントも含め、あなたのアカウントから自分でトレードオファーを送れます。そうするとアカウントが人間らしく見えにくくなり、危険にさらされることがあります。それでも有効にしますか?",
     "Enable": "有効にする",
-    "It can send trade offers by itself, and sends none until you say yes.": "自分でトレードオファーを送れるアドオンです。許可するまで送りません。"
+    "It can send trade offers by itself, and sends none until you say yes.": "自分でトレードオファーを送れるアドオンです。許可するまで送りません。",
+    "it has anti-cheat - its achievements are left alone": "アンチチートあり - 実績には触れません",
+    "an online game (free to play, an MMO, in-game shop or a publisher account) - its achievements are left alone": "オンラインゲーム(基本無料、MMO、ゲーム内ショップ、またはパブリッシャーのアカウント) - 実績には触れません",
+    "it has multiplayer or co-op - its achievements are left alone": "マルチプレイまたは協力プレイあり - 実績には触れません",
+    "borrowed from your Steam Family - achievements only in games this account owns": "Steamファミリーから借りているゲーム - 実績はこのアカウントが所有するゲームだけ",
+    "waiting for this account's library": "このアカウントのライブラリを待っています",
+    "{0}: nothing unlocked - {1}": "{0}: 何も解除していません - {1}",
+    "achievements: leaving {0} alone - {1}": "実績: {0}には触れません - {1}",
+    "leaving {0} alone - {1}": "{0}には触れません - {1}",
+    "{0} game(s) left alone - online, anti-cheat or borrowed from the family": "{0}本のゲームには触れていません - オンライン、アンチチート、またはファミリーから借りたもの",
+    "{0} left out - human mode idles one game at a time": "{0}は外しました - ヒューマンモードは一度に1本だけ放置します"
   },
   "settings": {
     "BackupToTelegram": {
@@ -3820,7 +3829,7 @@
     },
     "OfflineIdleGames": {
       "label": "夜間に回すゲーム",
-      "tip": "夜にオフライン表示のまま放置するゲームです。複数を同時に回せます。空にしておくと、いちばん遊んでいるゲームを使います。「夜間に時間を稼ぐ」がオンのときだけ使います。"
+      "tip": "夜にオフライン表示のまま放置するゲーム - 一度に1本、リストの中で遊べる最初の1本だけ。人がゲームを1本つけっぱなしにするのと同じです。空にすると最もプレイしたゲームを使います。「夜の間に時間を稼ぐ」がオンのときだけ使われます。"
     },
     "IdleGames": {
       "label": "時間を稼ぐゲーム",
@@ -4580,7 +4589,7 @@
     },
     "OfflineIdleTopGames": {
       "label": "夜にアイドルするよく遊ぶゲームの数",
-      "tip": "「夜にアイドルするゲーム」が空なら、夜はアカウントでよく遊ぶゲームをこの数だけアイドルします。1〜2 が最も自然です。一度にたくさんは `selfcheck` コマンドがまず警告することです。"
+      "tip": "「夜に放置するゲーム」が空のとき、夜はアカウントで最もプレイしたゲームを放置します - 一度に1本だけで、複数同時にはしません。"
     },
     "ClaimFree": {
       "label": "無料ゲームを受け取る",

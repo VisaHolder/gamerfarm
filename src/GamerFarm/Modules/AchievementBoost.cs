@@ -447,6 +447,12 @@ public sealed class AchievementBoost(Bot bot) : BotModule(bot) {
 			return "not on your achievement allow list";
 		}
 
+		// Online, anti-cheat or borrowed: never, picked or not (AchievementSafety). The kinds the list below says in its own
+		// words (not a game, no single-player, not asked yet) are left to it.
+		if (HuntRefuses(AchievementSafety.Known(Bot, game.AppId)) is { } unsafeWhy) {
+			return unsafeWhy;
+		}
+
 		if (Bot.Cfg.AchievementBoost == 1) {
 			return "";   // simply not on the picked list, which is not a rejection worth listing
 		}
@@ -466,6 +472,15 @@ public sealed class AchievementBoost(Bot bot) : BotModule(bot) {
 			_ => ""
 		};
 	}
+
+	/// <summary>
+	/// The reason a game is never hunted, from <see cref="AchievementSafety"/> - null when it may be, or isn't known yet (the
+	/// pacer asks the store as it comes up, and writes nothing until it has).
+	/// </summary>
+	internal static string? HuntRefuses(AchievementSafety.Verdict v) =>
+		v is AchievementSafety.Verdict.Safe or AchievementSafety.Verdict.Unknown or AchievementSafety.Verdict.NoLibrary or AchievementSafety.Verdict.NotAGame or AchievementSafety.Verdict.NotSingle
+			? null
+			: AchievementSafety.Why(v).ToEnglish();
 
 	// ── target discovery (mode 2: all single-player) ─────────────────────────
 	private async Task DiscoverIfNeededAsync(CancellationToken ct) {
@@ -495,10 +510,12 @@ public sealed class AchievementBoost(Bot bot) : BotModule(bot) {
 		// the pacer can unlock more in a game that already has hours on it. Owned before borrowed because a shared
 		// game belongs to somebody else: they can start playing it at any moment, and Steam hands it straight back
 		// to them - so it is the less reliable half of the list, not the front of it.
+		//
+		// Borrowed games aren't candidates at all: nothing is unlocked in a game somebody else in the family owns (see
+		// AchievementSafety) - and leaving them out is most of a family library's store lookups saved too.
 		List<Library.Entry> candidates = Bot.Library.Games
-			.Where(g => !Bot.Cfg.BoostOnlyPlayedGames || (g.MinutesPlayed > 0))
-			.OrderBy(static g => g.Shared)
-			.ThenByDescending(static g => g.MinutesPlayed)
+			.Where(g => !g.Shared && (!Bot.Cfg.BoostOnlyPlayedGames || (g.MinutesPlayed > 0)))
+			.OrderByDescending(static g => g.MinutesPlayed)
 			.ToList();
 
 		List<uint> found = [];
@@ -611,6 +628,7 @@ public sealed class AchievementBoost(Bot bot) : BotModule(bot) {
 			&& !Live.Global.GlobalBlacklistedGames.Contains(app)
 			&& !Bot.Cfg.AchievementNeverGames.Contains(app)
 			&& (app != main)
+			&& (HuntRefuses(AchievementSafety.Known(Bot, app)) == null)
 			&& ((allowed.Count == 0) || allowed.Contains(app))).ToList();
 	}
 

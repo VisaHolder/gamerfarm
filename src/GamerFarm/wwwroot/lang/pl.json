@@ -2530,7 +2530,6 @@
     "{0}: couldn't ask Steam to lend another family member's copy ({1}) - left out for now": "{0}: nie udało się poprosić Steam o pożyczenie kopii innego członka rodziny ({1}) - na razie pominięta",
     "{0}: {1}'s copy is in use - borrowing {2}'s free copy (already set that way)": "{0}: kopia {1} jest zajęta - pożycza wolną kopię {2} (już tak było ustawione)",
     "another family member": "innego członka rodziny",
-    "{0} left out - Steam plays {1} at once": "{0} pominięta - Steam uruchamia naraz {1}",
     "{0} left out - someone in your Steam Family just stopped playing it (back at {1})": "{0} pominięta - ktoś z twojej Rodziny Steam właśnie przestał w nią grać (wróci o {1})",
     "{0} left out - someone in your Steam Family is playing it (back {1} min after they stop)": "{0} pominięta - ktoś z twojej Rodziny Steam w nią gra (wróci {1} min po tym, jak skończy)",
     "{0}: {1}'s copy is in use - borrowing {2}'s free copy instead": "{0}: kopia {1} jest zajęta - zamiast niej pożycza wolną kopię {2}",
@@ -3507,7 +3506,17 @@
     "Let {0} send trade offers?": "Pozwolić {0} wysyłać oferty wymiany?",
     "{0} can send trade offers from your accounts by itself, including accounts in human mode, which makes them act less like a person and can put them at risk. Enable it anyway?": "{0} może sam wysyłać oferty wymiany z twoich kont, także z kont w trybie człowieka, przez co mniej przypominają człowieka i mogą być zagrożone. Mimo to włączyć?",
     "Enable": "Włącz",
-    "It can send trade offers by itself, and sends none until you say yes.": "Może sam wysyłać oferty wymiany i nie wyśle żadnej, dopóki się nie zgodzisz."
+    "It can send trade offers by itself, and sends none until you say yes.": "Może sam wysyłać oferty wymiany i nie wyśle żadnej, dopóki się nie zgodzisz.",
+    "it has anti-cheat - its achievements are left alone": "ma anty-cheat - jego osiągnięcia zostają nietknięte",
+    "an online game (free to play, an MMO, in-game shop or a publisher account) - its achievements are left alone": "gra online (free-to-play, MMO, sklep w grze lub konto wydawcy) - jej osiągnięcia zostają nietknięte",
+    "it has multiplayer or co-op - its achievements are left alone": "ma tryb wieloosobowy lub kooperację - jej osiągnięcia zostają nietknięte",
+    "borrowed from your Steam Family - achievements only in games this account owns": "pożyczona z twojej Rodziny Steam - osiągnięcia tylko w grach należących do tego konta",
+    "waiting for this account's library": "czeka na bibliotekę tego konta",
+    "{0}: nothing unlocked - {1}": "{0}: nic nie odblokowano - {1}",
+    "achievements: leaving {0} alone - {1}": "osiągnięcia: {0} zostaje nietknięta - {1}",
+    "leaving {0} alone - {1}": "{0} zostaje nietknięta - {1}",
+    "{0} game(s) left alone - online, anti-cheat or borrowed from the family": "{0} gier pominiętych - online, z anty-cheatem lub pożyczonych z rodziny",
+    "{0} left out - human mode idles one game at a time": "{0} pominięta - tryb człowieka idluje jedną grę naraz"
   },
   "settings": {
     "BackupToTelegram": {
@@ -3820,7 +3829,7 @@
     },
     "OfflineIdleGames": {
       "label": "Gry na noc",
-      "tip": "Gry, w których zbiera godziny, gdy w nocy pokazuje się offline. Kilka może działać naraz. Zostaw puste, żeby zamiast tego użyć najczęściej granych gier. Używane tylko, gdy „Zbieraj godziny w nocy” jest włączone."
+      "tip": "Gry idlowane, gdy w nocy widać je jako offline - po jednej naraz, pierwsza z listy, w którą może grać, tak jak człowiek zostawia włączoną jedną grę. Zostaw puste, aby użyć najczęściej granej gry. Używane tylko, gdy „Zbieraj godziny w nocy” jest włączone."
     },
     "IdleGames": {
       "label": "Gry do zbierania godzin",
@@ -4580,7 +4589,7 @@
     },
     "OfflineIdleTopGames": {
       "label": "Najczęstsze gry na noc",
-      "tip": "Gdy w „Gry na noc” nic nie ma, w nocy nabija godziny w tylu najczęściej granych grach konta. 1 lub 2 wygląda najnaturalniej - wiele naraz to pierwsze, przed czym ostrzega polecenie `selfcheck`."
+      "tip": "Gdy w „Gry na noc” nic nie ma, w nocy idluje najczęściej graną grę konta - po jednej naraz, nigdy kilku jednocześnie."
     },
     "ClaimFree": {
       "label": "Odbieraj darmowe gry",

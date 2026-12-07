@@ -1,0 +1,90 @@
+namespace GamerFarm.Core;
+
+/// <summary>
+/// Which games an achievement may ever be written in - by the pacer, the hunter, a typed 'cheevo' or unlock-everything.
+/// </summary>
+/// <remarks>
+/// An allow list, not a block list: a game qualifies only when the store says it is a single-player game and nothing
+/// about it is online. Anything else - multiplayer or co-op of any kind, Valve Anti-Cheat, free to play, an MMO,
+/// in-app purchases, a publisher account it signs in to - is left alone, and so is a game the store hasn't answered for.
+///
+/// Why: in an online game the achievements are the game's servers' business. Call of Duty (Ricochet), anything with
+/// EasyAntiCheat or BattlEye, World of Warships and the like keep their own records of what was played, and an
+/// achievement written from outside with no match behind it is exactly what their checks look for - the publisher's ban,
+/// not Valve's, and no appeal. Steam itself turned several Call of Duty writes down (InvalidParam) on reap's account in
+/// December 2026: refused writes to a protected game are a record too. A single-player game with no servers has nobody
+/// to disagree.
+///
+/// And never in a game borrowed from the Steam Family. Steam's own rules put what a borrower does in a shared game on the
+/// lender as well (a VAC ban in a borrowed game reaches the owner, and cheating with a shared library can cost the owner
+/// Family sharing), so a write there risks somebody else's account, who never agreed to it.
+/// </remarks>
+public static class AchievementSafety {
+	public enum Verdict {
+		Safe,
+		Unknown,      // the store hasn't answered for it yet - asked again later, nothing written meanwhile
+		NotAGame,
+		NotSingle,
+		AntiCheat,
+		Service,
+		Multiplayer,
+		Borrowed,
+		NoLibrary     // which games are borrowed isn't known yet
+	}
+
+	/// <summary>The decision from what the store says and whether the game is borrowed (null: not known yet).</summary>
+	internal static Verdict Judge(GameCatalog.Facts? facts, bool? borrowed) {
+		if (facts == null) {
+			return Verdict.Unknown;
+		}
+
+		if (facts.AntiCheat) {
+			return Verdict.AntiCheat;
+		}
+
+		if (facts.Service) {
+			return Verdict.Service;
+		}
+
+		if (facts.Multi) {
+			return Verdict.Multiplayer;
+		}
+
+		if (!facts.IsGame) {
+			return Verdict.NotAGame;
+		}
+
+		if (!facts.Single) {
+			return Verdict.NotSingle;
+		}
+
+		return borrowed switch {
+			null => Verdict.NoLibrary,
+			true => Verdict.Borrowed,
+			false => Verdict.Safe
+		};
+	}
+
+	/// <summary>Borrowed from the family: true/false, or null while the library hasn't been read.</summary>
+	internal static bool? Borrowed(Bot bot, uint app) => !bot.Library.Ready ? null : bot.Library.Find(app)?.Shared ?? false;
+
+	/// <summary>From what is already known only - no store call (for a typed command or a status line).</summary>
+	public static Verdict Known(Bot bot, uint app) => Judge(GameCatalog.Known(app), Borrowed(bot, app));
+
+	/// <summary>Asks the store if it has to (once per game, cached for good).</summary>
+	public static async Task<Verdict> CheckAsync(Bot bot, uint app, CancellationToken ct) =>
+		Judge(await GameCatalog.LookUpAsync(app, ct).ConfigureAwait(false), Borrowed(bot, app));
+
+	/// <summary>Why a game is left alone, in plain words - empty for a safe one.</summary>
+	public static Said Why(Verdict v) => v switch {
+		Verdict.Unknown => new Said("the store hasn't answered yet"),
+		Verdict.NotAGame => new Said("not a game (DLC, demo, soundtrack or tool)"),
+		Verdict.NotSingle => new Said("no single-player mode"),
+		Verdict.AntiCheat => new Said("it has anti-cheat - its achievements are left alone"),
+		Verdict.Service => new Said("an online game (free to play, an MMO, in-game shop or a publisher account) - its achievements are left alone"),
+		Verdict.Multiplayer => new Said("it has multiplayer or co-op - its achievements are left alone"),
+		Verdict.Borrowed => new Said("borrowed from your Steam Family - achievements only in games this account owns"),
+		Verdict.NoLibrary => new Said("waiting for this account's library"),
+		_ => default
+	};
+}

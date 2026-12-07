@@ -22,7 +22,9 @@ namespace GamerFarm;
 /// </summary>
 public static class GameCatalog {
 	/// <summary>Bumped when a new fact is added, so older cached entries are re-fetched instead of trusted.</summary>
-	private const int CurrentVersion = 2;
+	/// <remarks>3: whether the game is online at all (see <see cref="Facts.Online"/>) - a cached entry without it is
+	/// asked again, and until then the game counts as not known, so nothing is unlocked in it.</remarks>
+	private const int CurrentVersion = 3;
 
 	private sealed class Entry {
 		public int V { get; set; }
@@ -30,10 +32,89 @@ public static class GameCatalog {
 		public bool Single { get; set; }
 		public bool Achievements { get; set; }
 		public int Reviews { get; set; }
+		public bool Multi { get; set; }
+		public bool AntiCheat { get; set; }
+		public bool Service { get; set; }
 	}
 
 	/// <summary>Everything the hunter wants to know about one app. Null anywhere means "ask again later".</summary>
-	public sealed record Facts(bool IsGame, bool Single, bool Achievements, int Reviews);
+	/// <param name="Multi">The store lists any multiplayer or co-op at all (Multi-player, Co-op, PvP, online, LAN, cross-platform).</param>
+	/// <param name="AntiCheat">The store lists Valve Anti-Cheat.</param>
+	/// <param name="Service">An online service rather than a game you own and play alone: free to play, an MMO, in-app
+	/// purchases, or a publisher account it needs (Activision, EA, Ubisoft, Wargaming...).</param>
+	public sealed record Facts(bool IsGame, bool Single, bool Achievements, int Reviews, bool Multi = false, bool AntiCheat = false, bool Service = false) {
+		/// <summary>Anything about it that is online - where its achievements are another server's business.</summary>
+		public bool Online => Multi || AntiCheat || Service;
+	}
+
+	/// <summary>
+	/// Store categories (by id) that mean a game is played with or against other people somewhere: Multi-player (1),
+	/// Co-op (9), MMO (20), Cross-Platform Multiplayer (27), Online PvP (36), Online Co-op (38), LAN PvP (47), LAN Co-op
+	/// (48), PvP (49). Local split screen alone (24, 37, 39) is a sofa, not a server, and isn't here.
+	/// </summary>
+	internal static readonly HashSet<int> MultiCategories = [1, 9, 20, 27, 36, 38, 47, 48, 49];
+
+	/// <summary>Valve Anti-Cheat enabled.</summary>
+	internal const int VacCategory = 8;
+
+	/// <summary>In-App Purchases - a live-service shop, and the game's own servers behind it.</summary>
+	internal const int InAppCategory = 35;
+
+	/// <summary>Store genres (by id) of an online service: Massively Multiplayer (29), Free To Play (37).</summary>
+	internal static readonly HashSet<string> ServiceGenres = ["29", "37"];
+
+	/// <summary>
+	/// Reads the facts out of one appdetails "data" object. Categories by id - the description is in whatever language
+	/// the store answered in - with the English name as a fallback for an answer without ids.
+	/// </summary>
+	internal static Facts Read(JsonElement data) {
+		bool game = data.TryGetProperty("type", out JsonElement type) && (type.GetString() == "game");
+		int reviews = data.TryGetProperty("recommendations", out JsonElement recs)
+			&& recs.TryGetProperty("total", out JsonElement total) && total.TryGetInt32(out int n) ? n : 0;
+		bool single = false, achievements = false, multi = false, vac = false, service = false;
+
+		if (data.TryGetProperty("categories", out JsonElement cats) && (cats.ValueKind == JsonValueKind.Array)) {
+			foreach (JsonElement c in cats.EnumerateArray()) {
+				int id = c.TryGetProperty("id", out JsonElement i) && ((i.ValueKind == JsonValueKind.Number && i.TryGetInt32(out int v)) || (i.ValueKind == JsonValueKind.String && int.TryParse(i.GetString(), out v))) ? v : -1;
+				string? desc = c.TryGetProperty("description", out JsonElement d) ? d.GetString() : null;
+
+				if ((id == 2) || (desc == "Single-player")) {
+					single = true;
+				} else if ((id == 22) || (desc == "Steam Achievements")) {
+					achievements = true;
+				} else if ((id == VacCategory) || (desc == "Valve Anti-Cheat enabled")) {
+					vac = true;
+				} else if ((id == InAppCategory) || (desc == "In-App Purchases")) {
+					service = true;
+				} else if (MultiCategories.Contains(id) || desc is "Multi-player" or "Co-op" or "MMO" or "Online PvP" or "Online Co-op" or "PvP" or "Cross-Platform Multiplayer" or "LAN PvP" or "LAN Co-op") {
+					multi = true;
+				}
+			}
+		}
+
+		if (data.TryGetProperty("genres", out JsonElement genres) && (genres.ValueKind == JsonValueKind.Array)) {
+			foreach (JsonElement g in genres.EnumerateArray()) {
+				string? id = g.TryGetProperty("id", out JsonElement i) ? (i.ValueKind == JsonValueKind.String ? i.GetString() : i.ToString()) : null;
+				string? desc = g.TryGetProperty("description", out JsonElement d) ? d.GetString() : null;
+
+				if (((id != null) && ServiceGenres.Contains(id)) || desc is "Massively Multiplayer" or "Free To Play" or "Free to Play") {
+					service = true;
+				}
+			}
+		}
+
+		if (data.TryGetProperty("is_free", out JsonElement free) && (free.ValueKind == JsonValueKind.True)) {
+			service = true;
+		}
+
+		// "Activision Account (Supports Linking to Steam Account)", "EA account", "Wargaming.net account": a publisher
+		// account the game signs in to - its own servers, its own records, its own anti-cheat.
+		if (data.TryGetProperty("ext_user_account_notice", out JsonElement ext) && (ext.ValueKind == JsonValueKind.String) && !string.IsNullOrWhiteSpace(ext.GetString())) {
+			service = true;
+		}
+
+		return new Facts(game, single, achievements, reviews, multi, vac, service);
+	}
 
 	private static readonly Dictionary<uint, Entry> Cache = [];
 	private static readonly SemaphoreSlim FileGate = new(1, 1);
@@ -58,7 +139,7 @@ public static class GameCatalog {
 			return null;
 		}
 
-		return facts.IsGame && facts.Single && facts.Achievements && (facts.Reviews >= Math.Max(0, minReviews));
+		return facts.IsGame && facts.Single && facts.Achievements && !facts.Online && (facts.Reviews >= Math.Max(0, minReviews));
 	}
 
 	/// <summary>
@@ -72,7 +153,7 @@ public static class GameCatalog {
 
 		lock (Cache) {
 			return Cache.TryGetValue(app, out Entry? e) && (e.V >= CurrentVersion)
-				? new Facts(e.Game, e.Single, e.Achievements, e.Reviews)
+				? Of(e)
 				: null;
 		}
 	}
@@ -83,7 +164,7 @@ public static class GameCatalog {
 
 		lock (Cache) {
 			if (Cache.TryGetValue(app, out Entry? cached) && (cached.V >= CurrentVersion)) {
-				return new Facts(cached.Game, cached.Single, cached.Achievements, cached.Reviews);
+				return Of(cached);
 			}
 		}
 
@@ -93,7 +174,7 @@ public static class GameCatalog {
 		try {
 			lock (Cache) {
 				if (Cache.TryGetValue(app, out Entry? cached) && (cached.V >= CurrentVersion)) {
-					return new Facts(cached.Game, cached.Single, cached.Achievements, cached.Reviews);   // filled in while we waited
+					return Of(cached);   // filled in while we waited
 				}
 			}
 
@@ -110,7 +191,7 @@ public static class GameCatalog {
 			_lastCall = DateTime.UtcNow;
 
 			using HttpResponseMessage response = await Http.GetAsync(
-				$"https://store.steampowered.com/api/appdetails?appids={app}&filters=basic,categories,recommendations", ct).ConfigureAwait(false);
+				$"https://store.steampowered.com/api/appdetails?appids={app}&filters=basic,categories,genres,recommendations&l=english", ct).ConfigureAwait(false);
 
 			// The store allows roughly two hundred questions every five minutes, and a sweep of a family library
 			// runs straight into that. A 429 means every lookup until it lifts is wasted, so stop asking.
@@ -150,27 +231,20 @@ public static class GameCatalog {
 				return new Facts(false, false, false, 0);
 			}
 
+			Facts read = Read(data);
 			Entry entry = new() {
 				V = CurrentVersion,
 
 				// "game" excludes dlc, demo, music, video, series, hardware and tool. An account playing a
 				// soundtrack or a DLC entry is the kind of thing nobody does by accident twice.
-				Game = data.TryGetProperty("type", out JsonElement type) && (type.GetString() == "game"),
-				Reviews = data.TryGetProperty("recommendations", out JsonElement recs)
-					&& recs.TryGetProperty("total", out JsonElement total) && total.TryGetInt32(out int n) ? n : 0
+				Game = read.IsGame,
+				Single = read.Single,
+				Achievements = read.Achievements,
+				Reviews = read.Reviews,
+				Multi = read.Multi,
+				AntiCheat = read.AntiCheat,
+				Service = read.Service
 			};
-
-			if (data.TryGetProperty("categories", out JsonElement cats) && (cats.ValueKind == JsonValueKind.Array)) {
-				foreach (JsonElement c in cats.EnumerateArray()) {
-					string? desc = c.TryGetProperty("description", out JsonElement d) ? d.GetString() : null;
-
-					if (desc == "Single-player") {
-						entry.Single = true;
-					} else if (desc == "Steam Achievements") {
-						entry.Achievements = true;
-					}
-				}
-			}
 
 			lock (Cache) {
 				Cache[app] = entry;
@@ -185,7 +259,7 @@ public static class GameCatalog {
 				await SaveAsync().ConfigureAwait(false);
 			}
 
-			return new Facts(entry.Game, entry.Single, entry.Achievements, entry.Reviews);
+			return Of(entry);
 		} catch (OperationCanceledException) when (ct.IsCancellationRequested) {
 			throw;   // only ours - a request timing out is one too, and letting that through stopped the caller's module
 		} catch (Exception e) {
@@ -246,6 +320,17 @@ public static class GameCatalog {
 			return (0, null);
 		} finally {
 			FileGate.Release();
+		}
+	}
+
+	private static Facts Of(Entry e) => new(e.Game, e.Single, e.Achievements, e.Reviews, e.Multi, e.AntiCheat, e.Service);
+
+	/// <summary>For the checks: one app's facts put in the cache as if the store had said them.</summary>
+	internal static void PutForTests(uint app, Facts f) {
+		Load();
+
+		lock (Cache) {
+			Cache[app] = new Entry { V = CurrentVersion, Game = f.IsGame, Single = f.Single, Achievements = f.Achievements, Reviews = f.Reviews, Multi = f.Multi, AntiCheat = f.AntiCheat, Service = f.Service };
 		}
 	}
 

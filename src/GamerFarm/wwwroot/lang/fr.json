@@ -2530,7 +2530,6 @@
     "{0}: couldn't ask Steam to lend another family member's copy ({1}) - left out for now": "{0} : impossible de demander à Steam de prêter la copie d'un autre membre de la famille ({1}) - laissé de côté pour l'instant",
     "{0}: {1}'s copy is in use - borrowing {2}'s free copy (already set that way)": "{0} : la copie de {1} est utilisée - emprunte la copie libre de {2} (c'était déjà réglé ainsi)",
     "another family member": "un autre membre de la famille",
-    "{0} left out - Steam plays {1} at once": "{0} laissé de côté - Steam joue à {1} à la fois",
     "{0} left out - someone in your Steam Family just stopped playing it (back at {1})": "{0} laissé de côté - quelqu'un de votre famille Steam vient d'arrêter d'y jouer (de retour à {1})",
     "{0} left out - someone in your Steam Family is playing it (back {1} min after they stop)": "{0} laissé de côté - quelqu'un de votre famille Steam y joue (de retour {1} min après qu'il arrête)",
     "{0}: {1}'s copy is in use - borrowing {2}'s free copy instead": "{0} : la copie de {1} est utilisée - emprunte plutôt la copie libre de {2}",
@@ -3507,7 +3506,17 @@
     "Let {0} send trade offers?": "Laisser {0} envoyer des offres d'échange ?",
     "{0} can send trade offers from your accounts by itself, including accounts in human mode, which makes them act less like a person and can put them at risk. Enable it anyway?": "{0} peut envoyer des offres d'échange depuis vos comptes tout seul, y compris des comptes en mode humain, ce qui les fait moins ressembler à une personne et peut les mettre en danger. L'activer quand même ?",
     "Enable": "Activer",
-    "It can send trade offers by itself, and sends none until you say yes.": "Il peut envoyer des offres d'échange tout seul, et n'en envoie aucune tant que vous n'avez pas dit oui."
+    "It can send trade offers by itself, and sends none until you say yes.": "Il peut envoyer des offres d'échange tout seul, et n'en envoie aucune tant que vous n'avez pas dit oui.",
+    "it has anti-cheat - its achievements are left alone": "il a un anti-triche - ses succès ne sont pas touchés",
+    "an online game (free to play, an MMO, in-game shop or a publisher account) - its achievements are left alone": "un jeu en ligne (free-to-play, un MMO, boutique en jeu ou un compte éditeur) - ses succès ne sont pas touchés",
+    "it has multiplayer or co-op - its achievements are left alone": "il a du multijoueur ou de la coopération - ses succès ne sont pas touchés",
+    "borrowed from your Steam Family - achievements only in games this account owns": "emprunté à ta Famille Steam - les succès seulement dans les jeux qui appartiennent à ce compte",
+    "waiting for this account's library": "en attente de la bibliothèque de ce compte",
+    "{0}: nothing unlocked - {1}": "{0} : rien de débloqué - {1}",
+    "achievements: leaving {0} alone - {1}": "succès : {0} n'est pas touché - {1}",
+    "leaving {0} alone - {1}": "{0} n'est pas touché - {1}",
+    "{0} game(s) left alone - online, anti-cheat or borrowed from the family": "{0} jeu(x) laissé(s) de côté - en ligne, anti-triche ou empruntés à la famille",
+    "{0} left out - human mode idles one game at a time": "{0} laissé de côté - le mode humain fait tourner un seul jeu à la fois"
   },
   "settings": {
     "BackupToTelegram": {
@@ -3820,7 +3829,7 @@
     },
     "OfflineIdleGames": {
       "label": "Jeux pour la nuit",
-      "tip": "Jeux à faire tourner pendant qu'il apparaît hors ligne la nuit. Plusieurs peuvent tourner en même temps. Laissez vide pour prendre ses jeux les plus joués à la place. Utilisé seulement quand « Accumuler des heures la nuit » est activé."
+      "tip": "Jeux à faire tourner pendant qu'il apparaît hors ligne la nuit - un à la fois, le premier de la liste qu'il peut lancer, comme une personne laisse tourner un seul jeu. Laisse vide pour prendre son jeu le plus joué. Utilisé seulement si « Cumuler des heures la nuit » est activé."
     },
     "IdleGames": {
       "label": "Jeux à faire tourner",
@@ -4580,7 +4589,7 @@
     },
     "OfflineIdleTopGames": {
       "label": "Jeux les plus joués pour la nuit",
-      "tip": "Sans rien dans « Jeux à faire tourner la nuit », il fait tourner la nuit autant des jeux les plus joués du compte. 1 ou 2 paraît le plus naturel - beaucoup à la fois est la première chose contre laquelle la commande `selfcheck` met en garde."
+      "tip": "Sans rien dans « Jeux pour la nuit », il fait tourner la nuit le jeu le plus joué du compte - un à la fois, jamais plusieurs en même temps."
     },
     "ClaimFree": {
       "label": "Récupérer les jeux gratuits",

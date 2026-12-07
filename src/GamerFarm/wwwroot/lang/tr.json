@@ -2530,7 +2530,6 @@
     "{0}: couldn't ask Steam to lend another family member's copy ({1}) - left out for now": "{0}: Steam'den başka bir aile üyesinin kopyasını ödünç vermesi istenemedi ({1}) - şimdilik dışarıda",
     "{0}: {1}'s copy is in use - borrowing {2}'s free copy (already set that way)": "{0}: {1} kişisinin kopyası kullanımda - {2} kişisinin boştaki kopyası ödünç alınıyor (zaten böyle ayarlıydı)",
     "another family member": "başka bir aile üyesi",
-    "{0} left out - Steam plays {1} at once": "{0} dışarıda bırakıldı - Steam aynı anda {1} oyun oynatır",
     "{0} left out - someone in your Steam Family just stopped playing it (back at {1})": "{0} dışarıda bırakıldı - Steam Ailendeki biri oynamayı az önce bıraktı ({1} saatinde geri gelir)",
     "{0} left out - someone in your Steam Family is playing it (back {1} min after they stop)": "{0} dışarıda bırakıldı - Steam Ailendeki biri oynuyor (bıraktıktan {1} dk sonra geri gelir)",
     "{0}: {1}'s copy is in use - borrowing {2}'s free copy instead": "{0}: {1} kişisinin kopyası kullanımda - onun yerine {2} kişisinin boştaki kopyası ödünç alınıyor",
@@ -3507,7 +3506,17 @@
     "Let {0} send trade offers?": "{0} takas teklifi gönderebilsin mi?",
     "{0} can send trade offers from your accounts by itself, including accounts in human mode, which makes them act less like a person and can put them at risk. Enable it anyway?": "{0}, insan modundaki hesaplar dahil hesaplarından kendi kendine takas teklifi gönderebilir. Bu, hesapların bir insan gibi davranmasını azaltır ve onları riske atabilir. Yine de açılsın mı?",
     "Enable": "Aç",
-    "It can send trade offers by itself, and sends none until you say yes.": "Kendi kendine takas teklifi gönderebilir ve sen izin verene kadar hiç göndermez."
+    "It can send trade offers by itself, and sends none until you say yes.": "Kendi kendine takas teklifi gönderebilir ve sen izin verene kadar hiç göndermez.",
+    "it has anti-cheat - its achievements are left alone": "hile önleyicisi var - başarımlarına dokunulmaz",
+    "an online game (free to play, an MMO, in-game shop or a publisher account) - its achievements are left alone": "çevrim içi bir oyun (ücretsiz, MMO, oyun içi mağaza veya yayıncı hesabı) - başarımlarına dokunulmaz",
+    "it has multiplayer or co-op - its achievements are left alone": "çok oyunculu veya ortak oyun modu var - başarımlarına dokunulmaz",
+    "borrowed from your Steam Family - achievements only in games this account owns": "Steam Ailenden ödünç alınmış - başarımlar yalnızca bu hesabın sahip olduğu oyunlarda",
+    "waiting for this account's library": "bu hesabın kütüphanesi bekleniyor",
+    "{0}: nothing unlocked - {1}": "{0}: hiçbir şeyin kilidi açılmadı - {1}",
+    "achievements: leaving {0} alone - {1}": "başarımlar: {0} oyununa dokunulmuyor - {1}",
+    "leaving {0} alone - {1}": "{0} oyununa dokunulmuyor - {1}",
+    "{0} game(s) left alone - online, anti-cheat or borrowed from the family": "{0} oyuna dokunulmadı - çevrim içi, hile önleyicili veya aileden ödünç alınmış",
+    "{0} left out - human mode idles one game at a time": "{0} dışarıda kaldı - insan modu aynı anda tek oyun çalıştırır"
   },
   "settings": {
     "BackupToTelegram": {
@@ -3820,7 +3829,7 @@
     },
     "OfflineIdleGames": {
       "label": "Gece için oyunlar",
-      "tip": "Geceleri çevrimdışı görünürken saat biriktirilecek oyunlar. Birkaçı aynı anda çalışabilir. Boş bırakırsan yerine en çok oynadığı oyunlar kullanılır. Yalnızca “Gece saat biriktir” açıkken kullanılır."
+      "tip": "Gece çevrim dışı görünürken çalıştırılacak oyunlar - aynı anda bir tane, listede oynayabileceği ilk oyun, tıpkı bir insanın tek oyunu açık bırakması gibi. Boş bırakırsan en çok oynanan oyunu kullanır. Yalnızca \"Gece saat biriktir\" açıkken kullanılır."
     },
     "IdleGames": {
       "label": "Saat biriktirilecek oyunlar",
@@ -4580,7 +4589,7 @@
     },
     "OfflineIdleTopGames": {
       "label": "Gece için en çok oynanan oyunlar",
-      "tip": "“Gece açık tutulacak oyunlar” boşsa, gece hesabın en çok oynanan bu kadar oyununu açık tutar. 1 ya da 2 en doğal görünür - aynı anda çok sayıda, `selfcheck` komutunun ilk uyardığı şeydir."
+      "tip": "\"Gece için oyunlar\" boşsa, gece hesabın en çok oynanan oyununu çalıştırır - aynı anda bir tane, asla birkaç tane birden değil."
     },
     "ClaimFree": {
       "label": "Ücretsiz oyunları al",

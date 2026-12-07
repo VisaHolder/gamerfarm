@@ -2530,7 +2530,6 @@
     "{0}: couldn't ask Steam to lend another family member's copy ({1}) - left out for now": "{0}: konnte Steam nicht bitten, die Kopie eines anderen Familienmitglieds zu leihen ({1}) - vorerst ausgelassen",
     "{0}: {1}'s copy is in use - borrowing {2}'s free copy (already set that way)": "{0}: die Kopie von {1} ist belegt - leiht die freie Kopie von {2} (war schon so eingestellt)",
     "another family member": "einem anderen Familienmitglied",
-    "{0} left out - Steam plays {1} at once": "{0} ausgelassen - Steam spielt {1} gleichzeitig",
     "{0} left out - someone in your Steam Family just stopped playing it (back at {1})": "{0} ausgelassen - jemand aus deiner Steam-Familie hat gerade aufgehört, es zu spielen (wieder dabei um {1})",
     "{0} left out - someone in your Steam Family is playing it (back {1} min after they stop)": "{0} ausgelassen - jemand aus deiner Steam-Familie spielt es (wieder dabei {1} Min. nachdem er aufhört)",
     "{0}: {1}'s copy is in use - borrowing {2}'s free copy instead": "{0}: die Kopie von {1} ist belegt - leiht stattdessen die freie Kopie von {2}",
@@ -3507,7 +3506,17 @@
     "Let {0} send trade offers?": "{0} Handelsangebote senden lassen?",
     "{0} can send trade offers from your accounts by itself, including accounts in human mode, which makes them act less like a person and can put them at risk. Enable it anyway?": "{0} kann von selbst Handelsangebote von deinen Konten senden, auch von Konten im Menschenmodus. Dadurch wirken sie weniger wie ein Mensch, und das kann sie gefährden. Trotzdem einschalten?",
     "Enable": "Einschalten",
-    "It can send trade offers by itself, and sends none until you say yes.": "Es kann von selbst Handelsangebote senden und sendet keine, bis du zustimmst."
+    "It can send trade offers by itself, and sends none until you say yes.": "Es kann von selbst Handelsangebote senden und sendet keine, bis du zustimmst.",
+    "it has anti-cheat - its achievements are left alone": "es hat Anti-Cheat - seine Erfolge bleiben unangetastet",
+    "an online game (free to play, an MMO, in-game shop or a publisher account) - its achievements are left alone": "ein Online-Spiel (Free-to-Play, ein MMO, Ingame-Shop oder ein Publisher-Konto) - seine Erfolge bleiben unangetastet",
+    "it has multiplayer or co-op - its achievements are left alone": "es hat Mehrspieler oder Koop - seine Erfolge bleiben unangetastet",
+    "borrowed from your Steam Family - achievements only in games this account owns": "aus deiner Steam-Familie geliehen - Erfolge nur in Spielen, die diesem Konto gehören",
+    "waiting for this account's library": "wartet auf die Bibliothek dieses Kontos",
+    "{0}: nothing unlocked - {1}": "{0}: nichts freigeschaltet - {1}",
+    "achievements: leaving {0} alone - {1}": "Erfolge: {0} bleibt unangetastet - {1}",
+    "leaving {0} alone - {1}": "{0} bleibt unangetastet - {1}",
+    "{0} game(s) left alone - online, anti-cheat or borrowed from the family": "{0} Spiel(e) unangetastet - online, Anti-Cheat oder aus der Familie geliehen",
+    "{0} left out - human mode idles one game at a time": "{0} ausgelassen - der Menschmodus idlet ein Spiel nach dem anderen"
   },
   "settings": {
     "BackupToTelegram": {
@@ -3820,7 +3829,7 @@
     },
     "OfflineIdleGames": {
       "label": "Spiele für die Nacht",
-      "tip": "Spiele, die gesammelt werden, während es nachts offline erscheint. Mehrere können gleichzeitig laufen. Leer lassen, um stattdessen seine meistgespielten Spiele zu nehmen. Gilt nur, wenn „Nachts Stunden sammeln“ an ist."
+      "tip": "Spiele, die gesammelt werden, während es nachts offline erscheint - eines nach dem anderen, das erste auf der Liste, das es spielen darf, so wie ein Mensch ein Spiel laufen lässt. Leer lassen, um stattdessen sein meistgespieltes Spiel zu nehmen. Gilt nur, wenn „Nachts Stunden sammeln“ an ist."
     },
     "IdleGames": {
       "label": "Spiele zum Sammeln",
@@ -4580,7 +4589,7 @@
     },
     "OfflineIdleTopGames": {
       "label": "Top-Spiele für die Nacht",
-      "tip": "Ist bei „Nachts zu idlende Spiele“ nichts gewählt, idlet es nachts so viele der meistgespielten Spiele des Kontos. 1 oder 2 wirkt am natürlichsten - viele auf einmal ist das Erste, wovor der Befehl `selfcheck` warnt."
+      "tip": "Ist bei „Spiele für die Nacht“ nichts gewählt, idlet es nachts das meistgespielte Spiel des Kontos - eines nach dem anderen, nie mehrere gleichzeitig."
     },
     "ClaimFree": {
       "label": "Gratisspiele holen",

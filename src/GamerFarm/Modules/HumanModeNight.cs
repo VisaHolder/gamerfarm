@@ -106,10 +106,12 @@ public sealed partial class HumanMode {
 			};
 
 			if (rule == NightOut.No) {
-				if (++kept > Core.SteamIds.GamesAtOnce) {
-					reason = new Said("{0} left out - Steam plays {1} at once", name, Core.SteamIds.GamesAtOnce);
-				} else if (Bot.Library.Holds(app) == Library.Holding.No) {
+				bool over = ++kept > NightAtOnce;
+
+				if (Bot.Library.Holds(app) == Library.Holding.No) {
 					reason = new Said("{0}: this account doesn't own it, so idling it banks nothing - add it to its Steam library first", name);
+				} else if (over) {
+					reason = new Said("{0} left out - human mode idles one game at a time", name);
 				}
 			}
 
