@@ -3492,7 +3492,22 @@
     "card swap for an add-on · confirm the offer to {0} from Steam's email": "附加组件的卡牌交换 · 请在 Steam 的邮件里确认给 {0} 的报价",
     "Steam didn't say what's on the offer": "Steam 没有说明报价里有什么",
     "card swap for an add-on · confirm the offer to {0} in the Steam app": "附加组件的卡牌交换 · 请在 Steam 应用中确认给 {0} 的报价",
-    "card swap for an add-on · offer to {0} left for you to confirm in the Steam app · {1}": "附加组件的卡牌交换 · 给 {0} 的报价留待你在 Steam 应用中确认 · {1}"
+    "card swap for an add-on · offer to {0} left for you to confirm in the Steam app · {1}": "附加组件的卡牌交换 · 给 {0} 的报价留待你在 Steam 应用中确认 · {1}",
+    "an add-on is allowed to send trade offers only at this PC - in the gamer.farm window or its console, or the dashboard opened on this PC (or signed in with its password)": "只能在这台电脑上允许附加组件发送交易报价 - 在 gamer.farm 窗口或其控制台中，或在这台电脑上打开的面板中（或用面板密码登录的面板）",
+    "'addons install {0} confirm' installs it all the same": "'addons install {0} confirm' 仍会安装它",
+    "add-on {0} sent a trade offer from {1}, which is in human mode · to {2} · {3} card(s) each way": "附加组件 {0} 从处于人类模式的 {1} 发送了交易报价 · 发给 {2} · 双方各 {3} 张卡",
+    "there's no add-on called '{0}' - 'plugins' lists them": "没有名为 '{0}' 的附加组件 - 'plugins' 会列出它们",
+    "couldn't read {0}'s file": "无法读取 {0} 的文件",
+    "{0} may send trade offers by itself now, from human-mode accounts too": "{0} 现在可以自行发送交易报价了，人类模式的账号也包括在内",
+    "{0} doesn't send trade offers that gamer.farm can see - said yes all the same": "{0} 不会发送 gamer.farm 能看到的交易报价 - 仍已允许",
+    "add-on {0} can send trade offers by itself, from human-mode accounts too - it sends none until you say yes on the dashboard's Plugins page, or with 'plugins confirm {0}' at this PC": "附加组件 {0} 可以自行发送交易报价，人类模式的账号也包括在内 - 在你于面板的 Plugins 页面同意，或在这台电脑上输入 'plugins confirm {0}' 之前，它不会发送任何报价",
+    "add-on {0} may send trade offers by itself now, from human-mode accounts too - you said yes": "附加组件 {0} 现在可以自行发送交易报价了，人类模式的账号也包括在内 - 你已同意",
+    "Add-on {0} can send trade offers by itself, from human-mode accounts too. It sends none until you say yes.": "附加组件 {0} 可以自行发送交易报价，人类模式的账号也包括在内。在你同意之前，它不会发送任何报价。",
+    "Review": "查看",
+    "Let {0} send trade offers?": "允许 {0} 发送交易报价吗？",
+    "{0} can send trade offers from your accounts by itself, including accounts in human mode, which makes them act less like a person and can put them at risk. Enable it anyway?": "{0} 可以自行从你的账号发送交易报价，包括人类模式的账号。这会让账号不那么像真人，并可能让它们面临风险。仍要启用吗？",
+    "Enable": "启用",
+    "It can send trade offers by itself, and sends none until you say yes.": "它可以自行发送交易报价，在你同意之前不会发送任何报价。"
   },
   "settings": {
     "BackupToTelegram": {
@@ -3957,7 +3972,7 @@
     },
     "AddonSendSwaps": {
       "label": "让附加组件向他人发送卡牌交换",
-      "tip": "允许你安装的附加组件从这个账号向 gamer.farm 之外的人发送一换一的集换式卡牌交换，例如和公开的卡牌机器人交换重复卡。只会送出多余的普通卡牌：绝不送出某张卡的最后一张，绝不送出正在升级的徽章仍需要的卡，绝不送出你“永不动用”列表上的任何东西。只有当送出的每张卡都有一张同一游戏的卡换回来，而且你的任何卡组都不会倒退时，报价才会自动确认；其他报价都等你在 Steam 应用中确认。绝不用于人类模式的账号。只给你信任的附加组件用。默认关闭。"
+      "tip": "允许你安装的附加组件从这个账号向 gamer.farm 之外的人发送一换一的集换式卡牌交换，例如和公开的卡牌机器人交换重复卡。只会送出多余的普通卡牌：绝不送出某张卡的最后一张，绝不送出正在升级的徽章仍需要的卡，绝不送出你“永不动用”列表上的任何东西。只有当送出的每张卡都有一张同一游戏的卡换回来，而且你的任何卡组都不会倒退时，报价才会自动确认；其他报价都等你在 Steam 应用中确认。在人类模式的账号上，只用于你在启用时同意过的附加组件。只给你信任的附加组件用。默认关闭。"
     },
     "TradeDelayMinMinutes": {
       "label": "回复交易报价前至少等待",

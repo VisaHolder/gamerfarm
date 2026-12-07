@@ -92,7 +92,7 @@ public static partial class Commands {
 		new("trade", "accept|decline <account> <number|all> | cancel <account> <offer id|all>", GroupTrades, "Answer a trade offer yourself, by the number 'offers' and the announcements give it. Accepting one that sends items out confirms it too when this account's authenticator is in gamer.farm. You asked, so that is the confirmation. 'trade cancel' takes back offers the account sent that haven't gone through, such as one stuck waiting on a confirmation."),
 		new("send", "<account|all> [to <account>] [types]", GroupTrades, "Send an account's tradable items to the account listed under Trades, or 'to' another of your accounts. Types as in the send setting (cards, foils, backgrounds, emoticons, boosters, gems, all); leave them off for what the send setting says, or trading cards when sending 'to' an account.", "", "loot"),
 		new("sendswap", "<account> <steamID64> <token> {\"give\":[{\"app\":753,\"context\":\"6\",\"id\":\"123\"}],\"want\":[...]}", GroupTrades,
-			"For add-ons: send a one for one trading card swap to a Steam user outside gamer.farm, by SteamID64 and trade token. The JSON names the cards to give from this account and to ask for in return, at most 25 a side. Off until the account's \"Let add-ons send card swaps to other people\" is on, and never on a human-mode account. Only spare normal cards are given - never the last copy, never one a badge still needs; otherwise nothing is sent and it says which cards. It is confirmed with the authenticator only when Steam's own offer shows every card given matched by one from the same game coming in; any other waits for you in the Steam app."),
+			"For add-ons: send a one for one trading card swap to a Steam user outside gamer.farm, by SteamID64 and trade token. The JSON names the cards to give from this account and to ask for in return, at most 25 a side. Off until the account's \"Let add-ons send card swaps to other people\" is on. On a human-mode account only an add-on you allowed to send trade offers may use it: an add-on that can is asked about before it's switched on, because sending offers by itself makes an account act less like a person and can put it at risk. Only spare normal cards are given - never the last copy, never one a badge still needs; otherwise nothing is sent and it says which cards. It is confirmed with the authenticator only when Steam's own offer shows every card given matched by one from the same game coming in; any other waits for you in the Steam app."),
 		new("swaps", "[account] | preview|on|off|check <account> | sync", GroupTrades, "Card swaps with other gamer.farm users: whether each account swaps, today's swaps, matches waiting and offers out. 'swaps preview <account>' shows how many spare cards it could swap and the limits; 'swaps on <account>' turns it on (the same as the switch in its settings, after its preview); 'swaps off <account>' turns it off, and gamer.mom deletes its SteamID and trade link. 'swaps sync' asks gamer.mom for new matches now. 'swaps check <account>' only tries the account's sign-in through Steam that swaps need, and says whether it works - it sends nothing to gamer.mom and turns nothing on."),
 
 		new("2fa", "[account]", GroupGuard, "Show this account's Steam Guard code, if its authenticator is set up here. Without an account, every account's code.", "guard"),
@@ -133,8 +133,8 @@ public static partial class Commands {
 		new("stats", "[hours]", GroupOther, "Everything: each account's last 24 hours (hours banked, cards, comments, totals), then cards dropped and comments posted, by hour. Give a number of hours to look further back."),
 		new("report", "[week]", GroupOther, "The short one: just each account's last 24 hours, the daily summary - the first part of 'stats'. 'report week' is the weekly report: the last seven days next to the seven before (hours banked, cards, cards listed, inventory value, comments).", "", "weekly"),
 		new("notify", "[test|link]", GroupOther, "Discord and Telegram notifications: says what's set up (the webhook, the Telegram bot, the Discord bot) and what gets sent. 'notify test' sends a test message to each right now. 'notify link' gives the link that connects your Telegram, only in the gamer.farm window or its console (or the dashboard on this PC): whoever opens it first is connected as the owner."),
-		new("plugins", "", GroupOther, "Which plugins are loaded, and where they came from."),
-		new("addons", "[install|remove <name>]", GroupOther, "reap's official add-ons, from the signed list on GitHub: what each one does, and whether it's installed. 'addons install <name>' downloads one, checks it's the very file the list signed for, puts it in the plugins folder and turns on Load plugins - restart to load it. 'addons remove <name>' takes it out again (its settings are kept), even with GitHub not answering. Installing and removing only work at this PC, or on the dashboard signed in with its password.", "addon"),
+		new("plugins", "[confirm <name>]", GroupOther, "Which plugins are loaded, and where they came from. 'plugins confirm <name>' lets an add-on that can send trade offers by itself send them - from human-mode accounts too, which makes them act less like a person and can put them at risk. Only at this PC."),
+		new("addons", "[install|remove <name>]", GroupOther, "reap's official add-ons, from the signed list on GitHub: what each one does, and whether it's installed. 'addons install <name>' downloads one, checks it's the very file the list signed for, puts it in the plugins folder and turns on Load plugins - restart to load it. 'addons remove <name>' takes it out again (its settings are kept), even with GitHub not answering. Installing and removing only work at this PC, or on the dashboard signed in with its password. One that can send trade offers by itself goes in only with 'addons install <name> confirm', after its warning.", "addon"),
 		new("tutorial", "[topic]", GroupOther, "Getting started, in order, ticking off what you have already done.", "guide|setup"),
 		new("help", "[command|setting]", GroupOther, "This list, or what one command or setting does. Only know how it starts? 'help rot' lists every command and setting starting with \"rot\".", "?|h"),
 		new("theme", "[dark|light]", GroupOther, "Switch the dashboard between the dark and light themes. Without an argument it says which is on.", "dark|light"),
@@ -737,8 +737,10 @@ public static partial class Commands {
 	}
 
 	/// <summary>Run a command from somewhere else - Telegram, Discord, a dashboard on a phone, a plugin - and write it and its reply to the log file.</summary>
-	public static async Task<string> RunLoggedAsync(BotManager mgr, string input, string from) {
-		string reply = await RunAsync(mgr, input).ConfigureAwait(false);
+	/// <param name="addon">2.1.3: the add-on that asked (Plugins/Host.cs), handed down to 'sendswap' - which asks whether the owner
+	/// said yes to that add-on sending trade offers. Null for everything else.</param>
+	public static async Task<string> RunLoggedAsync(BotManager mgr, string input, string from, string? addon = null) {
+		string reply = await RunAsync(mgr, input, atThisPc: false, addon: addon).ConfigureAwait(false);
 		LogExchange(from, input, reply);
 
 		return reply;
@@ -976,7 +978,8 @@ public static partial class Commands {
 	/// <param name="atThisPc">Typed at this PC (<see cref="RunAtThisPcAsync"/>): 'update file' and 'notify link' work only then.</param>
 	/// <param name="later">Where a slow command's answer goes once it's done, besides the log (see <see cref="LateReply"/>).</param>
 	/// <param name="addons">From the Console of a dashboard signed in with its password: 'addons install|remove' work, as on its Plugins page.</param>
-	private static async Task<string> RunAsync(BotManager mgr, string input, bool atThisPc, Action<string>? later = null, bool addons = false) {
+	/// <param name="addon">2.1.3: run for this add-on (see <see cref="RunLoggedAsync"/>).</param>
+	private static async Task<string> RunAsync(BotManager mgr, string input, bool atThisPc, Action<string>? later = null, bool addons = false, string? addon = null) {
 		string line = input.Trim();
 
 		// Set by every command, the chat null for all but Steam chat - never left over from an earlier one: an account a Steam-chat
@@ -1031,7 +1034,7 @@ public static partial class Commands {
 				"wake" or "wakeup" or "skipsleep" => Wake(mgr, rest),
 				"redeem" => await RedeemAsync(mgr, rest, line).ConfigureAwait(false),
 				"send" or "loot" => await SendAsync(mgr, rest).ConfigureAwait(false),
-				"sendswap" => await SendSwapAsync(mgr, rest, line).ConfigureAwait(false),
+				"sendswap" => await SendSwapAsync(mgr, rest, line, addon).ConfigureAwait(false),
 				"2fa" or "guard" => TwoFactor(mgr, AllIsEvery(rest)),
 				"confirmations" => await ConfirmationsAsync(mgr, AllIsEvery(rest)).ConfigureAwait(false),
 				"confirm" => await AnswerConfirmationsAsync(mgr, rest, true).ConfigureAwait(false),
@@ -1098,7 +1101,7 @@ public static partial class Commands {
 				"anywhere" or "remote" => await Anywhere(mgr, rest).ConfigureAwait(false),
 				"version" or "about" => About(),
 				"mini" => Mini(rest),
-				"plugins" => PluginList(),
+				"plugins" => PluginsCommand(rest, atThisPc || addons),
 				"addons" or "addon" => await AddonsCommand(rest, atThisPc || addons).ConfigureAwait(false),
 				"owns" => Owns(mgr, rest),
 				"addlicense" => await AddLicense(mgr, rest).ConfigureAwait(false),
@@ -1862,6 +1865,22 @@ public static partial class Commands {
 	/// <summary>The licences an addlicense is asking for right now, by account - see AddLicense.</summary>
 	private static readonly HashSet<(string Account, bool App, uint Id)> Licensing = [];
 
+	/// <summary>
+	/// 'plugins': what's loaded. 2.1.3: 'plugins confirm &lt;name&gt;' - the owner's yes to an add-on sending trade offers by itself,
+	/// only at this PC or from the dashboard signed in with its password: an add-on (or a chat) can't say yes for it.
+	/// </summary>
+	private static string PluginsCommand(string[] rest, bool atThisPc) {
+		if ((rest.Length == 0) || !rest[0].Equals("confirm", StringComparison.OrdinalIgnoreCase)) {
+			return PluginList();
+		}
+
+		if (!atThisPc) {
+			return new Said("an add-on is allowed to send trade offers only at this PC - in the gamer.farm window or its console, or the dashboard opened on this PC (or signed in with its password)").ToString();
+		}
+
+		return rest.Length < 2 ? "plugins confirm <name>" : Plugins.PluginHost.ConfirmTrades(rest[1]).ToString();
+	}
+
 	private static string PluginList() {
 		if (!Live.Global.PluginsEnabled) {
 			return "Plugins are off. Turn them on with 'set PluginsEnabled true' and restart - read what that setting says first.";
@@ -1915,7 +1934,13 @@ public static partial class Commands {
 			}
 
 			if (sub == "install") {
-				return (await Plugins.Addons.InstallAsync(name).ConfigureAwait(false)).Message.ToString();
+				// 2.1.3: one that can send trade offers by itself goes in only with 'addons install <name> confirm'.
+				bool confirm = rest.Skip(2).Any(static w => w.Equals("confirm", StringComparison.OrdinalIgnoreCase));
+				(bool ok, Said said) = await Plugins.Addons.InstallAsync(name, confirm).ConfigureAwait(false);
+
+				return !ok && Plugins.TradeScan.IsWarning(said)
+					? said.ToString() + Environment.NewLine + "  " + new Said("'addons install {0} confirm' installs it all the same", name).ToString()
+					: said.ToString();
 			}
 
 			// The list only to put a name to the file - taking one out works without it (GitHub down, or the add-on gone from it).

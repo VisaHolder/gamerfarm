@@ -179,6 +179,7 @@ public static class FarmWeb {
 		["POST /api/plugins/press"] = Access.Refused,
 		["POST /api/plugins/setting"] = Access.Refused,
 		["POST /api/plugins/toggle"] = Access.Refused,
+		["POST /api/plugins/confirm"] = Access.Refused,   // 2.1.3: an add-on sending trade offers by itself
 		["POST /api/update"] = Access.Refused,
 		["POST /api/backup"] = Access.Refused,   // the zip itself, every saved login in it, handed to the page
 		["POST /api/restore/check"] = Access.Refused,
@@ -263,7 +264,8 @@ public static class FarmWeb {
 			["import"] = static (_, w) => w.Length == 0,
 
 			// The app
-			["log"] = Always, ["stats"] = Always, ["report"] = Always, ["plugins"] = Always, ["tutorial"] = Always, ["help"] = Always,
+			["log"] = Always, ["stats"] = Always, ["report"] = Always, ["tutorial"] = Always, ["help"] = Always,
+			["plugins"] = static (_, w) => !Has(w, "confirm"),   // 2.1.3: saying yes to an add-on sending trade offers
 			["theme"] = Always, ["mini"] = Always, ["clear"] = Always, ["visitors"] = Always, ["version"] = Always,
 			["exit"] = null,   // the app shut down on every PC the page is open on, with no way to start it again from there
 			["notify"] = static (_, w) => !Has(w, "link"),   // the link makes whoever opens it the owner

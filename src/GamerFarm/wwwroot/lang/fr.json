@@ -3492,7 +3492,22 @@
     "card swap for an add-on · confirm the offer to {0} from Steam's email": "échange de cartes pour un module · confirmez l'offre à {0} depuis l'e-mail de Steam",
     "Steam didn't say what's on the offer": "Steam n'a pas dit ce que contient l'offre",
     "card swap for an add-on · confirm the offer to {0} in the Steam app": "échange de cartes pour un module · confirmez l'offre à {0} dans l'app Steam",
-    "card swap for an add-on · offer to {0} left for you to confirm in the Steam app · {1}": "échange de cartes pour un module · l'offre à {0} attend que vous la confirmiez dans l'app Steam · {1}"
+    "card swap for an add-on · offer to {0} left for you to confirm in the Steam app · {1}": "échange de cartes pour un module · l'offre à {0} attend que vous la confirmiez dans l'app Steam · {1}",
+    "an add-on is allowed to send trade offers only at this PC - in the gamer.farm window or its console, or the dashboard opened on this PC (or signed in with its password)": "un module ne peut être autorisé à envoyer des offres d'échange que sur ce PC : dans la fenêtre de gamer.farm ou sa console, ou le tableau de bord ouvert sur ce PC (ou connecté avec son mot de passe)",
+    "'addons install {0} confirm' installs it all the same": "'addons install {0} confirm' l'installe quand même",
+    "add-on {0} sent a trade offer from {1}, which is in human mode · to {2} · {3} card(s) each way": "le module {0} a envoyé une offre d'échange depuis {1}, qui est en mode humain · à {2} · {3} carte(s) dans chaque sens",
+    "there's no add-on called '{0}' - 'plugins' lists them": "aucun module ne s'appelle '{0}' - 'plugins' les liste",
+    "couldn't read {0}'s file": "impossible de lire le fichier de {0}",
+    "{0} may send trade offers by itself now, from human-mode accounts too": "{0} peut maintenant envoyer des offres d'échange tout seul, y compris depuis des comptes en mode humain",
+    "{0} doesn't send trade offers that gamer.farm can see - said yes all the same": "{0} n'envoie pas d'offres d'échange que gamer.farm puisse voir - accepté quand même",
+    "add-on {0} can send trade offers by itself, from human-mode accounts too - it sends none until you say yes on the dashboard's Plugins page, or with 'plugins confirm {0}' at this PC": "le module {0} peut envoyer des offres d'échange tout seul, y compris depuis des comptes en mode humain - il n'en envoie aucune tant que vous n'avez pas dit oui sur la page Plugins du tableau de bord, ou avec 'plugins confirm {0}' sur ce PC",
+    "add-on {0} may send trade offers by itself now, from human-mode accounts too - you said yes": "le module {0} peut maintenant envoyer des offres d'échange tout seul, y compris depuis des comptes en mode humain - vous avez dit oui",
+    "Add-on {0} can send trade offers by itself, from human-mode accounts too. It sends none until you say yes.": "Le module {0} peut envoyer des offres d'échange tout seul, y compris depuis des comptes en mode humain. Il n'en envoie aucune tant que vous n'avez pas dit oui.",
+    "Review": "Examiner",
+    "Let {0} send trade offers?": "Laisser {0} envoyer des offres d'échange ?",
+    "{0} can send trade offers from your accounts by itself, including accounts in human mode, which makes them act less like a person and can put them at risk. Enable it anyway?": "{0} peut envoyer des offres d'échange depuis vos comptes tout seul, y compris des comptes en mode humain, ce qui les fait moins ressembler à une personne et peut les mettre en danger. L'activer quand même ?",
+    "Enable": "Activer",
+    "It can send trade offers by itself, and sends none until you say yes.": "Il peut envoyer des offres d'échange tout seul, et n'en envoie aucune tant que vous n'avez pas dit oui."
   },
   "settings": {
     "BackupToTelegram": {
@@ -3957,7 +3972,7 @@
     },
     "AddonSendSwaps": {
       "label": "Laisser les modules envoyer des échanges de cartes à d'autres personnes",
-      "tip": "Laisse les modules que vous avez installés envoyer, depuis ce compte, des échanges de cartes à échanger un contre un à des personnes hors de gamer.farm, par exemple pour échanger des doubles avec des bots de cartes publics. Seules des cartes normales en trop partent : jamais sa dernière copie d'une carte, jamais une dont un badge en cours a encore besoin, jamais rien de vos listes « ne jamais toucher ». Une offre n'est confirmée d'elle-même que si chaque carte donnée est compensée par une carte du même jeu qui arrive et qu'aucune de vos collections ne recule ; toute autre attend que vous la confirmiez dans l'app Steam. Jamais sur un compte en mode humain. Uniquement pour des modules de confiance. Désactivé par défaut."
+      "tip": "Laisse les modules que vous avez installés envoyer, depuis ce compte, des échanges de cartes à échanger un contre un à des personnes hors de gamer.farm, par exemple pour échanger des doubles avec des bots de cartes publics. Seules des cartes normales en trop partent : jamais sa dernière copie d'une carte, jamais une dont un badge en cours a encore besoin, jamais rien de vos listes « ne jamais toucher ». Une offre n'est confirmée d'elle-même que si chaque carte donnée est compensée par une carte du même jeu qui arrive et qu'aucune de vos collections ne recule ; toute autre attend que vous la confirmiez dans l'app Steam. Sur un compte en mode humain, uniquement pour un module auquel vous avez dit oui à son activation. Uniquement pour des modules de confiance. Désactivé par défaut."
     },
     "TradeDelayMinMinutes": {
       "label": "Répondre à une offre d'échange après au moins",

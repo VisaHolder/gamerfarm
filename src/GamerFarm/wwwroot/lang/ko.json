@@ -3492,7 +3492,22 @@
     "card swap for an add-on · confirm the offer to {0} from Steam's email": "애드온 카드 교환 · {0}에게 보낸 제안을 Steam 이메일에서 확인하세요",
     "Steam didn't say what's on the offer": "Steam이 제안에 무엇이 있는지 알려주지 않았습니다",
     "card swap for an add-on · confirm the offer to {0} in the Steam app": "애드온 카드 교환 · {0}에게 보낸 제안을 Steam 앱에서 확인하세요",
-    "card swap for an add-on · offer to {0} left for you to confirm in the Steam app · {1}": "애드온 카드 교환 · {0}에게 보낸 제안은 Steam 앱에서 확인을 기다립니다 · {1}"
+    "card swap for an add-on · offer to {0} left for you to confirm in the Steam app · {1}": "애드온 카드 교환 · {0}에게 보낸 제안은 Steam 앱에서 확인을 기다립니다 · {1}",
+    "an add-on is allowed to send trade offers only at this PC - in the gamer.farm window or its console, or the dashboard opened on this PC (or signed in with its password)": "애드온의 거래 제안 전송은 이 PC에서만 허락할 수 있습니다 - gamer.farm 창이나 그 콘솔, 또는 이 PC에서 연 대시보드(또는 비밀번호로 로그인한 대시보드)에서 하세요",
+    "'addons install {0} confirm' installs it all the same": "'addons install {0} confirm' 하면 그래도 설치합니다",
+    "add-on {0} sent a trade offer from {1}, which is in human mode · to {2} · {3} card(s) each way": "애드온 {0}이(가) 사람 모드인 {1}에서 거래 제안을 보냈습니다 · 받는 사람 {2} · 양쪽 각 {3}장",
+    "there's no add-on called '{0}' - 'plugins' lists them": "'{0}'(이)라는 애드온이 없습니다 - 'plugins'로 목록을 보세요",
+    "couldn't read {0}'s file": "{0}의 파일을 읽지 못했습니다",
+    "{0} may send trade offers by itself now, from human-mode accounts too": "이제 {0}은(는) 사람 모드 계정에서도 스스로 거래 제안을 보낼 수 있습니다",
+    "{0} doesn't send trade offers that gamer.farm can see - said yes all the same": "{0}은(는) gamer.farm이 볼 수 있는 거래 제안을 보내지 않습니다 - 그래도 허락했습니다",
+    "add-on {0} can send trade offers by itself, from human-mode accounts too - it sends none until you say yes on the dashboard's Plugins page, or with 'plugins confirm {0}' at this PC": "애드온 {0}은(는) 사람 모드 계정에서도 스스로 거래 제안을 보낼 수 있습니다 - 대시보드의 Plugins 페이지에서 허락하거나 이 PC에서 'plugins confirm {0}'을 입력할 때까지 보내지 않습니다",
+    "add-on {0} may send trade offers by itself now, from human-mode accounts too - you said yes": "이제 애드온 {0}은(는) 사람 모드 계정에서도 스스로 거래 제안을 보낼 수 있습니다 - 허락하셨습니다",
+    "Add-on {0} can send trade offers by itself, from human-mode accounts too. It sends none until you say yes.": "애드온 {0}은(는) 사람 모드 계정에서도 스스로 거래 제안을 보낼 수 있습니다. 허락할 때까지 보내지 않습니다.",
+    "Review": "검토",
+    "Let {0} send trade offers?": "{0}이(가) 거래 제안을 보내게 할까요?",
+    "{0} can send trade offers from your accounts by itself, including accounts in human mode, which makes them act less like a person and can put them at risk. Enable it anyway?": "{0}은(는) 사람 모드 계정을 포함해 내 계정에서 스스로 거래 제안을 보낼 수 있습니다. 그러면 계정이 사람처럼 보이지 않게 되고 위험해질 수 있습니다. 그래도 켤까요?",
+    "Enable": "켜기",
+    "It can send trade offers by itself, and sends none until you say yes.": "스스로 거래 제안을 보낼 수 있으며, 허락할 때까지 보내지 않습니다."
   },
   "settings": {
     "BackupToTelegram": {
@@ -3957,7 +3972,7 @@
     },
     "AddonSendSwaps": {
       "label": "애드온이 다른 사람에게 카드 교환을 보내게 하기",
-      "tip": "설치한 애드온이 이 계정에서 gamer.farm 밖의 사람에게 1:1 트레이딩 카드 교환을 보낼 수 있게 합니다. 예를 들어 공개 카드 봇과 중복 카드를 교환할 때입니다. 남는 일반 카드만 나갑니다. 카드의 마지막 한 장, 진행 중인 배지에 아직 필요한 카드, \"절대 건드리지 않기\" 목록에 있는 것은 절대 나가지 않습니다. 주는 카드마다 같은 게임의 카드가 한 장씩 들어오고 어떤 세트도 진행이 줄지 않을 때만 제안이 자동으로 확인됩니다. 그 밖의 제안은 Steam 앱에서 확인할 때까지 기다립니다. 사람 모드 계정에서는 절대 쓰지 않습니다. 믿을 수 있는 애드온에만 쓰세요. 기본값은 꺼짐."
+      "tip": "설치한 애드온이 이 계정에서 gamer.farm 밖의 사람에게 1:1 트레이딩 카드 교환을 보낼 수 있게 합니다. 예를 들어 공개 카드 봇과 중복 카드를 교환할 때입니다. 남는 일반 카드만 나갑니다. 카드의 마지막 한 장, 진행 중인 배지에 아직 필요한 카드, \"절대 건드리지 않기\" 목록에 있는 것은 절대 나가지 않습니다. 주는 카드마다 같은 게임의 카드가 한 장씩 들어오고 어떤 세트도 진행이 줄지 않을 때만 제안이 자동으로 확인됩니다. 그 밖의 제안은 Steam 앱에서 확인할 때까지 기다립니다. 사람 모드 계정에서는 켤 때 허락한 애드온만 씁니다. 믿을 수 있는 애드온에만 쓰세요. 기본값은 꺼짐."
     },
     "TradeDelayMinMinutes": {
       "label": "거래 제안에 답하기까지 최소",

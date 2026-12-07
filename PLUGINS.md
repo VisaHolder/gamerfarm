@@ -374,7 +374,15 @@ and waiting for the owner. The trade token is masked in the log; the SteamID64 i
 
 - **Off until the owner turns it on**, per account: *Let add-ons send card swaps to other people* (Settings, Trades,
   Show advanced). While it's off, `sendswap` refuses and says so.
-- **Never on a human-mode account**, even with that switch on.
+- **An add-on that can send trade offers is asked about first.** When an add-on is installed or switched on, gamer.farm
+  reads its file for `sendswap`. If it's there, the owner sees a warning before the add-on is switched on: it can send
+  trade offers from their accounts by itself, including accounts in human mode, which makes them act less like a person
+  and can put them at risk. The yes is kept against that file's SHA-256, so an update that is a different file asks again.
+  An add-on installed before 2.1.3 stays loaded but sends nothing until the owner says yes on the Plugins page (or
+  `plugins confirm <name>` at this PC). Your add-on can't say yes for itself.
+- **On a human-mode account only for an add-on the owner said yes to.** Typed by hand, or from an add-on nobody said
+  yes to, `sendswap` refuses on a human-mode account. Every swap an add-on sends from one is written to the log, with the
+  account, the partner and how many cards.
 - **Only spare cards go.** Every card to give must be one of the account's own tradable normal trading cards, not on
   another offer, and spare by the rule `sell` uses: never its last copy, never one a badge it's working on still
   needs, nothing on the owner's "never touch" lists or from a game whose cards were bought for a badge. If any isn't,

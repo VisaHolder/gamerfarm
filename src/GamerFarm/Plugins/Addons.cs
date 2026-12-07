@@ -368,7 +368,10 @@ public static partial class Addons {
 	}
 
 	/// <summary>Install from a list already verified, with the download handed in - <see cref="InstallAsync"/>, and the checks' way in.</summary>
-	internal static async Task<(bool Ok, Said Message)> InstallFromAsync(IReadOnlyList<AddonEntry> list, string id, Func<string, CancellationToken, Task<byte[]>> download, CancellationToken ct) {
+	/// <param name="confirmTrades">2.1.3: the owner already said yes to the warning - an add-on whose file can send trade offers by
+	/// itself (<see cref="TradeScan"/>) isn't put in without it: the reply is <see cref="TradeScan.Warning"/> and nothing changes.</param>
+	internal static async Task<(bool Ok, Said Message)> InstallFromAsync(IReadOnlyList<AddonEntry> list, string id, Func<string, CancellationToken, Task<byte[]>> download, CancellationToken ct,
+		bool confirmTrades = false) {
 		AddonEntry? entry = list.FirstOrDefault(e => string.Equals(e.Id, id?.Trim(), StringComparison.OrdinalIgnoreCase));
 
 		if (entry == null) {
@@ -400,6 +403,18 @@ public static partial class Addons {
 			Log.Warn(bad);
 
 			return (false, bad);
+		}
+
+		// 2.1.3: one that can send trade offers by itself is asked about first, and the yes is kept against this file's hash - an
+		// update that is another file asks again.
+		string hash = TradeScan.Hash(file);
+
+		if (TradeScan.CanSendTrades(file) && !TradeScan.Confirmed(hash)) {
+			if (!confirmTrades) {
+				return (false, TradeScan.Warning(entry.Name));
+			}
+
+			TradeScan.Confirm(entry.Name, hash);
 		}
 
 		string folder = PluginHost.Folder;
@@ -444,10 +459,10 @@ public static partial class Addons {
 	}
 
 	/// <summary>Install one by its id, from the list on GitHub, every check made (see the class remarks).</summary>
-	public static async Task<(bool Ok, Said Message)> InstallAsync(string id, CancellationToken ct = default) {
+	public static async Task<(bool Ok, Said Message)> InstallAsync(string id, bool confirmTrades = false, CancellationToken ct = default) {
 		(IReadOnlyList<AddonEntry>? list, Said why) = await ListAsync(fresh: true, ct).ConfigureAwait(false);
 
-		return list == null ? (false, why) : await InstallFromAsync(list, id, DownloadAsync, ct).ConfigureAwait(false);
+		return list == null ? (false, why) : await InstallFromAsync(list, id, DownloadAsync, ct, confirmTrades).ConfigureAwait(false);
 	}
 
 	/// <summary>The file, from the address the verified list gave - a release file on GitHub, no bigger than <see cref="MaxBytes"/>.</summary>

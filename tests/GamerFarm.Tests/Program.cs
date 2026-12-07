@@ -1,4 +1,4 @@
-﻿using System.Collections;
+using System.Collections;
 using System.Reflection;
 using GamerFarm;
 
@@ -486,7 +486,9 @@ if (Environment.GetEnvironmentVariable("NOCAT_BANPAGES") is { Length: > 0 } banP
 		!new GamerFarm.Config.BotConfig().AddonSendSwaps
 		&& ssDef is { Kind: GamerFarm.Config.SettingKind.Bool, Advanced: true, Section: GamerFarm.Config.Settings.SecTrading, Label: "Let add-ons send card swaps to other people" }
 		&& GamerFarm.Core.SettingsCopy.KeptAsTheyAre.Contains("AddonSendSwaps"));
-	Check("sendswap rule 2: the switch is hidden in human mode (Mode rage)", ssDef is { Mode: "rage" });
+	// 2.1.3: shown in human mode too - an add-on the owner said yes to may swap from there, and the switch has to be reachable.
+	Check("sendswap rule 2 (2.1.3): the switch shows in human mode too, and says only an add-on you said yes to swaps from there",
+		ssDef is { Mode: "any" } && ssDef.Tooltip.Contains("On a human-mode account only for an add-on you said yes to", StringComparison.Ordinal));
 	var ssOffCfg = new GamerFarm.Config.BotConfig();
 	var ssOnCfg = new GamerFarm.Config.BotConfig { AddonSendSwaps = true };
 	var ssHumanCfg = new GamerFarm.Config.BotConfig { AddonSendSwaps = true, LegitMode = true };
@@ -495,9 +497,72 @@ if (Environment.GetEnvironmentVariable("NOCAT_BANPAGES") is { Length: > 0 } banP
 	Check("sendswap rule 2: a human-mode account refuses even with the switch on, and says why", ssHumanWhy?.Contains("human mode", StringComparison.Ordinal) == true, ssHumanWhy ?? "null");
 	Check("sendswap rules 1+2: a robot account with the switch on may", GamerFarm.Commands.SendSwapRefused("swapon", ssOnCfg) == null);
 	Check("sendswap rules 1+2: checked first, before the request or the account's sign-in is looked at",
-		ssSource.IndexOf("SendSwapRefused(bot.Name, bot.Cfg)", StringComparison.Ordinal) is int ssGateAt and > 0
+		ssSource.IndexOf("SendSwapRefused(bot.Name, bot.Cfg, trust)", StringComparison.Ordinal) is int ssGateAt and > 0
 		&& (ssGateAt < ssSource.IndexOf("ParseSwapAssets(Tail(line, 4)", StringComparison.Ordinal))
 		&& (ssGateAt < ssSource.IndexOf("bot.IsOnline", StringComparison.Ordinal)));
+
+	// ── 2.1.3 (PR #12): add-ons that can send trade offers - read from the file, asked about before they're switched on ──
+	static string SsSrc(string rel) => File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "..", "..", "..", "..", "..", "src", "GamerFarm", rel)).Replace("\r\n", "\n");
+	static byte[] SsProbe(string text) {
+		var ab = new System.Reflection.Emit.PersistedAssemblyBuilder(new System.Reflection.AssemblyName("TradeProbe" + Guid.NewGuid().ToString("N")), typeof(object).Assembly);
+		var mb = ab.DefineDynamicModule("TradeProbe");
+		var tb = mb.DefineType("Probe", System.Reflection.TypeAttributes.Public | System.Reflection.TypeAttributes.Class);
+		var go = tb.DefineMethod("Go", System.Reflection.MethodAttributes.Public | System.Reflection.MethodAttributes.Static, typeof(string), Type.EmptyTypes);
+		var il = go.GetILGenerator();
+		il.Emit(System.Reflection.Emit.OpCodes.Ldstr, text);
+		il.Emit(System.Reflection.Emit.OpCodes.Ret);
+		tb.CreateType();
+		using var ms = new MemoryStream();
+		ab.Save(ms);
+		return ms.ToArray();
+	}
+	byte[] ssTrader = SsProbe("sendswap {0} 76561198000000000 tok {\"give\":[],\"want\":[]}");
+	byte[] ssQuiet = SsProbe("status all");
+	Check("trade scan: an add-on whose code runs 'sendswap' can send trades; one that doesn't, can't; a file that isn't .NET can't",
+		GamerFarm.Plugins.TradeScan.CanSendTrades(ssTrader) && !GamerFarm.Plugins.TradeScan.CanSendTrades(ssQuiet)
+		&& !GamerFarm.Plugins.TradeScan.CanSendTrades(System.Text.Encoding.UTF8.GetBytes("pretend add-on")) && !GamerFarm.Plugins.TradeScan.CanSendTrades([]));
+	string ssR4r = typeof(GamerFarm.Addons.Rep4Rep.Rep4RepAddon).Assembly.Location;
+	string ssR4rShipped = Path.Combine(AppContext.BaseDirectory, "..", "..", "..", "..", "..", "addons", "rep4rep", "bin", "Release", "net10.0", "gamerfarm.rep4rep.dll");
+	Check("trade scan: the rep4rep add-on sends no trade offers - no question when it's installed or switched on, and none for installs already there",
+		!GamerFarm.Plugins.TradeScan.OfFile(ssR4r).CanTrade && (GamerFarm.Plugins.TradeScan.OfFile(ssR4r).Hash.Length == 64)
+		&& (!File.Exists(ssR4rShipped) || !GamerFarm.Plugins.TradeScan.OfFile(ssR4rShipped).CanTrade), ssR4r);
+	Check("trade scan: the warning says plainly what it does - by itself, human mode, less like a person, at risk",
+		GamerFarm.Plugins.TradeScan.Warning("Matcher").ToEnglish() == "Matcher can send trade offers from your accounts by itself, including accounts in human mode, which makes them act less like a person and can put them at risk. Enable it anyway?"
+		&& GamerFarm.Plugins.TradeScan.IsWarning(GamerFarm.Plugins.TradeScan.Warning("x")) && !GamerFarm.Plugins.TradeScan.IsWarning(new GamerFarm.Core.Said("x")));
+
+	var ssYes = new GamerFarm.Plugins.PluginHost.Trust("Matcher", true, true);
+	var ssNo = new GamerFarm.Plugins.PluginHost.Trust("Matcher", true, false);
+	var ssPlain = new GamerFarm.Plugins.PluginHost.Trust("Tally", false, false);
+	string? ssNoWhy = GamerFarm.Commands.SendSwapRefused("swaprobot", ssOnCfg, ssNo);
+	Check("sendswap (2.1.3): an add-on that can send trades but wasn't said yes to sends none - not even from a robot account - and says where to answer",
+		ssNoWhy?.Contains("until you say yes", StringComparison.Ordinal) == true && ssNoWhy.Contains("plugins confirm Matcher", StringComparison.Ordinal)
+		&& (GamerFarm.Commands.SendSwapRefused("swaphuman", ssHumanCfg, ssNo) != null), ssNoWhy ?? "null");
+	Check("sendswap (2.1.3): from a human-mode account only for an add-on said yes to - typed by hand or a scan-clean add-on: refused",
+		(GamerFarm.Commands.SendSwapRefused("swaphuman", ssHumanCfg, ssYes) == null)
+		&& (GamerFarm.Commands.SendSwapRefused("swaphuman", ssHumanCfg) is { } typed && typed.Contains("human mode", StringComparison.Ordinal))
+		&& (GamerFarm.Commands.SendSwapRefused("swaphuman", ssHumanCfg, ssPlain) is { } plain && plain.Contains("human mode", StringComparison.Ordinal)));
+	Check("sendswap (2.1.3): robots unchanged - the switch on lets it, typed or from an add-on that sends no trades; off refuses; a yes doesn't lift the switch",
+		(GamerFarm.Commands.SendSwapRefused("swapon", ssOnCfg) == null) && (GamerFarm.Commands.SendSwapRefused("swapon", ssOnCfg, ssPlain) == null)
+		&& (GamerFarm.Commands.SendSwapRefused("swapon", ssOnCfg, ssYes) == null)
+		&& (GamerFarm.Commands.SendSwapRefused("swapoff", ssOffCfg, ssYes)?.Contains("Let add-ons send card swaps to other people", StringComparison.Ordinal) == true)
+		&& (GamerFarm.Commands.SendSwapRefused("swaphumanoff", new GamerFarm.Config.BotConfig { LegitMode = true }, ssYes)?.Contains("Let add-ons send card swaps to other people", StringComparison.Ordinal) == true));
+	GamerFarm.Core.Said? ssSent = GamerFarm.Commands.HumanModeSent(true, ssYes, "human1", "76561198000000001", 3);
+	Check("sendswap (2.1.3): each swap an add-on sends from a human-mode account is an INFO line - the add-on, the account, the partner, the cards",
+		ssSent is { } said && (said.ToEnglish() == "add-on Matcher sent a trade offer from human1, which is in human mode · to 76561198000000001 · 3 card(s) each way")
+		&& (GamerFarm.Commands.HumanModeSent(false, ssYes, "robot1", "1", 3) == null) && (GamerFarm.Commands.HumanModeSent(true, null, "human1", "1", 3) == null)
+		&& ssSource.Contains("if (HumanModeSent(bot.Cfg.LegitMode, trust, bot.Name, to, giving.Count) is { } humanSent) {\n\t\t\tLog.Info(humanSent, bot.Name);", StringComparison.Ordinal),
+		ssSent?.ToEnglish() ?? "null");
+	Check("sendswap (2.1.3): an add-on's command line carries its name to sendswap, and only an add-on's",
+		SsSrc("Plugins/Host.cs").Contains("RunLoggedAsync(mgr, line, \"plugin\", _owner)", StringComparison.Ordinal)
+		&& ssSource.Contains("Plugins.PluginHost.Trust? trust = addon == null ? null : Plugins.PluginHost.TrustOf(addon);", StringComparison.Ordinal)
+		&& (GamerFarm.Plugins.PluginHost.TrustOf("no-such-addon") is { CanTrade: true, Confirmed: false }));
+	Check("add-ons (2.1.3): one that can trade loads without the yes but is said in the log, and switching one on asks first (Plugins page, not farm.gamer.mom)",
+		SsSrc("Plugins/PluginHost.cs").Contains("if (canTrade && !TradeScan.Confirmed(hash)) {\n\t\t\t\tGamerFarm.Log.Attention(", StringComparison.Ordinal)
+		&& SsSrc("Web/WebHost.cs").Contains("if (body.Enabled && (Plugins.PluginHost.TradeQuestion(body.Name, body.Confirm) is { } question)) {", StringComparison.Ordinal)
+		&& SsSrc("Web/FarmWeb.cs").Contains("[\"POST /api/plugins/confirm\"] = Access.Refused", StringComparison.Ordinal)
+		&& SsSrc("wwwroot/app.js").Contains("tradeAddonAsk(name, () => togglePlugin(name, true, true));", StringComparison.Ordinal)
+		&& SsSrc("wwwroot/app.js").Contains("tradeAddonAsk(x ? x.Name : id, () => installAddon(id, true));", StringComparison.Ordinal)
+		&& SsSrc("wwwroot/app.js").Contains("(state.TradeAddonsWaiting || []).forEach", StringComparison.Ordinal));
 
 	// ── rule 4: only spare copies go - 'sell''s keep rule, never the last copy, never one a badge still needs ──
 	static GamerFarm.Core.CardExchange.OwnCard SsOwn(ulong asset, uint game, ulong cls, string name) =>
@@ -30255,6 +30320,44 @@ await Polish182Checks.RunAsync(Check, Path.Combine(AppContext.BaseDirectory, "..
 			&& !GamerFarm.Config.Live.Global.DisabledPlugins.Contains("Demo") && installed.Message.ToEnglish().Contains("Restart", StringComparison.Ordinal), installed.Message.ToEnglish());
 		var removed = GamerFarm.Plugins.Addons.Uninstall(list, "demo");
 		Check("add-on remove: the file goes (not loaded, so straight away)", !File.Exists(Path.Combine(plugDir, "gamerfarm.demo.dll")), removed.ToEnglish());
+
+		// ── 2.1.3: one that can send trade offers by itself is asked about before it goes in; the yes is kept against its hash ──
+		static byte[] TradeProbe(string text) {
+			var ab = new System.Reflection.Emit.PersistedAssemblyBuilder(new System.Reflection.AssemblyName("TradeProbe" + Guid.NewGuid().ToString("N")), typeof(object).Assembly);
+			var tb = ab.DefineDynamicModule("TradeProbe").DefineType("Probe", System.Reflection.TypeAttributes.Public | System.Reflection.TypeAttributes.Class);
+			var il = tb.DefineMethod("Go", System.Reflection.MethodAttributes.Public | System.Reflection.MethodAttributes.Static, typeof(string), Type.EmptyTypes).GetILGenerator();
+			il.Emit(System.Reflection.Emit.OpCodes.Ldstr, text);
+			il.Emit(System.Reflection.Emit.OpCodes.Ret);
+			tb.CreateType();
+			using var ms = new MemoryStream();
+			ab.Save(ms);
+			return ms.ToArray();
+		}
+		byte[] trader = TradeProbe("sendswap {0} {1} {2} {3}"), trader2 = TradeProbe("SendSwap {0} {1} {2} {3} - 1.1");
+		string traderSha = Convert.ToHexStringLower(System.Security.Cryptography.SHA256.HashData(trader));
+		string trader2Sha = Convert.ToHexStringLower(System.Security.Cryptography.SHA256.HashData(trader2));
+		byte[] tj = System.Text.Encoding.UTF8.GetBytes(IndexJson("https://github.com/VisaHolder/gamerfarm/releases/download/v1.9.0/gamerfarm.demo.dll", hash: traderSha));
+		var traderList = GamerFarm.Plugins.Addons.Parse(tj, Sign(tj), pub, out _)!;
+		GamerFarm.Config.Live.Global.TradingAddonsConfirmed = [];
+		var asked = await GamerFarm.Plugins.Addons.InstallFromAsync(traderList, "demo", (_, _) => Give(trader), CancellationToken.None);
+		Check("add-on install (2.1.3): one whose file can send trade offers isn't put in without a yes - its warning comes back, nothing written",
+			!asked.Ok && GamerFarm.Plugins.TradeScan.IsWarning(asked.Message) && asked.Message.ToEnglish().StartsWith("Demo can send trade offers from your accounts by itself", StringComparison.Ordinal)
+			&& !File.Exists(Path.Combine(plugDir, "gamerfarm.demo.dll")) && !GamerFarm.Plugins.TradeScan.Confirmed(traderSha), asked.Message.ToEnglish());
+		var yes = await GamerFarm.Plugins.Addons.InstallFromAsync(traderList, "demo", (_, _) => Give(trader), CancellationToken.None, confirmTrades: true);
+		Check("add-on install (2.1.3): with the yes it goes in, and the yes is kept against that file's SHA-256 - and survives a restart",
+			yes.Ok && File.ReadAllBytes(Path.Combine(plugDir, "gamerfarm.demo.dll")).SequenceEqual(trader) && GamerFarm.Plugins.TradeScan.Confirmed(traderSha)
+			&& GamerFarm.Config.ConfigStore.LoadGlobal().TradingAddonsConfirmed.Contains(traderSha), yes.Message.ToEnglish());
+		var again = await GamerFarm.Plugins.Addons.InstallFromAsync(traderList, "demo", (_, _) => Give(trader), CancellationToken.None);
+		byte[] tj2 = System.Text.Encoding.UTF8.GetBytes(IndexJson("https://github.com/VisaHolder/gamerfarm/releases/download/v1.9.0/gamerfarm.demo.dll", hash: trader2Sha));
+		var trader2List = GamerFarm.Plugins.Addons.Parse(tj2, Sign(tj2), pub, out _)!;
+		var update = await GamerFarm.Plugins.Addons.InstallFromAsync(trader2List, "demo", (_, _) => Give(trader2), CancellationToken.None);
+		Check("add-on install (2.1.3): the same file again isn't asked about; a new version that is another file and can still trade asks again",
+			again.Ok && !update.Ok && GamerFarm.Plugins.TradeScan.IsWarning(update.Message) && !GamerFarm.Plugins.TradeScan.Confirmed(trader2Sha), update.Message.ToEnglish());
+		GamerFarm.Plugins.Addons.Uninstall(traderList, "demo");
+		GamerFarm.Config.Live.Global.TradingAddonsConfirmed = [];
+		var quiet = await GamerFarm.Plugins.Addons.InstallFromAsync(list!, "demo", (_, _) => Give(dll), CancellationToken.None);
+		Check("add-on install (2.1.3): one that sends no trade offers goes in as before, with no question", quiet.Ok && !GamerFarm.Plugins.TradeScan.IsWarning(quiet.Message), quiet.Message.ToEnglish());
+		GamerFarm.Plugins.Addons.Uninstall(list, "demo");
 		File.WriteAllBytes(Path.Combine(plugDir, "held.dll"), [1]);
 		File.WriteAllBytes(Path.Combine(plugDir, "held.dll.new"), [2]);
 		File.WriteAllBytes(Path.Combine(plugDir, "gone.dll"), [3]);

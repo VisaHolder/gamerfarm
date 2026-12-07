@@ -685,6 +685,12 @@ function renderAlerts() {
       <span class="spacer"></span>${HOSTED ? inAppNote() : `<button onclick="scamOk(${esc(JSON.stringify(b.Name))})">${esc(t('It was me'))}</button>`}</div>`);
   });
 
+  // 2.1.3: an add-on that can send trade offers by itself, loaded without the owner's yes - it sends none until answered.
+  (state.TradeAddonsWaiting || []).forEach((name) => {
+    out.push(`<div class="alert warn"><span>${esc(tf('Add-on {0} can send trade offers by itself, from human-mode accounts too. It sends none until you say yes.', name))}</span>
+      <span class="spacer"></span>${HOSTED ? inAppNote() : `<button onclick="tradeAddonAsk(${esc(JSON.stringify(name))}, () => confirmTradeAddon(${esc(JSON.stringify(name))}))">${esc(t('Review'))}</button>`}</div>`);
+  });
+
   state.Bots.filter((b) => b.Group === 'problem').forEach((b) => {
     out.push(`<div class="alert bad"><span><b>${esc(b.Name)}</b> — ${esc(b.Detail)}</span></div>`);
   });
@@ -2303,10 +2309,41 @@ function renderAddons() {
       <a href="https://github.com/VisaHolder/gamerfarm/blob/main/docs/addons.md" target="_blank" rel="noopener noreferrer">${esc(t('About add-ons'))}</a></p>`;
 }
 
-async function installAddon(id) {
+// 2.1.3: an add-on that can send trade offers by itself is asked about before it's switched on - installed, its switch turned
+// on, or one already loaded that nobody said yes to. The same box as GUARDED_OFF's: the warning, Cancel, and a red Enable.
+function tradeAddonAsk(name, go) {
+  modal(`
+    <h2>${esc(tf('Let {0} send trade offers?', name))}</h2>
+    <p>${esc(tf('{0} can send trade offers from your accounts by itself, including accounts in human mode, which makes them act less like a person and can put them at risk. Enable it anyway?', name))}</p>
+    <div class="actions">
+      <button class="ghost" onclick="closeModal()">${esc(t('Cancel'))}</button>
+      <button class="danger" id="tradeAddonGo">${esc(t('Enable'))}</button>
+    </div>`);
+  const b = $('tradeAddonGo');
+  if (b) b.onclick = () => { closeModal(); go(); };
+}
+
+// The yes to a loaded add-on, from its box on the Plugins page or the overview.
+async function confirmTradeAddon(name) {
+  try {
+    const r = await post('/api/plugins/confirm', { Name: name });
+    toast((r && r.Message) || '', !(r && r.Ok));
+  } catch (e) {
+    toast(tf('Could not change that: {0}', e.message || e), true);
+  }
+  refresh();
+  loadPlugins(false);
+}
+
+async function installAddon(id, confirmed) {
   toast(t('Downloading and checking it...'));
   try {
-    const r = await post('/api/addons/install', { Id: id });
+    const r = await post('/api/addons/install', { Id: id, Confirm: !!confirmed });
+    if (r && r.NeedsConfirm) {
+      const x = ((addonData && addonData.List) || []).find((e) => e.Id === id);
+      tradeAddonAsk(x ? x.Name : id, () => installAddon(id, true));
+      return;
+    }
     toast(r.Message || '', !r.Ok);
   } catch (e) {
     toast(tf('Could not change that: {0}', e.message || e), true);
@@ -2348,6 +2385,8 @@ function renderPlugins() {
           <input type="checkbox" ${p.Enabled ? 'checked' : ''} onchange="togglePlugin(${esc(JSON.stringify(p.Name))}, this.checked)"><span></span>
         </label>
       </div>
+      ${p.WaitsForTradeYes ? `<div class="prow"><p class="problem small">${esc(t('It can send trade offers by itself, and sends none until you say yes.'))}</p>
+        <button class="danger" onclick="tradeAddonAsk(${esc(JSON.stringify(p.Name))}, () => confirmTradeAddon(${esc(JSON.stringify(p.Name))}))">${esc(t('Review'))}</button></div>` : ''}
       ${pluginSettings(p)}
     </div>`).join('');
 
@@ -2433,9 +2472,15 @@ async function setPluginSetting(plugin, name, el, account) {
   }
 }
 
-async function togglePlugin(name, enabled) {
+async function togglePlugin(name, enabled, confirmed) {
   try {
-    const r = await api('/api/plugins/toggle', { method: 'POST', body: JSON.stringify({ Name: name, Enabled: enabled }) });
+    const r = await api('/api/plugins/toggle', { method: 'POST', body: JSON.stringify({ Name: name, Enabled: enabled, Confirm: !!confirmed }) });
+    // 2.1.3: one that can send trade offers by itself stays off until Enable is pressed on its warning.
+    if (r && r.NeedsConfirm) {
+      await loadPlugins();
+      tradeAddonAsk(name, () => togglePlugin(name, true, true));
+      return;
+    }
     toast(r && r.Message ? r.Message : '');
     await loadPlugins();
   } catch (e) {

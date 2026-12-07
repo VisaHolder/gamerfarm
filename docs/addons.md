@@ -21,6 +21,11 @@ The list gamer.farm reads is [`addons/addons.json`](../addons/addons.json) in th
 out again. Restart after either one. Removing doesn't need GitHub: it works with the list gamer.farm last checked, or
 just the add-on's file name in `plugins`.
 
+An add-on that can send trade offers by itself is asked about before it's installed or switched on: it could send them
+from your accounts, including accounts in human mode, which makes them act less like a person and can put them at
+risk. Press Enable only if you trust it (at the console: `addons install <name> confirm`). rep4rep sends no trade
+offers, so it isn't asked about.
+
 Installing and removing only work at this PC: in the gamer.farm window or its console, or on the dashboard opened on
 this PC. A dashboard you signed into with its password works too, its Console included. They don't work from Steam
 chat, Telegram or Discord.

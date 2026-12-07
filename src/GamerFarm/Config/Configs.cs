@@ -434,6 +434,12 @@ public sealed class GlobalConfig {
 	/// <summary>Plugin names that are installed but switched off. Set from the dashboard, not typed by hand.</summary>
 	public List<string> DisabledPlugins { get; set; } = [];
 
+	/// <summary>
+	/// 2.1.3: the add-on files (SHA-256) the owner said may send trade offers by themselves (Plugins/TradeScan.cs). Set from
+	/// the dashboard's Plugins page or 'plugins confirm', never a setting: a new file asks again.
+	/// </summary>
+	public List<string> TradingAddonsConfirmed { get; set; } = [];
+
 	public bool FileLogging { get; set; } = true;
 
 	/// <summary>

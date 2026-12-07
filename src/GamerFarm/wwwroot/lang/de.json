@@ -3492,7 +3492,22 @@
     "card swap for an add-on · confirm the offer to {0} from Steam's email": "Kartentausch für ein Add-on · bestätige das Angebot an {0} über die E-Mail von Steam",
     "Steam didn't say what's on the offer": "Steam hat nicht gesagt, was im Angebot ist",
     "card swap for an add-on · confirm the offer to {0} in the Steam app": "Kartentausch für ein Add-on · bestätige das Angebot an {0} in der Steam-App",
-    "card swap for an add-on · offer to {0} left for you to confirm in the Steam app · {1}": "Kartentausch für ein Add-on · das Angebot an {0} wartet darauf, dass du es in der Steam-App bestätigst · {1}"
+    "card swap for an add-on · offer to {0} left for you to confirm in the Steam app · {1}": "Kartentausch für ein Add-on · das Angebot an {0} wartet darauf, dass du es in der Steam-App bestätigst · {1}",
+    "an add-on is allowed to send trade offers only at this PC - in the gamer.farm window or its console, or the dashboard opened on this PC (or signed in with its password)": "ein Add-on darf nur an diesem PC Handelsangebote senden - im gamer.farm-Fenster oder seiner Konsole oder im Dashboard, das auf diesem PC geöffnet ist (oder mit seinem Passwort angemeldet)",
+    "'addons install {0} confirm' installs it all the same": "'addons install {0} confirm' installiert es trotzdem",
+    "add-on {0} sent a trade offer from {1}, which is in human mode · to {2} · {3} card(s) each way": "Add-on {0} hat ein Handelsangebot von {1} gesendet, das im Menschenmodus ist · an {2} · {3} Karte(n) in jede Richtung",
+    "there's no add-on called '{0}' - 'plugins' lists them": "es gibt kein Add-on namens '{0}' - 'plugins' listet sie auf",
+    "couldn't read {0}'s file": "die Datei von {0} konnte nicht gelesen werden",
+    "{0} may send trade offers by itself now, from human-mode accounts too": "{0} darf jetzt von selbst Handelsangebote senden, auch von Konten im Menschenmodus",
+    "{0} doesn't send trade offers that gamer.farm can see - said yes all the same": "{0} sendet keine Handelsangebote, die gamer.farm sehen kann - trotzdem zugestimmt",
+    "add-on {0} can send trade offers by itself, from human-mode accounts too - it sends none until you say yes on the dashboard's Plugins page, or with 'plugins confirm {0}' at this PC": "Add-on {0} kann von selbst Handelsangebote senden, auch von Konten im Menschenmodus - es sendet keine, bis du auf der Plugins-Seite im Dashboard zustimmst oder an diesem PC mit 'plugins confirm {0}'",
+    "add-on {0} may send trade offers by itself now, from human-mode accounts too - you said yes": "Add-on {0} darf jetzt von selbst Handelsangebote senden, auch von Konten im Menschenmodus - du hast zugestimmt",
+    "Add-on {0} can send trade offers by itself, from human-mode accounts too. It sends none until you say yes.": "Add-on {0} kann von selbst Handelsangebote senden, auch von Konten im Menschenmodus. Es sendet keine, bis du zustimmst.",
+    "Review": "Ansehen",
+    "Let {0} send trade offers?": "{0} Handelsangebote senden lassen?",
+    "{0} can send trade offers from your accounts by itself, including accounts in human mode, which makes them act less like a person and can put them at risk. Enable it anyway?": "{0} kann von selbst Handelsangebote von deinen Konten senden, auch von Konten im Menschenmodus. Dadurch wirken sie weniger wie ein Mensch, und das kann sie gefährden. Trotzdem einschalten?",
+    "Enable": "Einschalten",
+    "It can send trade offers by itself, and sends none until you say yes.": "Es kann von selbst Handelsangebote senden und sendet keine, bis du zustimmst."
   },
   "settings": {
     "BackupToTelegram": {
@@ -3957,7 +3972,7 @@
     },
     "AddonSendSwaps": {
       "label": "Add-ons Kartentausche an andere senden lassen",
-      "tip": "Lässt installierte Add-ons von diesem Konto aus Eins-zu-eins-Tausche von Sammelkarten an Leute außerhalb von gamer.farm senden, zum Beispiel doppelte Karten mit öffentlichen Kartenbots tauschen. Nur übrige normale Karten gehen weg: nie die letzte Kopie einer Karte, nie eine, die ein Abzeichen, an dem es arbeitet, noch braucht, nie etwas von deinen „nie anrühren“-Listen. Ein Angebot wird nur dann von selbst bestätigt, wenn jeder Karte, die es weggibt, eine Karte aus demselben Spiel gegenübersteht, die hereinkommt, und keins deiner Sets Fortschritt verliert; jedes andere wartet darauf, dass du es in der Steam-App bestätigst. Nie auf einem Konto im Menschenmodus. Nur für Add-ons, denen du vertraust. Standardmäßig aus."
+      "tip": "Lässt installierte Add-ons von diesem Konto aus Eins-zu-eins-Tausche von Sammelkarten an Leute außerhalb von gamer.farm senden, zum Beispiel doppelte Karten mit öffentlichen Kartenbots tauschen. Nur übrige normale Karten gehen weg: nie die letzte Kopie einer Karte, nie eine, die ein Abzeichen, an dem es arbeitet, noch braucht, nie etwas von deinen „nie anrühren“-Listen. Ein Angebot wird nur dann von selbst bestätigt, wenn jeder Karte, die es weggibt, eine Karte aus demselben Spiel gegenübersteht, die hereinkommt, und keins deiner Sets Fortschritt verliert; jedes andere wartet darauf, dass du es in der Steam-App bestätigst. Auf einem Konto im Menschenmodus nur für ein Add-on, dem du beim Einschalten zugestimmt hast. Nur für Add-ons, denen du vertraust. Standardmäßig aus."
     },
     "TradeDelayMinMinutes": {
       "label": "Auf ein Tauschangebot antworten nach mindestens",

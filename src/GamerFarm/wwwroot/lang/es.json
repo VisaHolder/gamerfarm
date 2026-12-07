@@ -3492,7 +3492,22 @@
     "card swap for an add-on · confirm the offer to {0} from Steam's email": "intercambio de cartas para un complemento · confirma la oferta a {0} desde el correo de Steam",
     "Steam didn't say what's on the offer": "Steam no dijo qué hay en la oferta",
     "card swap for an add-on · confirm the offer to {0} in the Steam app": "intercambio de cartas para un complemento · confirma la oferta a {0} en la app de Steam",
-    "card swap for an add-on · offer to {0} left for you to confirm in the Steam app · {1}": "intercambio de cartas para un complemento · la oferta a {0} queda para que la confirmes en la app de Steam · {1}"
+    "card swap for an add-on · offer to {0} left for you to confirm in the Steam app · {1}": "intercambio de cartas para un complemento · la oferta a {0} queda para que la confirmes en la app de Steam · {1}",
+    "an add-on is allowed to send trade offers only at this PC - in the gamer.farm window or its console, or the dashboard opened on this PC (or signed in with its password)": "un complemento solo puede enviar ofertas de intercambio con permiso dado en este PC: en la ventana de gamer.farm o su consola, o en el panel abierto en este PC (o con sesión iniciada con su contraseña)",
+    "'addons install {0} confirm' installs it all the same": "'addons install {0} confirm' lo instala de todas formas",
+    "add-on {0} sent a trade offer from {1}, which is in human mode · to {2} · {3} card(s) each way": "el complemento {0} envió una oferta de intercambio desde {1}, que está en modo humano · a {2} · {3} carta(s) en cada sentido",
+    "there's no add-on called '{0}' - 'plugins' lists them": "no hay ningún complemento llamado '{0}' - 'plugins' los muestra",
+    "couldn't read {0}'s file": "no se pudo leer el archivo de {0}",
+    "{0} may send trade offers by itself now, from human-mode accounts too": "{0} ya puede enviar ofertas de intercambio por su cuenta, también desde cuentas en modo humano",
+    "{0} doesn't send trade offers that gamer.farm can see - said yes all the same": "{0} no envía ofertas de intercambio que gamer.farm pueda ver - aceptado igualmente",
+    "add-on {0} can send trade offers by itself, from human-mode accounts too - it sends none until you say yes on the dashboard's Plugins page, or with 'plugins confirm {0}' at this PC": "el complemento {0} puede enviar ofertas de intercambio por su cuenta, también desde cuentas en modo humano - no envía ninguna hasta que digas que sí en la página Plugins del panel, o con 'plugins confirm {0}' en este PC",
+    "add-on {0} may send trade offers by itself now, from human-mode accounts too - you said yes": "el complemento {0} ya puede enviar ofertas de intercambio por su cuenta, también desde cuentas en modo humano - dijiste que sí",
+    "Add-on {0} can send trade offers by itself, from human-mode accounts too. It sends none until you say yes.": "El complemento {0} puede enviar ofertas de intercambio por su cuenta, también desde cuentas en modo humano. No envía ninguna hasta que digas que sí.",
+    "Review": "Revisar",
+    "Let {0} send trade offers?": "¿Dejar que {0} envíe ofertas de intercambio?",
+    "{0} can send trade offers from your accounts by itself, including accounts in human mode, which makes them act less like a person and can put them at risk. Enable it anyway?": "{0} puede enviar ofertas de intercambio desde tus cuentas por su cuenta, incluidas cuentas en modo humano, lo que las hace parecer menos una persona y puede ponerlas en riesgo. ¿Activarlo de todas formas?",
+    "Enable": "Activar",
+    "It can send trade offers by itself, and sends none until you say yes.": "Puede enviar ofertas de intercambio por su cuenta y no envía ninguna hasta que digas que sí."
   },
   "settings": {
     "BackupToTelegram": {
@@ -3957,7 +3972,7 @@
     },
     "AddonSendSwaps": {
       "label": "Dejar que los complementos envíen intercambios de cartas a otras personas",
-      "tip": "Deja que los complementos que instalaste envíen intercambios de cartas coleccionables uno por uno desde esta cuenta a personas fuera de gamer.farm, por ejemplo para cambiar duplicadas con bots públicos de cartas. Solo salen cartas normales sobrantes: nunca su última copia de una carta, nunca una que aún necesite una insignia en la que trabaja, nunca nada de tus listas de \"no tocar nunca\". Una oferta se confirma sola solo cuando cada carta que da tiene a cambio una carta del mismo juego que entra y ninguna de tus colecciones pierde progreso; cualquier otra espera a que la confirmes en la app de Steam. Nunca en una cuenta en modo humano. Solo para complementos en los que confíes. Desactivado por defecto."
+      "tip": "Deja que los complementos que instalaste envíen intercambios de cartas coleccionables uno por uno desde esta cuenta a personas fuera de gamer.farm, por ejemplo para cambiar duplicadas con bots públicos de cartas. Solo salen cartas normales sobrantes: nunca su última copia de una carta, nunca una que aún necesite una insignia en la que trabaja, nunca nada de tus listas de \"no tocar nunca\". Una oferta se confirma sola solo cuando cada carta que da tiene a cambio una carta del mismo juego que entra y ninguna de tus colecciones pierde progreso; cualquier otra espera a que la confirmes en la app de Steam. En una cuenta en modo humano, solo para un complemento al que dijiste que sí al activarlo. Solo para complementos en los que confíes. Desactivado por defecto."
     },
     "TradeDelayMinMinutes": {
       "label": "Responder a una oferta tras al menos",

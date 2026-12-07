@@ -33,7 +33,107 @@ public static class PluginHost {
 
 	/// <summary>A loaded plugin. Its name and version as read once, at load: a plugin's own Name that threw or hung later took the
 	/// Plugins page and every command line with it.</summary>
-	private sealed record Loaded(IGamerPlugin Plugin, string File, Host Host, string Name, string Version);
+	/// <param name="CanTrade">2.1.3: its file names a command that sends trade offers (<see cref="TradeScan"/>).</param>
+	/// <param name="Hash">Its file's SHA-256, which the owner's yes to that is kept against.</param>
+	private sealed record Loaded(IGamerPlugin Plugin, string File, Host Host, string Name, string Version, bool CanTrade = false, string Hash = "");
+
+	// ── 2.1.3: add-ons that can send trade offers ──
+	/// <summary>An add-on as 'sendswap' sees it: whether its file can send trades, and whether the owner said yes to that file.</summary>
+	internal readonly record struct Trust(string Name, bool CanTrade, bool Confirmed);
+
+	/// <summary>The loaded add-on by name, for the sendswap gate. Not loaded (or a name nobody has): can trade, not confirmed.</summary>
+	internal static Trust TrustOf(string addon) =>
+		Find(addon) is { } loaded
+			? new Trust(loaded.Name, loaded.CanTrade, TradeScan.Confirmed(loaded.Hash))
+			: new Trust(addon, true, false);
+
+	/// <summary>Loaded add-ons that can send trades and wait for the owner's yes - the dashboard's box, until it's answered.</summary>
+	public static IReadOnlyList<string> WaitingForTradeYes =>
+		[.. Snapshot().Where(static p => p.CanTrade && !TradeScan.Confirmed(p.Hash)).Select(static p => p.Name)];
+
+	/// <summary>The file of an add-on found on disk (loaded or switched off), by its name - or null.</summary>
+	internal static string? FileOf(string addon) {
+		if (Find(addon) is { } loaded) {
+			return loaded.File;
+		}
+
+		string? file = Discovered.FirstOrDefault(p => string.Equals(p.Name, addon, StringComparison.OrdinalIgnoreCase)).File;
+
+		return string.IsNullOrEmpty(file) ? null : Path.Combine(Folder, file);
+	}
+
+	private static readonly Dictionary<string, (DateTime At, long Size, bool CanTrade, string Hash)> Scanned = new(StringComparer.OrdinalIgnoreCase);
+
+	/// <summary>A file's scan, read again only when the file changed.</summary>
+	internal static (bool CanTrade, string Hash) TradeOf(string path) {
+		try {
+			FileInfo info = new(path);
+
+			if (!info.Exists) {
+				return (false, "");
+			}
+
+			lock (HostsGate) {
+				if (Scanned.TryGetValue(path, out var seen) && (seen.At == info.LastWriteTimeUtc) && (seen.Size == info.Length)) {
+					return (seen.CanTrade, seen.Hash);
+				}
+			}
+
+			(bool canTrade, string hash) = TradeScan.OfFile(path);
+
+			lock (HostsGate) {
+				Scanned[path] = (info.LastWriteTimeUtc, info.Length, canTrade, hash);
+			}
+
+			return (canTrade, hash);
+		} catch (Exception e) when (e is IOException or UnauthorizedAccessException) {
+			return (false, "");
+		}
+	}
+
+	/// <summary>
+	/// Whether switching this add-on on needs the owner's yes first: its file can send trades and that file wasn't said yes
+	/// to. With <paramref name="confirm"/> it's said yes to here (and null comes back). Null: go ahead.
+	/// </summary>
+	internal static Said? TradeQuestion(string addon, bool confirm) {
+		if (FileOf(addon) is not { } path) {
+			return null;
+		}
+
+		(bool canTrade, string hash) = TradeOf(path);
+
+		if (!canTrade || TradeScan.Confirmed(hash)) {
+			return null;
+		}
+
+		if (confirm) {
+			TradeScan.Confirm(addon, hash);
+
+			return null;
+		}
+
+		return TradeScan.Warning(addon);
+	}
+
+	/// <summary>'plugins confirm &lt;name&gt;' and the dashboard's Enable: the owner's yes to a loaded add-on's file.</summary>
+	internal static Said ConfirmTrades(string addon) {
+		if (FileOf(addon) is not { } path) {
+			return new Said("there's no add-on called '{0}' - 'plugins' lists them", addon);
+		}
+
+		(bool canTrade, string hash) = TradeOf(path);
+
+		if (hash.Length == 0) {
+			return new Said("couldn't read {0}'s file", addon);
+		}
+
+		string name = Find(addon)?.Name ?? addon;
+		TradeScan.Confirm(name, hash);
+
+		return canTrade
+			? new Said("{0} may send trade offers by itself now, from human-mode accounts too", name)
+			: new Said("{0} doesn't send trade offers that gamer.farm can see - said yes all the same", name);
+	}
 
 	/// <summary>What is loaded, for the `plugins` command.</summary>
 	public static IReadOnlyList<(string Name, string Version, string File)> Running =>
@@ -213,12 +313,20 @@ public static class PluginHost {
 				return true;
 			}).WaitAsync(LoadLimit, ct).ConfigureAwait(false);
 
+			// 2.1.3: whether its file can send trade offers. One that can and wasn't said yes to stays loaded - a working setup
+			// isn't switched off behind anybody's back - but sends none until the owner answers (Commands.SendSwapRefused).
+			(bool canTrade, string hash) = TradeOf(file);
+
 			lock (HostsGate) {
 				Hosts.Add(host);
-				Plugins.Add(new Loaded(plugin, file, host, name, version));
+				Plugins.Add(new Loaded(plugin, file, host, name, version, canTrade, hash));
 			}
 
 			GamerFarm.Log.Good(new Said("plugin loaded: {0} {1}", name, version));
+
+			if (canTrade && !TradeScan.Confirmed(hash)) {
+				GamerFarm.Log.Attention(new Said("add-on {0} can send trade offers by itself, from human-mode accounts too - it sends none until you say yes on the dashboard's Plugins page, or with 'plugins confirm {0}' at this PC", name));
+			}
 		} catch (Exception e) {
 			GamerFarm.Log.Warn(new Said("plugin {0} failed to load: {1}: {2}", name, e.GetType().Name, GamerFarm.Log.Scrub(e.Message)));
 			GamerFarm.Log.StackToFile(e);   // where in the plugin, for whoever wrote it

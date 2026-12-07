@@ -12,7 +12,9 @@ namespace GamerFarm;
 /// <remarks>
 /// What keeps it safe, in the order it's checked:
 /// <list type="number">
-/// <item>Never on a human-mode account, whatever its settings say.</item>
+/// <item>2.1.3 (PR #12): an add-on whose file can send trade offers (Plugins/TradeScan.cs) sends none until the owner said yes
+/// to that very file - asked before it's switched on, or on the Plugins page for one installed before.</item>
+/// <item>Never on a human-mode account, unless it's an add-on the owner said yes to. Typed by hand: never.</item>
 /// <item>Off unless the account's own "Let add-ons send card swaps to other people" is on.</item>
 /// <item>Only this account's own tradable normal trading cards go - no foils, nothing else - and only spare copies:
 /// never its last copy and never one a badge it's working on still needs, by the same rule 'sell' uses.</item>
@@ -108,10 +110,16 @@ public static partial class Commands {
 		});
 	}
 
-	/// <summary>Why this account may not send swaps for add-ons at all - human mode, or the switch off - or null when it may.</summary>
-	internal static string? SendSwapRefused(string account, Config.BotConfig cfg) =>
-		cfg.LegitMode
-			? $"{account} is in human mode - add-ons never send card swaps from a human-mode account, whatever its settings say"
+	/// <summary>
+	/// Why this account may not send swaps for add-ons at all - an add-on that can send trades but wasn't said yes to, human mode
+	/// without that yes, or the switch off - or null when it may. All before the request or the account's sign-in is looked at.
+	/// </summary>
+	/// <param name="addon">The add-on asking (<see cref="Plugins.PluginHost.TrustOf"/>); null when it was typed.</param>
+	internal static string? SendSwapRefused(string account, Config.BotConfig cfg, Plugins.PluginHost.Trust? addon = null) =>
+		addon is { CanTrade: true, Confirmed: false } unconfirmed
+			? $"add-on {unconfirmed.Name} sends no trade offers until you say yes to it - on the dashboard's Plugins page, or 'plugins confirm {unconfirmed.Name}' at this PC"
+			: cfg.LegitMode && addon is not { Confirmed: true }
+			? $"{account} is in human mode - card swaps go out from a human-mode account only for an add-on you said yes to on the Plugins page"
 			: !cfg.AddonSendSwaps
 				? $"{account}: add-ons may not send card swaps from this account - turn on \"Let add-ons send card swaps to other people\" in its settings (Trades, Show advanced) first"
 				: null;
@@ -187,7 +195,14 @@ public static partial class Commands {
 	}
 
 	/// <summary>A trade offer to someone outside gamer.farm, with only this account's own spare normal trading cards on our side.</summary>
-	private static async Task<string> SendSwapAsync(BotManager mgr, string[] args, string line) {
+	/// <summary>The INFO line for a swap an add-on sent from a human-mode account (account, partner, cards) - null for any other.</summary>
+	internal static Said? HumanModeSent(bool legit, Plugins.PluginHost.Trust? addon, string account, string partner, int cards) =>
+		legit && (addon is { } a)
+			? new Said("add-on {0} sent a trade offer from {1}, which is in human mode · to {2} · {3} card(s) each way", a.Name, account, partner, cards)
+			: null;
+
+	/// <param name="addon">The add-on that asked, or null when it was typed (Commands.RunLoggedAsync).</param>
+	private static async Task<string> SendSwapAsync(BotManager mgr, string[] args, string line, string? addon = null) {
 		const string usage = "sendswap <account> <steamID64> <token> {\"give\":[{\"app\":753,\"context\":\"6\",\"id\":\"123\"}],\"want\":[...]}";
 
 		if (args.Length < 4) {
@@ -199,7 +214,9 @@ public static partial class Commands {
 		}
 
 		// Before anything else, so the answer is the same whatever was asked.
-		if (SendSwapRefused(bot.Name, bot.Cfg) is { } refused) {
+		Plugins.PluginHost.Trust? trust = addon == null ? null : Plugins.PluginHost.TrustOf(addon);
+
+		if (SendSwapRefused(bot.Name, bot.Cfg, trust) is { } refused) {
 			return refused;
 		}
 
@@ -298,6 +315,11 @@ public static partial class Commands {
 		}
 
 		Log.Trade(new Said("card swap for an add-on · offer sent to {0} · {1} card(s) each way", to, giving.Count), bot.Name);
+
+		// 2.1.3: from a human-mode account only because the owner said yes to this add-on - said every time, so it's seen happening.
+		if (HumanModeSent(bot.Cfg.LegitMode, trust, bot.Name, to, giving.Count) is { } humanSent) {
+			Log.Info(humanSent, bot.Name);
+		}
 		string offered = $"{bot.Name}: offered {giving.Count.ToString(CultureInfo.InvariantCulture)} card(s) to {to} (offer {sent.OfferId.ToString(CultureInfo.InvariantCulture)})";
 
 		if (sent.ByEmail) {

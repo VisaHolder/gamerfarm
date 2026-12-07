@@ -3492,7 +3492,22 @@
     "card swap for an add-on · confirm the offer to {0} from Steam's email": "wymiana kart dla dodatku · potwierdź ofertę do {0} w e-mailu od Steam",
     "Steam didn't say what's on the offer": "Steam nie podał, co jest w ofercie",
     "card swap for an add-on · confirm the offer to {0} in the Steam app": "wymiana kart dla dodatku · potwierdź ofertę do {0} w aplikacji Steam",
-    "card swap for an add-on · offer to {0} left for you to confirm in the Steam app · {1}": "wymiana kart dla dodatku · oferta do {0} czeka, aż potwierdzisz ją w aplikacji Steam · {1}"
+    "card swap for an add-on · offer to {0} left for you to confirm in the Steam app · {1}": "wymiana kart dla dodatku · oferta do {0} czeka, aż potwierdzisz ją w aplikacji Steam · {1}",
+    "an add-on is allowed to send trade offers only at this PC - in the gamer.farm window or its console, or the dashboard opened on this PC (or signed in with its password)": "na wysyłanie ofert wymiany przez dodatek można się zgodzić tylko na tym PC - w oknie gamer.farm lub jego konsoli albo w panelu otwartym na tym PC (lub zalogowanym jego hasłem)",
+    "'addons install {0} confirm' installs it all the same": "'addons install {0} confirm' i tak go instaluje",
+    "add-on {0} sent a trade offer from {1}, which is in human mode · to {2} · {3} card(s) each way": "dodatek {0} wysłał ofertę wymiany z {1}, które jest w trybie człowieka · do {2} · {3} kart(y) w każdą stronę",
+    "there's no add-on called '{0}' - 'plugins' lists them": "nie ma dodatku o nazwie '{0}' - 'plugins' je wymienia",
+    "couldn't read {0}'s file": "nie udało się odczytać pliku {0}",
+    "{0} may send trade offers by itself now, from human-mode accounts too": "{0} może teraz sam wysyłać oferty wymiany, także z kont w trybie człowieka",
+    "{0} doesn't send trade offers that gamer.farm can see - said yes all the same": "{0} nie wysyła ofert wymiany, które gamer.farm widzi - zgoda i tak zapisana",
+    "add-on {0} can send trade offers by itself, from human-mode accounts too - it sends none until you say yes on the dashboard's Plugins page, or with 'plugins confirm {0}' at this PC": "dodatek {0} może sam wysyłać oferty wymiany, także z kont w trybie człowieka - nie wyśle żadnej, dopóki się nie zgodzisz na stronie Plugins w panelu albo poleceniem 'plugins confirm {0}' na tym PC",
+    "add-on {0} may send trade offers by itself now, from human-mode accounts too - you said yes": "dodatek {0} może teraz sam wysyłać oferty wymiany, także z kont w trybie człowieka - zgodziłeś się",
+    "Add-on {0} can send trade offers by itself, from human-mode accounts too. It sends none until you say yes.": "Dodatek {0} może sam wysyłać oferty wymiany, także z kont w trybie człowieka. Nie wyśle żadnej, dopóki się nie zgodzisz.",
+    "Review": "Sprawdź",
+    "Let {0} send trade offers?": "Pozwolić {0} wysyłać oferty wymiany?",
+    "{0} can send trade offers from your accounts by itself, including accounts in human mode, which makes them act less like a person and can put them at risk. Enable it anyway?": "{0} może sam wysyłać oferty wymiany z twoich kont, także z kont w trybie człowieka, przez co mniej przypominają człowieka i mogą być zagrożone. Mimo to włączyć?",
+    "Enable": "Włącz",
+    "It can send trade offers by itself, and sends none until you say yes.": "Może sam wysyłać oferty wymiany i nie wyśle żadnej, dopóki się nie zgodzisz."
   },
   "settings": {
     "BackupToTelegram": {
@@ -3957,7 +3972,7 @@
     },
     "AddonSendSwaps": {
       "label": "Pozwól dodatkom wysyłać wymiany kart innym osobom",
-      "tip": "Pozwala zainstalowanym dodatkom wysyłać z tego konta wymiany kart kolekcjonerskich jeden za jeden do osób spoza gamer.farm, na przykład wymieniać duplikaty z publicznymi botami kart. Wychodzą tylko zbędne zwykłe karty: nigdy ostatnia kopia karty, nigdy taka, której wciąż potrzebuje odznaka, nad którą pracuje, nigdy nic z twoich list \"nigdy nie ruszaj\". Oferta potwierdza się sama tylko wtedy, gdy za każdą oddawaną kartę przychodzi karta z tej samej gry i żaden twój zestaw nie traci postępu; każda inna czeka, aż potwierdzisz ją w aplikacji Steam. Nigdy na koncie w trybie człowieka. Tylko dla dodatków, którym ufasz. Domyślnie wyłączone."
+      "tip": "Pozwala zainstalowanym dodatkom wysyłać z tego konta wymiany kart kolekcjonerskich jeden za jeden do osób spoza gamer.farm, na przykład wymieniać duplikaty z publicznymi botami kart. Wychodzą tylko zbędne zwykłe karty: nigdy ostatnia kopia karty, nigdy taka, której wciąż potrzebuje odznaka, nad którą pracuje, nigdy nic z twoich list \"nigdy nie ruszaj\". Oferta potwierdza się sama tylko wtedy, gdy za każdą oddawaną kartę przychodzi karta z tej samej gry i żaden twój zestaw nie traci postępu; każda inna czeka, aż potwierdzisz ją w aplikacji Steam. Na koncie w trybie człowieka tylko dla dodatku, na który zgodziłeś się przy włączaniu. Tylko dla dodatków, którym ufasz. Domyślnie wyłączone."
     },
     "TradeDelayMinMinutes": {
       "label": "Odpowiedz na ofertę wymiany po co najmniej",

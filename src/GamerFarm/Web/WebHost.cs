@@ -1489,6 +1489,8 @@ public sealed partial class WebHost : IAsyncDisposable {
 			Folder = Plugins.PluginHost.Folder,
 			Installed = Plugins.PluginHost.Discovered.Select(static p => new {
 				p.Name, p.Version, p.File, Enabled = !Live.Global.DisabledPlugins.Contains(p.Name, StringComparer.OrdinalIgnoreCase),
+				// 2.1.3: loaded, able to send trade offers by itself, and not said yes to yet - the page asks.
+				WaitsForTradeYes = Plugins.PluginHost.WaitingForTradeYes.Contains(p.Name, StringComparer.OrdinalIgnoreCase),
 				Settings = Plugins.PluginHost.SettingsOf(p.Name).Select(static x => new {
 					x.Setting.Name, x.Setting.Label, x.Setting.Help,
 					Kind = x.Setting.Kind.ToString(),
@@ -1574,9 +1576,10 @@ public sealed partial class WebHost : IAsyncDisposable {
 			}
 
 			// Only a name from the signed list - the address always comes from that list, never from the page.
-			(bool ok, Said said) = await Plugins.Addons.InstallAsync(body.Id).ConfigureAwait(false);
+			// 2.1.3: one that can send trade offers by itself comes back with its warning (NeedsConfirm) until Enable is pressed.
+			(bool ok, Said said) = await Plugins.Addons.InstallAsync(body.Id, body.Confirm).ConfigureAwait(false);
 
-			return Results.Json(new { Ok = ok, Message = said.ToString() });
+			return Results.Json(new { Ok = ok, Message = said.ToString(), NeedsConfirm = !ok && Plugins.TradeScan.IsWarning(said) });
 		});
 
 		app.MapPost("/api/addons/remove", async (HttpContext ctx) => {
@@ -1635,6 +1638,22 @@ public sealed partial class WebHost : IAsyncDisposable {
 			return Results.Json(new { Ok = ok, Message = ok ? Loc.T("saved") : Loc.T("no such plugin setting") });
 		});
 
+		// 2.1.3: the owner's yes to a loaded add-on that can send trade offers by itself (installed before 2.1.3, or dropped in
+		// by hand) - the box on the Plugins page and the overview. Not from farm.gamer.mom.
+		app.MapPost("/api/plugins/confirm", async (HttpContext ctx) => {
+			if (!Authorised(ctx)) {
+				return Unauthorised();
+			}
+
+			PluginToggle? body = await ReadJsonAsync<PluginToggle>(ctx).ConfigureAwait(false);
+
+			if (string.IsNullOrWhiteSpace(body?.Name)) {
+				return Results.Json(new { Ok = false, Message = new Said("which add-on?").ToString() });
+			}
+
+			return Results.Json(new { Ok = true, Message = Plugins.PluginHost.ConfirmTrades(body.Name).ToString() });
+		});
+
 		app.MapPost("/api/plugins/toggle", async (HttpContext ctx) => {
 			if (!Authorised(ctx)) {
 				return Unauthorised();
@@ -1644,6 +1663,11 @@ public sealed partial class WebHost : IAsyncDisposable {
 
 			if (string.IsNullOrWhiteSpace(body?.Name)) {
 				return Results.Json(new { Message = "which plugin?" });
+			}
+
+			// 2.1.3: switching on an add-on that can send trade offers by itself asks first - its warning, until Enable is pressed.
+			if (body.Enabled && (Plugins.PluginHost.TradeQuestion(body.Name, body.Confirm) is { } question)) {
+				return Results.Json(new { NeedsConfirm = true, Message = question.ToString() });
 			}
 
 			// Copied, changed and put back under the lock every change to the live settings takes: two switches flipped at
@@ -3188,6 +3212,8 @@ public sealed partial class WebHost : IAsyncDisposable {
 			PluginsOn = Live.Global.PluginsEnabled,
 			// 1.9.0: the tabs plugins added (the rep4rep add-on's, say), drawn in the nav.
 			PluginPages = Plugins.PluginHost.Pages.Select(static p => new { p.Plugin, p.Title }),
+			// 2.1.3: loaded add-ons that can send trade offers by themselves and wait for the owner's yes - a box until answered.
+			TradeAddonsWaiting = Plugins.PluginHost.WaitingForTradeYes,
 			UpdateBusy = SelfUpdate.Busy,
 			UpdateFailed = SelfUpdate.LastFailure,
 			// Whoever opens the connect link first becomes the owner: never to farm.gamer.mom.
@@ -3366,6 +3392,9 @@ public sealed partial class WebHost : IAsyncDisposable {
 
 	private sealed class AddonRequest {
 		public string Id { get; set; } = "";
+
+		/// <summary>2.1.3: the owner pressed Enable on the warning that this add-on can send trade offers by itself.</summary>
+		public bool Confirm { get; set; }
 	}
 
 	private sealed class PluginPress {
@@ -3382,6 +3411,9 @@ public sealed partial class WebHost : IAsyncDisposable {
 	private sealed class PluginToggle {
 		public string Name { get; set; } = "";
 		public bool Enabled { get; set; }
+
+		/// <summary>2.1.3: the owner pressed Enable on the warning that this add-on can send trade offers by itself.</summary>
+		public bool Confirm { get; set; }
 	}
 
 	private sealed class AuthActRequest {

@@ -100,7 +100,8 @@ internal sealed partial class Host(BotManager mgr, string owner) : IPluginHost {
 
 	private async Task<string> Commands_RunAsync(string line) {
 		try {
-			return await GamerFarm.Commands.RunLoggedAsync(mgr, line, "plugin").ConfigureAwait(false);
+			// 2.1.3: with its name, so 'sendswap' knows which add-on asked (and whether the owner said yes to it).
+			return await GamerFarm.Commands.RunLoggedAsync(mgr, line, "plugin", _owner).ConfigureAwait(false);
 		} catch (Exception e) {
 			// Handed back to the plugin, which may well not say it anywhere: a command throwing is a bug, so it goes in the file.
 			GamerFarm.Log.Failed($"plugin {_owner}: running a command", e);

@@ -3492,7 +3492,22 @@
     "card swap for an add-on · confirm the offer to {0} from Steam's email": "eklenti için kart takası · {0} kişisine teklifi Steam'in e-postasından onayla",
     "Steam didn't say what's on the offer": "Steam teklifte ne olduğunu söylemedi",
     "card swap for an add-on · confirm the offer to {0} in the Steam app": "eklenti için kart takası · {0} kişisine teklifi Steam uygulamasında onayla",
-    "card swap for an add-on · offer to {0} left for you to confirm in the Steam app · {1}": "eklenti için kart takası · {0} kişisine teklif Steam uygulamasında onaylaman için bekliyor · {1}"
+    "card swap for an add-on · offer to {0} left for you to confirm in the Steam app · {1}": "eklenti için kart takası · {0} kişisine teklif Steam uygulamasında onaylaman için bekliyor · {1}",
+    "an add-on is allowed to send trade offers only at this PC - in the gamer.farm window or its console, or the dashboard opened on this PC (or signed in with its password)": "bir eklentinin takas teklifi göndermesine yalnızca bu bilgisayarda izin verilebilir - gamer.farm penceresinde ya da konsolunda veya bu bilgisayarda açılan panelde (ya da şifresiyle giriş yapılmış panelde)",
+    "'addons install {0} confirm' installs it all the same": "'addons install {0} confirm' yine de kurar",
+    "add-on {0} sent a trade offer from {1}, which is in human mode · to {2} · {3} card(s) each way": "{0} eklentisi insan modundaki {1} hesabından bir takas teklifi gönderdi · alıcı {2} · her yöne {3} kart",
+    "there's no add-on called '{0}' - 'plugins' lists them": "'{0}' adında bir eklenti yok - 'plugins' hepsini listeler",
+    "couldn't read {0}'s file": "{0} eklentisinin dosyası okunamadı",
+    "{0} may send trade offers by itself now, from human-mode accounts too": "{0} artık insan modundaki hesaplardan da kendi kendine takas teklifi gönderebilir",
+    "{0} doesn't send trade offers that gamer.farm can see - said yes all the same": "{0}, gamer.farm'ın görebileceği takas teklifleri göndermiyor - yine de izin verildi",
+    "add-on {0} can send trade offers by itself, from human-mode accounts too - it sends none until you say yes on the dashboard's Plugins page, or with 'plugins confirm {0}' at this PC": "{0} eklentisi insan modundaki hesaplardan da kendi kendine takas teklifi gönderebilir - panelin Plugins sayfasında ya da bu bilgisayarda 'plugins confirm {0}' ile izin verene kadar hiç göndermez",
+    "add-on {0} may send trade offers by itself now, from human-mode accounts too - you said yes": "{0} eklentisi artık insan modundaki hesaplardan da kendi kendine takas teklifi gönderebilir - izin verdin",
+    "Add-on {0} can send trade offers by itself, from human-mode accounts too. It sends none until you say yes.": "{0} eklentisi insan modundaki hesaplardan da kendi kendine takas teklifi gönderebilir. İzin verene kadar hiç göndermez.",
+    "Review": "İncele",
+    "Let {0} send trade offers?": "{0} takas teklifi gönderebilsin mi?",
+    "{0} can send trade offers from your accounts by itself, including accounts in human mode, which makes them act less like a person and can put them at risk. Enable it anyway?": "{0}, insan modundaki hesaplar dahil hesaplarından kendi kendine takas teklifi gönderebilir. Bu, hesapların bir insan gibi davranmasını azaltır ve onları riske atabilir. Yine de açılsın mı?",
+    "Enable": "Aç",
+    "It can send trade offers by itself, and sends none until you say yes.": "Kendi kendine takas teklifi gönderebilir ve sen izin verene kadar hiç göndermez."
   },
   "settings": {
     "BackupToTelegram": {
@@ -3957,7 +3972,7 @@
     },
     "AddonSendSwaps": {
       "label": "Eklentilerin başkalarına kart takası göndermesine izin ver",
-      "tip": "Yüklediğin eklentilerin bu hesaptan gamer.farm dışındaki kişilere bire bir koleksiyon kartı takası göndermesine izin verir, örneğin herkese açık kart botlarıyla kopya kartları takaslamak için. Yalnızca fazla normal kartlar gider: bir kartın son kopyası asla, üzerinde çalıştığı bir rozetin hâlâ ihtiyaç duyduğu kart asla, \"asla dokunma\" listelerindeki hiçbir şey asla. Bir teklif yalnızca verdiği her karta karşılık aynı oyundan bir kart geliyorsa ve setlerinden hiçbiri ilerleme kaybetmiyorsa kendiliğinden onaylanır; diğerleri Steam uygulamasında onaylaman için bekler. İnsan modundaki bir hesapta asla. Yalnızca güvendiğin eklentiler için. Varsayılan olarak kapalı."
+      "tip": "Yüklediğin eklentilerin bu hesaptan gamer.farm dışındaki kişilere bire bir koleksiyon kartı takası göndermesine izin verir, örneğin herkese açık kart botlarıyla kopya kartları takaslamak için. Yalnızca fazla normal kartlar gider: bir kartın son kopyası asla, üzerinde çalıştığı bir rozetin hâlâ ihtiyaç duyduğu kart asla, \"asla dokunma\" listelerindeki hiçbir şey asla. Bir teklif yalnızca verdiği her karta karşılık aynı oyundan bir kart geliyorsa ve setlerinden hiçbiri ilerleme kaybetmiyorsa kendiliğinden onaylanır; diğerleri Steam uygulamasında onaylaman için bekler. İnsan modundaki bir hesapta yalnızca açarken izin verdiğin bir eklenti için. Yalnızca güvendiğin eklentiler için. Varsayılan olarak kapalı."
     },
     "TradeDelayMinMinutes": {
       "label": "Takas teklifine en erken şu kadar sonra yanıt ver",

@@ -3492,7 +3492,22 @@
     "card swap for an add-on · confirm the offer to {0} from Steam's email": "アドオンのカード交換 · {0} へのオファーを Steam のメールで確認して",
     "Steam didn't say what's on the offer": "Steamがオファーの中身を返しませんでした",
     "card swap for an add-on · confirm the offer to {0} in the Steam app": "アドオンのカード交換 · {0} へのオファーを Steamアプリで確認して",
-    "card swap for an add-on · offer to {0} left for you to confirm in the Steam app · {1}": "アドオンのカード交換 · {0} へのオファーは Steamアプリでの確認待ちです · {1}"
+    "card swap for an add-on · offer to {0} left for you to confirm in the Steam app · {1}": "アドオンのカード交換 · {0} へのオファーは Steamアプリでの確認待ちです · {1}",
+    "an add-on is allowed to send trade offers only at this PC - in the gamer.farm window or its console, or the dashboard opened on this PC (or signed in with its password)": "アドオンにトレードオファーの送信を許可できるのはこの PC だけです。gamer.farm のウィンドウやそのコンソール、またはこの PC で開いたダッシュボード (またはパスワードでサインインしたもの) で行ってください",
+    "'addons install {0} confirm' installs it all the same": "'addons install {0} confirm' でそれでもインストールします",
+    "add-on {0} sent a trade offer from {1}, which is in human mode · to {2} · {3} card(s) each way": "アドオン {0} が人間モードの {1} からトレードオファーを送りました · 相手 {2} · 双方 {3} 枚",
+    "there's no add-on called '{0}' - 'plugins' lists them": "'{0}' というアドオンはありません - 'plugins' で一覧を表示します",
+    "couldn't read {0}'s file": "{0} のファイルを読めませんでした",
+    "{0} may send trade offers by itself now, from human-mode accounts too": "{0} は人間モードのアカウントからも、自分でトレードオファーを送れるようになりました",
+    "{0} doesn't send trade offers that gamer.farm can see - said yes all the same": "{0} は gamer.farm から見えるトレードオファーを送りません - それでも許可しました",
+    "add-on {0} can send trade offers by itself, from human-mode accounts too - it sends none until you say yes on the dashboard's Plugins page, or with 'plugins confirm {0}' at this PC": "アドオン {0} は人間モードのアカウントからも自分でトレードオファーを送れます - ダッシュボードの Plugins ページで許可するか、この PC で 'plugins confirm {0}' を実行するまで送りません",
+    "add-on {0} may send trade offers by itself now, from human-mode accounts too - you said yes": "アドオン {0} は人間モードのアカウントからも自分でトレードオファーを送れるようになりました - 許可済みです",
+    "Add-on {0} can send trade offers by itself, from human-mode accounts too. It sends none until you say yes.": "アドオン {0} は人間モードのアカウントからも自分でトレードオファーを送れます。許可するまで送りません。",
+    "Review": "確認する",
+    "Let {0} send trade offers?": "{0} にトレードオファーの送信を許可しますか?",
+    "{0} can send trade offers from your accounts by itself, including accounts in human mode, which makes them act less like a person and can put them at risk. Enable it anyway?": "{0} は、人間モードのアカウントも含め、あなたのアカウントから自分でトレードオファーを送れます。そうするとアカウントが人間らしく見えにくくなり、危険にさらされることがあります。それでも有効にしますか?",
+    "Enable": "有効にする",
+    "It can send trade offers by itself, and sends none until you say yes.": "自分でトレードオファーを送れるアドオンです。許可するまで送りません。"
   },
   "settings": {
     "BackupToTelegram": {
@@ -3957,7 +3972,7 @@
     },
     "AddonSendSwaps": {
       "label": "アドオンに他の人へのカード交換の送信を任せる",
-      "tip": "インストールしたアドオンが、このアカウントから gamer.farm の外の人へ 1 対 1 のトレーディングカード交換を送れるようにします。たとえば公開カードボットと重複カードを交換する場合です。送るのは余った通常カードだけです。カードの最後の 1 枚、進行中のバッジにまだ必要なカード、「絶対に触らない」リストのものは送りません。渡すカードすべてに同じゲームのカードが 1 枚ずつ入ってきて、どのセットも後退しないときだけ自動で承認します。それ以外は Steamアプリでの承認待ちになります。人間モードのアカウントでは使えません。信頼できるアドオンだけに。既定はオフ。"
+      "tip": "インストールしたアドオンが、このアカウントから gamer.farm の外の人へ 1 対 1 のトレーディングカード交換を送れるようにします。たとえば公開カードボットと重複カードを交換する場合です。送るのは余った通常カードだけです。カードの最後の 1 枚、進行中のバッジにまだ必要なカード、「絶対に触らない」リストのものは送りません。渡すカードすべてに同じゲームのカードが 1 枚ずつ入ってきて、どのセットも後退しないときだけ自動で承認します。それ以外は Steamアプリでの承認待ちになります。人間モードのアカウントでは、有効にしたときに許可したアドオンだけが使えます。信頼できるアドオンだけに。既定はオフ。"
     },
     "TradeDelayMinMinutes": {
       "label": "トレードオファーに答えるまで最短",
