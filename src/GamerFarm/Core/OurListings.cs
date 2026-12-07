@@ -24,7 +24,9 @@ public static class OurListings {
 		int BuyerCents = 0, ulong ListingId = 0);
 
 	/// <summary>One sale in the account's market history: the item, what the seller got (0 when Steam didn't say) and when.</summary>
-	public sealed record Sale(ulong AssetId, string Hash, int YouGetCents, DateTime At);
+	/// <param name="ListingId">2.1.4: the listing that sold, when the history says it - matched before anything else.</param>
+	/// <param name="OtherAssetId">2.1.4: the item's other id in the history (its unowned_id), when it isn't <paramref name="AssetId"/>.</param>
+	public sealed record Sale(ulong AssetId, string Hash, int YouGetCents, DateTime At, ulong ListingId = 0, ulong OtherAssetId = 0);
 
 	/// <summary>
 	/// What the account's market history says sold. <paramref name="Covers"/>: the history only reaches back this far (Steam
@@ -163,6 +165,7 @@ public static class OurListings {
 		List<Entry> declined = [];
 		List<Entry> sold = [];
 		HashSet<int> used = [];
+		HashSet<ulong> ourListingIds = [.. ours.Where(static e => e.ListingId != 0).Select(static e => e.ListingId)];
 
 		for (int i = 0; i < ours.Count; i++) {
 			Entry e = ours[i];
@@ -219,12 +222,25 @@ public static class OurListings {
 		// What the seller got as the history says it, when it says it.
 		static Entry Told(Entry e, Sale s) => s.YouGetCents > 0 ? e with { YouGetCents = s.YouGetCents } : e;
 
-		// A sale of this very item, or of the same item at the same price after it was listed - each sale counts once.
+		// A sale of this very listing (2.1.4: by its id, first); else of this very item, or of the same item at the same price after
+		// it was listed - each sale counts once, and a sale of another listing of ours (by its id) is never this one's.
 		int? SoldAs(Entry e) {
+			if (e.ListingId != 0) {
+				for (int j = 0; j < history!.Sales.Count; j++) {
+					if (!used.Contains(j) && (history.Sales[j].ListingId == e.ListingId)) {
+						return j;
+					}
+				}
+			}
+
 			for (int j = 0; j < history!.Sales.Count; j++) {
 				Sale s = history.Sales[j];
 
-				if (!used.Contains(j) && (s.At >= e.At - Slack) && (((s.AssetId != 0) && (s.AssetId == e.AssetId))
+				if (used.Contains(j) || ((s.ListingId != 0) && (s.ListingId != e.ListingId) && ourListingIds.Contains(s.ListingId))) {
+					continue;
+				}
+
+				if ((s.At >= e.At - Slack) && (((e.AssetId != 0) && ((s.AssetId == e.AssetId) || (s.OtherAssetId == e.AssetId)))
 					|| ((s.Hash.Length > 0) && (s.Hash == e.Hash) && ((s.YouGetCents == 0) || (s.YouGetCents == e.YouGetCents))))) {
 					return j;
 				}

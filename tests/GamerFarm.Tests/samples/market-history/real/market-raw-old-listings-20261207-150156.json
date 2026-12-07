@@ -1,0 +1,15 @@
+{
+  "what": "listings",
+  "query": "/market/actions?q=QueryMyListings\u0026qp=[0,50,{\u0022bGetAllData\u0022:true,\u0022category\u0022:\u0022active\u0022}]",
+  "saved": "2026-12-07 18:31:56Z",
+  "status": 200,
+  "note": "masked: SteamIDs, names, addresses, country, wallet amounts, billing and anything token-like",
+  "answer": {
+    "data": {
+      "eResult": 1,
+      "bMore": false,
+      "rgListings": [],
+      "cTotalListings": 0
+    }
+  }
+}

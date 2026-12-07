@@ -883,13 +883,199 @@ public static class Seller {
 	}
 
 	/// <summary>
-	/// The account's last hundred market events (/market/myhistory/render/?norender=1), read-only: what sold. Null if Steam
-	/// wouldn't say - then no listing of ours is judged declined on that look.
+	/// The account's last hundred market events, read-only: what sold. 2.1.4: through the rebuilt market's own query
+	/// (QueryMyHistory, two pages of 50); the old page (/market/myhistory/render/?norender=1, 404 since the rebuild) only when
+	/// that query isn't there. Null if Steam wouldn't say, or said something not read with certainty - then no listing of
+	/// ours is judged sold or declined on that look.
 	/// </summary>
 	public static async Task<OurListings.History?> HistoryAsync(Bot bot, CancellationToken ct) {
-		string? json = await bot.Web.GetAsync(new Uri(WebSession.Community, "/market/myhistory/render/?query=&start=0&count=100&norender=1"), ct).ConfigureAwait(false);
+		(OurListings.History? read, bool notThere) = await QueryHistoryAsync(bot, ct).ConfigureAwait(false);
 
-		return ParseHistory(json);
+		if ((read != null) || !notThere) {
+			return read;
+		}
+
+		return ParseHistory(await bot.Web.GetAsync(OldHistoryPage, ct).ConfigureAwait(false));
+	}
+
+	/// <summary>The old history page, retired in the rebuild (2026-12: 404) - asked only when the new query isn't there.</summary>
+	internal static readonly Uri OldHistoryPage = new(WebSession.Community, "/market/myhistory/render/?query=&start=0&count=100&norender=1");
+
+	/// <summary>The rebuilt market's own query for the account's market history (2026-12).</summary>
+	internal const string HistoryQuery = "QueryMyHistory";
+
+	/// <summary>Events asked for at a time, and the most pages read: the hundred the old page gave.</summary>
+	internal const int HistoryPage = 50, HistoryPages = 2;
+
+	/// <summary>
+	/// One page of the history as the query takes it: [start, count] and nothing else. Steam's own check, signed out
+	/// (2026-12-07): [0,10] and [0,100] are taken (401, eResult 21, an empty rgEvents); [0], [0,10,null], [0,10,{}],
+	/// [0,10,true] and ["0","10"] are turned down (400).
+	/// </summary>
+	internal static Uri HistoryUri(int start) {
+		string qp = string.Create(CultureInfo.InvariantCulture, $"[{start},{HistoryPage}]");
+
+		return new Uri(WebSession.Community, $"/market/actions?q={HistoryQuery}&qp={Uri.EscapeDataString(qp)}");
+	}
+
+	/// <summary>
+	/// Both pages through the query. Null when a page couldn't be read or wasn't read with certainty - never part of them;
+	/// NotThere when the very first was turned down by name (400/404), and only then is the old page asked.
+	/// </summary>
+	private static async Task<(OurListings.History? Read, bool NotThere)> QueryHistoryAsync(Bot bot, CancellationToken ct) {
+		List<OurListings.Sale> sales = [];
+		long oldest = long.MaxValue;
+		bool more = false;
+
+		for (int page = 0; page < HistoryPages; page++) {
+			(string? json, System.Net.HttpStatusCode status) = await bot.Web.GetWithStatusAsync(HistoryUri(page * HistoryPage), ct).ConfigureAwait(false);
+
+			if (string.IsNullOrEmpty(json)) {
+				return (null, (page == 0) && (status is System.Net.HttpStatusCode.NotFound or System.Net.HttpStatusCode.BadRequest));
+			}
+
+			HistoryPageRead? read = ParseHistoryPage(json);
+
+			if (read is not { Unsure: null }) {
+				Log.DebugOnChange($"history:unsure:{bot.Name}", read == null
+					? $"market history: Steam's {HistoryQuery} answer wasn't read: {Log.Scrub(json[..Math.Min(150, json.Length)])}"
+					: $"market history: {read.Unsure} - no listing judged on it ('market raw {bot.Name} history' saves the answer)", bot.Name);
+
+				return (null, false);
+			}
+
+			sales.AddRange(read.Sales);
+			oldest = Math.Min(oldest, read.Oldest);
+			more = read.More;
+
+			if (!read.More || (read.Rows == 0)) {
+				break;
+			}
+		}
+
+		DateTime covers = more && (oldest != long.MaxValue) ? DateTimeOffset.FromUnixTimeSeconds(oldest).UtcDateTime : DateTime.MinValue;
+
+		return (new OurListings.History(sales, covers), false);
+	}
+
+	/// <summary>
+	/// What one history event is, as Steam's market history numbers them (event_type: 1 listed, 2 taken down, 3 sold, 4 bought
+	/// - the old page's numbers; the query's real answers have only 3 and 4). Anything else, or no number, is <see cref="Unknown"/>.
+	/// </summary>
+	public enum HistoryEvent { Unknown = 0, Listed = 1, Cancelled = 2, Sold = 3, Purchased = 4 }
+
+	/// <summary>
+	/// One page of the history query read: the sales on it, the oldest event's time (unix seconds, long.MaxValue with
+	/// none), how many entries, whether Steam has more - and, when an event on it couldn't be told with certainty, why
+	/// (then nothing on the page counts: one sale missed makes a listing of ours look declined).
+	/// </summary>
+	public sealed record HistoryPageRead(List<OurListings.Sale> Sales, long Oldest, int Rows, bool More, string? Unsure);
+
+	/// <summary>The event's kind, by its event_type - Unknown when it has none, or it's no 1-4.</summary>
+	public static HistoryEvent EventKind(JsonElement ev) =>
+		(ev.ValueKind == JsonValueKind.Object) && int.TryParse(InventoryContents.Text(ev, "event_type"), NumberStyles.None, CultureInfo.InvariantCulture, out int n) && (n is >= 1 and <= 4)
+			? (HistoryEvent) n : HistoryEvent.Unknown;
+
+	/// <summary>
+	/// 2.1.4: one page of the rebuilt market's QueryMyHistory answer - {"data":{"eResult":1,"bMore":..,"rgEvents":[..]}}, newest
+	/// first, as two robot accounts' real answers have it (2026-12-07): each event is {listing{listingid, asset{appid, contextid,
+	/// id, unowned_id, ..}}, description{market_hash_name, ..}, purchase, event_type, time_event, time_listing}, the times in
+	/// milliseconds. Only 3 (sold - purchase{received_amount, received_currencyid}: what the seller got) and 4 (bought -
+	/// purchase{paid_amount, paid_fee, currencyid, added_tax}) were there; no listed or taken-down events. A sale counts with
+	/// its time and its card (listing id, asset id or market name); bought, listed and taken down are passed over. An event of
+	/// a kind not known, a sale that can't be placed, or a sale whose purchase says it was paid (or a buy that says it was
+	/// received) makes the page <see cref="HistoryPageRead.Unsure"/>. Null when it isn't such an answer, or Steam said no.
+	/// </summary>
+	public static HistoryPageRead? ParseHistoryPage(string? json) {
+		if (string.IsNullOrWhiteSpace(json) || !json.TrimStart().StartsWith('{')) {
+			return null;
+		}
+
+		JsonDocument doc;
+
+		try {
+			doc = JsonDocument.Parse(json);
+		} catch (JsonException) {
+			return null;
+		}
+
+		using (doc) {
+			JsonElement root = doc.RootElement;
+			JsonElement data = (root.ValueKind == JsonValueKind.Object) && root.TryGetProperty("data", out JsonElement d) ? d : root;
+
+			if ((data.ValueKind != JsonValueKind.Object) || (InventoryContents.Text(data, "eResult") != "1")
+				|| !data.TryGetProperty("rgEvents", out JsonElement events) || (events.ValueKind != JsonValueKind.Array)) {
+				return null;
+			}
+
+			static JsonElement Obj(JsonElement of, string name) =>
+				(of.ValueKind == JsonValueKind.Object) && of.TryGetProperty(name, out JsonElement v) && (v.ValueKind == JsonValueKind.Object) ? v : default;
+			static string Of(JsonElement of, string name) => of.ValueKind == JsonValueKind.Object ? InventoryContents.Text(of, name) : "";
+			static ulong Id(string text) => ulong.TryParse(text, NumberStyles.None, CultureInfo.InvariantCulture, out ulong id) ? id : 0;
+
+			List<OurListings.Sale> sales = [];
+			long oldest = long.MaxValue;
+			int rows = 0;
+			string? unsure = null;
+
+			foreach (JsonElement e in events.EnumerateArray()) {
+				rows++;
+
+				if (e.ValueKind != JsonValueKind.Object) {
+					unsure ??= "an event in the market history isn't one";
+
+					continue;
+				}
+
+				JsonElement listing = Obj(e, "listing"), asset = Obj(listing, "asset"), purchase = Obj(e, "purchase");
+				HistoryEvent kind = EventKind(e);
+				long at = When(Of(e, "time_event"));
+
+				if (at > 0) {
+					oldest = Math.Min(oldest, at);
+				}
+
+				if (kind == HistoryEvent.Unknown) {
+					unsure ??= $"a market history event of a kind not known ({(Of(e, "event_type") is { Length: > 0 } t ? t : "none")})";
+
+					continue;
+				}
+
+				// A sale is what the seller received, a buy what the buyer paid: one that says the other isn't told with certainty.
+				if (((kind == HistoryEvent.Sold) && (Of(purchase, "paid_amount").Length > 0)) || ((kind == HistoryEvent.Purchased) && (Of(purchase, "received_amount").Length > 0))) {
+					unsure ??= $"a market history event of kind {(int) kind} whose purchase says otherwise";
+
+					continue;
+				}
+
+				if (kind != HistoryEvent.Sold) {
+					continue;   // bought, listed or taken down: no sale of ours
+				}
+
+				ulong listingId = Id(Of(listing, "listingid")), assetId = Id(Of(asset, "id")), unowned = Id(Of(asset, "unowned_id"));
+				string hash = Of(Obj(e, "description"), "market_hash_name");
+
+				if ((at <= 0) || ((listingId == 0) && (assetId == 0) && (unowned == 0) && (hash.Length == 0))) {
+					unsure ??= "a sale in the market history without its time or its card";
+
+					continue;
+				}
+
+				int.TryParse(Of(purchase, "received_amount"), NumberStyles.None, CultureInfo.InvariantCulture, out int got);
+				sales.Add(new OurListings.Sale(assetId != 0 ? assetId : unowned, hash, Math.Max(got, 0), DateTimeOffset.FromUnixTimeSeconds(at).UtcDateTime,
+					listingId, (unowned != assetId) && (assetId != 0) ? unowned : 0));
+			}
+
+			bool more = data.TryGetProperty("bMore", out JsonElement m) && (m.ValueKind == JsonValueKind.True);
+
+			return new HistoryPageRead(sales, oldest, rows, more, unsure);
+		}
+
+		// Unix seconds; a time in milliseconds (the query's are) taken back to seconds. 0: none, or not a time.
+		static long When(string text) =>
+			!long.TryParse(text, NumberStyles.None, CultureInfo.InvariantCulture, out long t) || (t <= 0) ? 0
+			: t > 100_000_000_000L ? t / 1000
+			: t;
 	}
 
 	/// <summary>Steam's market history event for a listing that sold (1 created, 2 cancelled, 3 sold, 4 bought).</summary>
@@ -964,7 +1150,8 @@ public static class Seller {
 					}
 				}
 
-				sales.Add(new OurListings.Sale(assetId, hash, price, DateTimeOffset.FromUnixTimeSeconds(at).UtcDateTime));
+				ulong.TryParse(listingId, NumberStyles.None, CultureInfo.InvariantCulture, out ulong soldListing);
+				sales.Add(new OurListings.Sale(assetId, hash, price, DateTimeOffset.FromUnixTimeSeconds(at).UtcDateTime, soldListing));
 			}
 
 			int total = int.TryParse(InventoryContents.Text(root, "total_count"), out int t) ? t : count;

@@ -24,9 +24,9 @@ In the app, `help` lists them all and `help <command>` explains one. It explains
 | **[Profile & info](#profile--info)** | `value` `level` `balance` `points` `bans` `scamwatch` `health` `owns` `privacy` `joingroup` |
 | **[Settings](#settings)** | `config` `set` `backup` `import` |
 | **[The app](#the-app)** | `log` `stats` `report` `notify` `plugins` `addons` `tutorial` `help` `theme` `mini` `dashboard` `anywhere` `clear` `visitors` `version` `update` `answer` `exit` |
-| **[Advanced](#advanced)** | `fairswap` `addlicense` `reload` `screen` |
+| **[Advanced](#advanced)** | `fairswap` `addlicense` `reload` `market` `screen` |
 
-89 commands in all.
+90 commands in all.
 
 ## Accounts
 
@@ -170,6 +170,7 @@ In the app, `help` lists them all and `help <command>` explains one. It explains
 | `fairswap <account> <offerID>` | Whether a trade offer is a fair card swap that AcceptFairCardSwaps would accept, and if not, why. Only looks, never accepts or declines. |
 | `addlicense <account\|all> <IDs>` | Add free licences to an account's library - a subID, or a/<appID> for a free app. Only works for genuinely free licences - a paid one is refused by Steam, and it says why. |
 | `reload` | Re-read every config file from disk. |
+| `market raw <account> listings\|history\|orders\|billing` | For checking Steam's rebuilt market by hand: asks Steam once for the account's listings, market history, buy orders or wallet and billing (only reads, nothing changes) and saves the answer to a file in the logs folder, with SteamIDs, names, addresses, country, wallet amounts, billing details and anything like a key or token masked. It answers with the file and its size. Only at this PC, or on the dashboard signed in with its password. |
 | `screen off` <br>also `monitor`, `display` | Turns this computer's screens off now to save power. gamer.farm keeps running. Moving the mouse or pressing a key turns them back on. Works from Telegram and Discord too. |
 
 ## More

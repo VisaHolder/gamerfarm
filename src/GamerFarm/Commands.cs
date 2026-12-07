@@ -153,6 +153,8 @@ public static partial class Commands {
 		new("addlicense", "<account|all> <IDs>", GroupAdvanced,
 			"Add free licences to an account's library - a subID, or a/<appID> for a free app. Only works for genuinely free licences - a paid one is refused by Steam, and it says why."),
 		new("reload", "", GroupAdvanced, "Re-read every config file from disk."),
+		new("market", "raw <account> listings|history|orders|billing", GroupAdvanced,
+			"For checking Steam's rebuilt market by hand: asks Steam once for the account's listings, market history, buy orders or wallet and billing (only reads, nothing changes) and saves the answer to a file in the logs folder, with SteamIDs, names, addresses, country, wallet amounts, billing details and anything like a key or token masked. It answers with the file and its size. Only at this PC, or on the dashboard signed in with its password."),
 		new("screen", "off", GroupAdvanced, "Turns this computer's screens off now to save power. gamer.farm keeps running. Moving the mouse or pressing a key turns them back on. Works from Telegram and Discord too.", "monitor|display")
 	];
 
@@ -693,7 +695,9 @@ public static partial class Commands {
 			or "log" or "stats"
 			// 'owns' looks a game up on every account. And the rep4rep add-on's command (1.9.0): one queue for them all - its
 			// summary lists every account, and 'rep4rep pause all' or 'clear all' stops or wipes it for every one of them.
-			or "owns" or "rep4rep" or "r4r";
+			or "owns" or "rep4rep" or "r4r"
+			// 2.1.4: an account's market answers saved to a file here ('market raw').
+			or "market";
 
 	/// <summary>
 	/// Whether a command sent to <paramref name="botName"/> over Steam chat names another account, or all of them - in the
@@ -1104,6 +1108,7 @@ public static partial class Commands {
 				"plugins" => PluginsCommand(rest, atThisPc || addons),
 				"addons" or "addon" => await AddonsCommand(rest, atThisPc || addons).ConfigureAwait(false),
 				"owns" => Owns(mgr, rest),
+				"market" => await MarketCommandAsync(mgr, rest, atThisPc || addons).ConfigureAwait(false),   // 2.1.4
 				"addlicense" => await AddLicense(mgr, rest).ConfigureAwait(false),
 				// 'update file <path>': the path just as it was typed, not split into words and joined again - from the line's
 				// words, a no-break space in a folder's name was a gap, and joined with one space, two in a row ("a  b") were one

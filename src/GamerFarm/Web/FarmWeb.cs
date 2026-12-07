@@ -276,7 +276,8 @@ public static class FarmWeb {
 			["answer"] = null,   // a Steam Guard code or a password
 
 			// Advanced
-			["fairswap"] = Always, ["reload"] = Always, ["screen"] = Always, ["addlicense"] = Always
+			["fairswap"] = Always, ["reload"] = Always, ["screen"] = Always, ["addlicense"] = Always,
+			["market"] = null   // 2.1.4: an account's market answers saved to a file on this PC ('market raw')
 		};
 
 	private static bool Always(BotManager? mgr, string[] words) => true;

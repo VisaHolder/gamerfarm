@@ -1,0 +1,3265 @@
+{
+  "what": "history",
+  "query": "/market/actions?q=QueryMyHistory\u0026qp=[0,50]",
+  "saved": "2026-12-07 18:31:55Z",
+  "status": 200,
+  "note": "masked: SteamIDs, names, addresses, country, wallet amounts, billing and anything token-like",
+  "answer": {
+    "data": {
+      "eResult": 1,
+      "bMore": true,
+      "rgEvents": [
+        {
+          "listing": {
+            "listingid": "2900746654794157733",
+            "asset": {
+              "currency": false,
+              "appid": 753,
+              "contextid": "6",
+              "id": "4257425448",
+              "classid": "2133608624",
+              "instanceid": "0",
+              "amount": "0",
+              "status": 4,
+              "original_amount": "1",
+              "unowned_id": "6642821363",
+              "unowned_contextid": "6"
+            },
+            "enhanced_appearances": []
+          },
+          "description": {
+            "appid": 753,
+            "classid": "2133608624",
+            "instanceid": "0",
+            "currency": false,
+            "background_color": "",
+            "icon_url": "[masked]",
+            "icon_url_large": "[masked]",
+            "descriptions": [
+              {
+                "type": "text",
+                "value": ""
+              },
+              {
+                "type": "text",
+                "value": "\n"
+              },
+              {
+                "type": "html",
+                "value": "Preview: \u003Cimg class=\u0022emoticon\u0022 src=\u0022https://community.steamstatic.com/economy/emoticon/:cannedbeef:\u0022\u003E"
+              }
+            ],
+            "tradable": true,
+            "actions": [],
+            "owner_descriptions": [],
+            "owner_actions": [
+              {
+                "link": "javascript:GetGooValue( \u0027%contextid%\u0027, \u0027%assetid%\u0027, 348450, 9, 0 )",
+                "name": "#TradingCards_GrindIntoGoo"
+              }
+            ],
+            "fraudwarnings": [],
+            "name": ":cannedbeef:",
+            "type": "Lex Mortis Rare Emoticon",
+            "market_name": ":cannedbeef:",
+            "market_hash_name": "348450-:cannedbeef:",
+            "market_fee_app": 348450,
+            "market_actions": [],
+            "commodity": true,
+            "market_tradable_restriction": 7,
+            "market_marketable_restriction": 7,
+            "marketable": true,
+            "tags": [],
+            "sealed": false,
+            "sealed_type": 0,
+            "market_bucket_id": "B348450-9"
+          },
+          "purchase": {
+            "received_amount": "1",
+            "received_currencyid": "2020"
+          },
+          "event_type": 3,
+          "time_event": 1650106385493,
+          "time_listing": 1513542077000
+        },
+        {
+          "listing": {
+            "listingid": "2900746654794154933",
+            "asset": {
+              "currency": false,
+              "appid": 753,
+              "contextid": "6",
+              "id": "4131538828",
+              "classid": "219290085",
+              "instanceid": "0",
+              "amount": "0",
+              "status": 4,
+              "original_amount": "1",
+              "unowned_id": "6642829715",
+              "unowned_contextid": "6"
+            },
+            "enhanced_appearances": []
+          },
+          "description": {
+            "appid": 753,
+            "classid": "219290085",
+            "instanceid": "0",
+            "currency": false,
+            "background_color": "",
+            "icon_url": "[masked]",
+            "icon_url_large": "[masked]",
+            "descriptions": [
+              {
+                "type": "text",
+                "value": "Marcus sacrificed himself to hold off the horde allowing his friends to escape only to join them in their mindless hunger as the infected."
+              }
+            ],
+            "tradable": true,
+            "actions": [
+              {
+                "link": "https://shared.steamstatic.[masked].jpg",
+                "name": "View Full Size"
+              }
+            ],
+            "owner_descriptions": [],
+            "owner_actions": [
+              {
+                "link": "javascript:GetGooValue( \u0027%contextid%\u0027, \u0027%assetid%\u0027, 238430, 13, 0 )",
+                "name": "#TradingCards_GrindIntoGoo"
+              }
+            ],
+            "fraudwarnings": [],
+            "name": "Marcus Hungers",
+            "type": "Contagion Rare Profile Background",
+            "market_name": "Marcus Hungers",
+            "market_hash_name": "238430-Marcus Hungers",
+            "market_fee_app": 238430,
+            "market_actions": [],
+            "commodity": true,
+            "market_tradable_restriction": 7,
+            "market_marketable_restriction": 7,
+            "marketable": true,
+            "tags": [],
+            "sealed": false,
+            "sealed_type": 0,
+            "market_bucket_id": "B238430-13"
+          },
+          "purchase": {
+            "received_amount": "8",
+            "received_currencyid": "2020"
+          },
+          "event_type": 3,
+          "time_event": 1639030530407,
+          "time_listing": 1513542126000
+        },
+        {
+          "listing": {
+            "listingid": "2900746654794221143",
+            "asset": {
+              "currency": false,
+              "appid": 753,
+              "contextid": "6",
+              "id": "4257429219",
+              "classid": "2094549976",
+              "instanceid": "0",
+              "amount": "0",
+              "status": 4,
+              "original_amount": "1",
+              "unowned_id": "6642882366",
+              "unowned_contextid": "6"
+            },
+            "enhanced_appearances": []
+          },
+          "description": {
+            "appid": 753,
+            "classid": "2094549976",
+            "instanceid": "0",
+            "currency": false,
+            "background_color": "",
+            "icon_url": "[masked]",
+            "icon_url_large": "[masked]",
+            "descriptions": [
+              {
+                "type": "text",
+                "value": "The Fist of Not-Really-Anyone-In-Particular. He really wasn\u0027t."
+              },
+              {
+                "type": "text",
+                "value": "\n"
+              },
+              {
+                "type": "html",
+                "value": "Preview: \u003Cimg class=\u0022emoticon\u0022 src=\u0022https://community.steamstatic.com/economy/emoticon/:FistOfNo1:\u0022\u003E"
+              }
+            ],
+            "tradable": true,
+            "actions": [],
+            "owner_descriptions": [],
+            "owner_actions": [
+              {
+                "link": "javascript:GetGooValue( \u0027%contextid%\u0027, \u0027%assetid%\u0027, 489520, 14, 0 )",
+                "name": "#TradingCards_GrindIntoGoo"
+              }
+            ],
+            "fraudwarnings": [],
+            "name": ":FistOfNo1:",
+            "type": "Minion Masters Rare Emoticon",
+            "market_name": ":FistOfNo1:",
+            "market_hash_name": "489520-:FistOfNo1:",
+            "market_fee_app": 489520,
+            "market_actions": [],
+            "commodity": true,
+            "market_tradable_restriction": 7,
+            "market_marketable_restriction": 7,
+            "marketable": true,
+            "tags": [],
+            "sealed": false,
+            "sealed_type": 0,
+            "market_bucket_id": "B489520-14"
+          },
+          "purchase": {
+            "received_amount": "10",
+            "received_currencyid": "2020"
+          },
+          "event_type": 3,
+          "time_event": 1626361351223,
+          "time_listing": 1513542695000
+        },
+        {
+          "listing": {
+            "listingid": "2900746654794160593",
+            "asset": {
+              "currency": false,
+              "appid": 753,
+              "contextid": "6",
+              "id": "4257422190",
+              "classid": "1795675260",
+              "instanceid": "0",
+              "amount": "0",
+              "status": 4,
+              "original_amount": "1",
+              "unowned_id": "6642821347",
+              "unowned_contextid": "6"
+            },
+            "enhanced_appearances": []
+          },
+          "description": {
+            "appid": 753,
+            "classid": "1795675260",
+            "instanceid": "0",
+            "currency": false,
+            "background_color": "",
+            "icon_url": "[masked]",
+            "icon_url_large": "[masked]",
+            "descriptions": [
+              {
+                "type": "text",
+                "value": ""
+              },
+              {
+                "type": "text",
+                "value": "\n"
+              },
+              {
+                "type": "html",
+                "value": "Preview: \u003Cimg class=\u0022emoticon\u0022 src=\u0022https://community.steamstatic.com/economy/emoticon/:GROOVY_Indifference:\u0022\u003E"
+              }
+            ],
+            "tradable": true,
+            "actions": [],
+            "owner_descriptions": [],
+            "owner_actions": [
+              {
+                "link": "javascript:GetGooValue( \u0027%contextid%\u0027, \u0027%assetid%\u0027, 372490, 12, 0 )",
+                "name": "#TradingCards_GrindIntoGoo"
+              }
+            ],
+            "fraudwarnings": [],
+            "name": ":GROOVY_Indifference:",
+            "type": "GROOVY Uncommon Emoticon",
+            "market_name": ":GROOVY_Indifference:",
+            "market_hash_name": "372490-:GROOVY_Indifference:",
+            "market_fee_app": 372490,
+            "market_actions": [],
+            "commodity": true,
+            "market_tradable_restriction": 7,
+            "market_marketable_restriction": 7,
+            "marketable": true,
+            "tags": [],
+            "sealed": false,
+            "sealed_type": 0,
+            "market_bucket_id": "B372490-12"
+          },
+          "purchase": {
+            "received_amount": "1",
+            "received_currencyid": "2020"
+          },
+          "event_type": 3,
+          "time_event": 1590426693570,
+          "time_listing": 1513542075000
+        },
+        {
+          "listing": {
+            "listingid": "2900746654794164643",
+            "asset": {
+              "currency": false,
+              "appid": 753,
+              "contextid": "6",
+              "id": "4257458938",
+              "classid": "1998496328",
+              "instanceid": "0",
+              "amount": "0",
+              "status": 4,
+              "original_amount": "1",
+              "unowned_id": "6642821136",
+              "unowned_contextid": "6"
+            },
+            "enhanced_appearances": []
+          },
+          "description": {
+            "appid": 753,
+            "classid": "1998496328",
+            "instanceid": "0",
+            "currency": false,
+            "background_color": "",
+            "icon_url": "[masked]",
+            "icon_url_large": "[masked]",
+            "descriptions": [
+              {
+                "type": "text",
+                "value": ""
+              },
+              {
+                "type": "text",
+                "value": "\n"
+              },
+              {
+                "type": "html",
+                "value": "Preview: \u003Cimg class=\u0022emoticon\u0022 src=\u0022https://community.steamstatic.com/economy/emoticon/:tfs_fish:\u0022\u003E"
+              }
+            ],
+            "tradable": true,
+            "actions": [],
+            "owner_descriptions": [],
+            "owner_actions": [
+              {
+                "link": "javascript:GetGooValue( \u0027%contextid%\u0027, \u0027%assetid%\u0027, 451350, 7, 0 )",
+                "name": "#TradingCards_GrindIntoGoo"
+              }
+            ],
+            "fraudwarnings": [],
+            "name": ":tfs_fish:",
+            "type": "Tropical Fish Shop 2 Emoticon",
+            "market_name": ":tfs_fish:",
+            "market_hash_name": "451350-:tfs_fish:",
+            "market_fee_app": 451350,
+            "market_actions": [],
+            "commodity": true,
+            "market_tradable_restriction": 7,
+            "market_marketable_restriction": 7,
+            "marketable": true,
+            "tags": [],
+            "sealed": false,
+            "sealed_type": 0,
+            "market_bucket_id": "B451350-7"
+          },
+          "purchase": {
+            "received_amount": "1",
+            "received_currencyid": "2020"
+          },
+          "event_type": 3,
+          "time_event": 1562739579110,
+          "time_listing": 1513541993000
+        },
+        {
+          "listing": {
+            "listingid": "2900746654794164843",
+            "asset": {
+              "currency": false,
+              "appid": 753,
+              "contextid": "6",
+              "id": "4257461273",
+              "classid": "1998496328",
+              "instanceid": "0",
+              "amount": "0",
+              "status": 4,
+              "original_amount": "1",
+              "unowned_id": "6642813853",
+              "unowned_contextid": "6"
+            },
+            "enhanced_appearances": []
+          },
+          "description": {
+            "appid": 753,
+            "classid": "1998496328",
+            "instanceid": "0",
+            "currency": false,
+            "background_color": "",
+            "icon_url": "[masked]",
+            "icon_url_large": "[masked]",
+            "descriptions": [
+              {
+                "type": "text",
+                "value": ""
+              },
+              {
+                "type": "text",
+                "value": "\n"
+              },
+              {
+                "type": "html",
+                "value": "Preview: \u003Cimg class=\u0022emoticon\u0022 src=\u0022https://community.steamstatic.com/economy/emoticon/:tfs_fish:\u0022\u003E"
+              }
+            ],
+            "tradable": true,
+            "actions": [],
+            "owner_descriptions": [],
+            "owner_actions": [
+              {
+                "link": "javascript:GetGooValue( \u0027%contextid%\u0027, \u0027%assetid%\u0027, 451350, 7, 0 )",
+                "name": "#TradingCards_GrindIntoGoo"
+              }
+            ],
+            "fraudwarnings": [],
+            "name": ":tfs_fish:",
+            "type": "Tropical Fish Shop 2 Emoticon",
+            "market_name": ":tfs_fish:",
+            "market_hash_name": "451350-:tfs_fish:",
+            "market_fee_app": 451350,
+            "market_actions": [],
+            "commodity": true,
+            "market_tradable_restriction": 7,
+            "market_marketable_restriction": 7,
+            "marketable": true,
+            "tags": [],
+            "sealed": false,
+            "sealed_type": 0,
+            "market_bucket_id": "B451350-7"
+          },
+          "purchase": {
+            "received_amount": "1",
+            "received_currencyid": "2020"
+          },
+          "event_type": 3,
+          "time_event": 1558291603060,
+          "time_listing": 1513541985000
+        },
+        {
+          "listing": {
+            "listingid": "2900746654794160733",
+            "asset": {
+              "currency": false,
+              "appid": 753,
+              "contextid": "6",
+              "id": "4257422199",
+              "classid": "1795675260",
+              "instanceid": "0",
+              "amount": "0",
+              "status": 4,
+              "original_amount": "1",
+              "unowned_id": "6642821200",
+              "unowned_contextid": "6"
+            },
+            "enhanced_appearances": []
+          },
+          "description": {
+            "appid": 753,
+            "classid": "1795675260",
+            "instanceid": "0",
+            "currency": false,
+            "background_color": "",
+            "icon_url": "[masked]",
+            "icon_url_large": "[masked]",
+            "descriptions": [
+              {
+                "type": "text",
+                "value": ""
+              },
+              {
+                "type": "text",
+                "value": "\n"
+              },
+              {
+                "type": "html",
+                "value": "Preview: \u003Cimg class=\u0022emoticon\u0022 src=\u0022https://community.steamstatic.com/economy/emoticon/:GROOVY_Indifference:\u0022\u003E"
+              }
+            ],
+            "tradable": true,
+            "actions": [],
+            "owner_descriptions": [],
+            "owner_actions": [
+              {
+                "link": "javascript:GetGooValue( \u0027%contextid%\u0027, \u0027%assetid%\u0027, 372490, 12, 0 )",
+                "name": "#TradingCards_GrindIntoGoo"
+              }
+            ],
+            "fraudwarnings": [],
+            "name": ":GROOVY_Indifference:",
+            "type": "GROOVY Uncommon Emoticon",
+            "market_name": ":GROOVY_Indifference:",
+            "market_hash_name": "372490-:GROOVY_Indifference:",
+            "market_fee_app": 372490,
+            "market_actions": [],
+            "commodity": true,
+            "market_tradable_restriction": 7,
+            "market_marketable_restriction": 7,
+            "marketable": true,
+            "tags": [],
+            "sealed": false,
+            "sealed_type": 0,
+            "market_bucket_id": "B372490-12"
+          },
+          "purchase": {
+            "received_amount": "1",
+            "received_currencyid": "2020"
+          },
+          "event_type": 3,
+          "time_event": 1552853405240,
+          "time_listing": 1513542026000
+        },
+        {
+          "listing": {
+            "listingid": "2900746654794163983",
+            "asset": {
+              "currency": false,
+              "appid": 753,
+              "contextid": "6",
+              "id": "4257458936",
+              "classid": "1998435434",
+              "instanceid": "0",
+              "amount": "0",
+              "status": 4,
+              "original_amount": "1",
+              "unowned_id": "6642821138",
+              "unowned_contextid": "6"
+            },
+            "enhanced_appearances": []
+          },
+          "description": {
+            "appid": 753,
+            "classid": "1998435434",
+            "instanceid": "0",
+            "currency": false,
+            "background_color": "",
+            "icon_url": "[masked]",
+            "icon_url_large": "[masked]",
+            "descriptions": [
+              {
+                "type": "text",
+                "value": ""
+              },
+              {
+                "type": "text",
+                "value": "\n"
+              },
+              {
+                "type": "html",
+                "value": "Preview: \u003Cimg class=\u0022emoticon\u0022 src=\u0022https://community.steamstatic.com/economy/emoticon/:tfs_annabel:\u0022\u003E"
+              }
+            ],
+            "tradable": true,
+            "actions": [],
+            "owner_descriptions": [],
+            "owner_actions": [
+              {
+                "link": "javascript:GetGooValue( \u0027%contextid%\u0027, \u0027%assetid%\u0027, 451350, 8, 0 )",
+                "name": "#TradingCards_GrindIntoGoo"
+              }
+            ],
+            "fraudwarnings": [],
+            "name": ":tfs_annabel:",
+            "type": "Tropical Fish Shop 2 Emoticon",
+            "market_name": ":tfs_annabel:",
+            "market_hash_name": "451350-:tfs_annabel:",
+            "market_fee_app": 451350,
+            "market_actions": [],
+            "commodity": true,
+            "market_tradable_restriction": 7,
+            "market_marketable_restriction": 7,
+            "marketable": true,
+            "tags": [],
+            "sealed": false,
+            "sealed_type": 0,
+            "market_bucket_id": "B451350-8"
+          },
+          "purchase": {
+            "received_amount": "1",
+            "received_currencyid": "2020"
+          },
+          "event_type": 3,
+          "time_event": 1549776060180,
+          "time_listing": 1513541993000
+        },
+        {
+          "listing": {
+            "listingid": "2900746654794169273",
+            "asset": {
+              "currency": false,
+              "appid": 753,
+              "contextid": "6",
+              "id": "4257458921",
+              "classid": "1977362940",
+              "instanceid": "0",
+              "amount": "0",
+              "status": 4,
+              "original_amount": "1",
+              "unowned_id": "6642813761",
+              "unowned_contextid": "6"
+            },
+            "enhanced_appearances": []
+          },
+          "description": {
+            "appid": 753,
+            "classid": "1977362940",
+            "instanceid": "0",
+            "currency": false,
+            "background_color": "",
+            "icon_url": "[masked]",
+            "icon_url_large": "[masked]",
+            "descriptions": [
+              {
+                "type": "text",
+                "value": ""
+              },
+              {
+                "type": "text",
+                "value": "\n"
+              },
+              {
+                "type": "html",
+                "value": "Preview: \u003Cimg class=\u0022emoticon\u0022 src=\u0022https://community.steamstatic.com/economy/emoticon/:horsehead:\u0022\u003E"
+              }
+            ],
+            "tradable": true,
+            "actions": [],
+            "owner_descriptions": [],
+            "owner_actions": [
+              {
+                "link": "javascript:GetGooValue( \u0027%contextid%\u0027, \u0027%assetid%\u0027, 487180, 2, 0 )",
+                "name": "#TradingCards_GrindIntoGoo"
+              }
+            ],
+            "fraudwarnings": [],
+            "name": ":horsehead:",
+            "type": "The Lords of the Earth Flame Uncommon Emoticon",
+            "market_name": ":horsehead:",
+            "market_hash_name": "487180-:horsehead:",
+            "market_fee_app": 487180,
+            "market_actions": [],
+            "commodity": true,
+            "market_tradable_restriction": 7,
+            "market_marketable_restriction": 7,
+            "marketable": true,
+            "tags": [],
+            "sealed": false,
+            "sealed_type": 0,
+            "market_bucket_id": "B487180-2"
+          },
+          "purchase": {
+            "received_amount": "1",
+            "received_currencyid": "2020"
+          },
+          "event_type": 3,
+          "time_event": 1546079694800,
+          "time_listing": 1513541958000
+        },
+        {
+          "listing": {
+            "listingid": "2900746654794155593",
+            "asset": {
+              "currency": false,
+              "appid": 753,
+              "contextid": "6",
+              "id": "4131540646",
+              "classid": "489544911",
+              "instanceid": "0",
+              "amount": "0",
+              "status": 4,
+              "original_amount": "1",
+              "unowned_id": "6642829681",
+              "unowned_contextid": "6"
+            },
+            "enhanced_appearances": []
+          },
+          "description": {
+            "appid": 753,
+            "classid": "489544911",
+            "instanceid": "0",
+            "currency": false,
+            "background_color": "",
+            "icon_url": "[masked]",
+            "icon_url_large": "[masked]",
+            "descriptions": [
+              {
+                "type": "text",
+                "value": "The green spotty back is great for spitting venom."
+              },
+              {
+                "type": "text",
+                "value": "\n"
+              },
+              {
+                "type": "html",
+                "value": "Preview: \u003Cimg class=\u0022emoticon\u0022 src=\u0022https://community.steamstatic.com/economy/emoticon/:hiss:\u0022\u003E"
+              }
+            ],
+            "tradable": true,
+            "actions": [],
+            "owner_descriptions": [],
+            "owner_actions": [
+              {
+                "link": "javascript:GetGooValue( \u0027%contextid%\u0027, \u0027%assetid%\u0027, 275490, 12, 0 )",
+                "name": "#TradingCards_GrindIntoGoo"
+              }
+            ],
+            "fraudwarnings": [],
+            "name": ":hiss:",
+            "type": "Canyon Capers Emoticon",
+            "market_name": ":hiss:",
+            "market_hash_name": "275490-:hiss:",
+            "market_fee_app": 275490,
+            "market_actions": [],
+            "commodity": true,
+            "market_tradable_restriction": 7,
+            "market_marketable_restriction": 7,
+            "marketable": true,
+            "tags": [],
+            "sealed": false,
+            "sealed_type": 0,
+            "market_bucket_id": "B275490-12"
+          },
+          "purchase": {
+            "received_amount": "1",
+            "received_currencyid": "2020"
+          },
+          "event_type": 3,
+          "time_event": 1544509505653,
+          "time_listing": 1513542109000
+        },
+        {
+          "listing": {
+            "listingid": "2900746654794155743",
+            "asset": {
+              "currency": false,
+              "appid": 753,
+              "contextid": "6",
+              "id": "4131540644",
+              "classid": "489544911",
+              "instanceid": "0",
+              "amount": "0",
+              "status": 4,
+              "original_amount": "1",
+              "unowned_id": "6642829679",
+              "unowned_contextid": "6"
+            },
+            "enhanced_appearances": []
+          },
+          "description": {
+            "appid": 753,
+            "classid": "489544911",
+            "instanceid": "0",
+            "currency": false,
+            "background_color": "",
+            "icon_url": "[masked]",
+            "icon_url_large": "[masked]",
+            "descriptions": [
+              {
+                "type": "text",
+                "value": "The green spotty back is great for spitting venom."
+              },
+              {
+                "type": "text",
+                "value": "\n"
+              },
+              {
+                "type": "html",
+                "value": "Preview: \u003Cimg class=\u0022emoticon\u0022 src=\u0022https://community.steamstatic.com/economy/emoticon/:hiss:\u0022\u003E"
+              }
+            ],
+            "tradable": true,
+            "actions": [],
+            "owner_descriptions": [],
+            "owner_actions": [
+              {
+                "link": "javascript:GetGooValue( \u0027%contextid%\u0027, \u0027%assetid%\u0027, 275490, 12, 0 )",
+                "name": "#TradingCards_GrindIntoGoo"
+              }
+            ],
+            "fraudwarnings": [],
+            "name": ":hiss:",
+            "type": "Canyon Capers Emoticon",
+            "market_name": ":hiss:",
+            "market_hash_name": "275490-:hiss:",
+            "market_fee_app": 275490,
+            "market_actions": [],
+            "commodity": true,
+            "market_tradable_restriction": 7,
+            "market_marketable_restriction": 7,
+            "marketable": true,
+            "tags": [],
+            "sealed": false,
+            "sealed_type": 0,
+            "market_bucket_id": "B275490-12"
+          },
+          "purchase": {
+            "received_amount": "1",
+            "received_currencyid": "2020"
+          },
+          "event_type": 3,
+          "time_event": 1537299922787,
+          "time_listing": 1513542109000
+        },
+        {
+          "listing": {
+            "listingid": "2900746654794163213",
+            "asset": {
+              "currency": false,
+              "appid": 753,
+              "contextid": "6",
+              "id": "4257417617",
+              "classid": "1783720458",
+              "instanceid": "0",
+              "amount": "0",
+              "status": 4,
+              "original_amount": "1",
+              "unowned_id": "6642821161",
+              "unowned_contextid": "6"
+            },
+            "enhanced_appearances": []
+          },
+          "description": {
+            "appid": 753,
+            "classid": "1783720458",
+            "instanceid": "0",
+            "currency": false,
+            "background_color": "",
+            "icon_url": "[masked]",
+            "icon_url_large": "[masked]",
+            "descriptions": [
+              {
+                "type": "text",
+                "value": ""
+              },
+              {
+                "type": "text",
+                "value": "\n"
+              },
+              {
+                "type": "html",
+                "value": "Preview: \u003Cimg class=\u0022emoticon\u0022 src=\u0022https://community.steamstatic.com/economy/emoticon/:TheDoor:\u0022\u003E"
+              }
+            ],
+            "tradable": true,
+            "actions": [],
+            "owner_descriptions": [],
+            "owner_actions": [
+              {
+                "link": "javascript:GetGooValue( \u0027%contextid%\u0027, \u0027%assetid%\u0027, 444410, 13, 0 )",
+                "name": "#TradingCards_GrindIntoGoo"
+              }
+            ],
+            "fraudwarnings": [],
+            "name": ":TheDoor:",
+            "type": "Find Out Uncommon Emoticon",
+            "market_name": ":TheDoor:",
+            "market_hash_name": "444410-:TheDoor:",
+            "market_fee_app": 444410,
+            "market_actions": [],
+            "commodity": true,
+            "market_tradable_restriction": 7,
+            "market_marketable_restriction": 7,
+            "marketable": true,
+            "tags": [],
+            "sealed": false,
+            "sealed_type": 0,
+            "market_bucket_id": "B444410-13"
+          },
+          "purchase": {
+            "received_amount": "1",
+            "received_currencyid": "2020"
+          },
+          "event_type": 3,
+          "time_event": 1533210468130,
+          "time_listing": 1513542003000
+        },
+        {
+          "listing": {
+            "listingid": "2900746654794222623",
+            "asset": {
+              "currency": false,
+              "appid": 753,
+              "contextid": "6",
+              "id": "4257432385",
+              "classid": "2090766241",
+              "instanceid": "0",
+              "amount": "0",
+              "status": 4,
+              "original_amount": "1",
+              "unowned_id": "6642889789",
+              "unowned_contextid": "6"
+            },
+            "enhanced_appearances": []
+          },
+          "description": {
+            "appid": 753,
+            "classid": "2090766241",
+            "instanceid": "0",
+            "currency": false,
+            "background_color": "",
+            "icon_url": "[masked]",
+            "icon_url_large": "[masked]",
+            "descriptions": [
+              {
+                "type": "text",
+                "value": ""
+              }
+            ],
+            "tradable": true,
+            "actions": [
+              {
+                "link": "https://shared.steamstatic.[masked].jpg",
+                "name": "View Full Size"
+              }
+            ],
+            "owner_descriptions": [],
+            "owner_actions": [
+              {
+                "link": "javascript:GetGooValue( \u0027%contextid%\u0027, \u0027%assetid%\u0027, 546700, 9, 0 )",
+                "name": "#TradingCards_GrindIntoGoo"
+              }
+            ],
+            "fraudwarnings": [],
+            "name": "The Butterfly Sign Rare Profile Background",
+            "type": "The Butterfly Sign Rare Profile Background",
+            "market_name": "The Butterfly Sign Rare Profile Background",
+            "market_hash_name": "546700-The Butterfly Sign Rare Profile Background",
+            "market_fee_app": 546700,
+            "market_actions": [],
+            "commodity": true,
+            "market_tradable_restriction": 7,
+            "market_marketable_restriction": 7,
+            "marketable": true,
+            "tags": [],
+            "sealed": false,
+            "sealed_type": 0,
+            "market_bucket_id": "B546700-9"
+          },
+          "purchase": {
+            "received_amount": "1",
+            "received_currencyid": "2020"
+          },
+          "event_type": 3,
+          "time_event": 1531927691433,
+          "time_listing": 1513542745000
+        },
+        {
+          "listing": {
+            "listingid": "1970770369051967929",
+            "asset": {
+              "currency": false,
+              "appid": 433850,
+              "contextid": "1",
+              "id": "169281666005690979",
+              "classid": "2256599831",
+              "instanceid": "0",
+              "amount": "0",
+              "status": 4,
+              "original_amount": "1",
+              "unowned_id": "169281666005690979",
+              "unowned_contextid": "1"
+            },
+            "enhanced_appearances": []
+          },
+          "description": {
+            "appid": 433850,
+            "classid": "2256599831",
+            "instanceid": "0",
+            "currency": false,
+            "icon_url": "",
+            "descriptions": [],
+            "tradable": false,
+            "actions": [],
+            "owner_descriptions": [],
+            "owner_actions": [],
+            "fraudwarnings": [],
+            "name": "",
+            "type": "",
+            "market_name": "",
+            "market_hash_name": "",
+            "market_actions": [],
+            "commodity": false,
+            "marketable": false,
+            "tags": [],
+            "sealed": false,
+            "sealed_type": 0
+          },
+          "purchase": {
+            "paid_amount": "174",
+            "paid_fee": "25",
+            "currencyid": "2020",
+            "added_tax": "0"
+          },
+          "event_type": 4,
+          "time_event": 1530390580697,
+          "time_listing": 1530382895000
+        },
+        {
+          "listing": {
+            "listingid": "2900746654794222493",
+            "asset": {
+              "currency": false,
+              "appid": 753,
+              "contextid": "6",
+              "id": "4257432402",
+              "classid": "2090766237",
+              "instanceid": "0",
+              "amount": "0",
+              "status": 4,
+              "original_amount": "1",
+              "unowned_id": "6642882367",
+              "unowned_contextid": "6"
+            },
+            "enhanced_appearances": []
+          },
+          "description": {
+            "appid": 753,
+            "classid": "2090766237",
+            "instanceid": "0",
+            "currency": false,
+            "background_color": "",
+            "icon_url": "[masked]",
+            "icon_url_large": "[masked]",
+            "descriptions": [
+              {
+                "type": "text",
+                "value": ""
+              }
+            ],
+            "tradable": true,
+            "actions": [
+              {
+                "link": "https://shared.steamstatic.[masked].jpg",
+                "name": "View Full Size"
+              }
+            ],
+            "owner_descriptions": [],
+            "owner_actions": [
+              {
+                "link": "javascript:GetGooValue( \u0027%contextid%\u0027, \u0027%assetid%\u0027, 546700, 7, 0 )",
+                "name": "#TradingCards_GrindIntoGoo"
+              }
+            ],
+            "fraudwarnings": [],
+            "name": "The Butterfly Sign Common Profile Background",
+            "type": "The Butterfly Sign Profile Background",
+            "market_name": "The Butterfly Sign Common Profile Background",
+            "market_hash_name": "546700-The Butterfly Sign Common Profile Background",
+            "market_fee_app": 546700,
+            "market_actions": [],
+            "commodity": true,
+            "market_tradable_restriction": 7,
+            "market_marketable_restriction": 7,
+            "marketable": true,
+            "tags": [],
+            "sealed": false,
+            "sealed_type": 0,
+            "market_bucket_id": "B546700-7"
+          },
+          "purchase": {
+            "received_amount": "1",
+            "received_currencyid": "2020"
+          },
+          "event_type": 3,
+          "time_event": 1529181466210,
+          "time_listing": 1513542695000
+        },
+        {
+          "listing": {
+            "listingid": "2900746654794169113",
+            "asset": {
+              "currency": false,
+              "appid": 753,
+              "contextid": "6",
+              "id": "4257458895",
+              "classid": "1977362941",
+              "instanceid": "0",
+              "amount": "0",
+              "status": 4,
+              "original_amount": "1",
+              "unowned_id": "6642813764",
+              "unowned_contextid": "6"
+            },
+            "enhanced_appearances": []
+          },
+          "description": {
+            "appid": 753,
+            "classid": "1977362941",
+            "instanceid": "0",
+            "currency": false,
+            "background_color": "",
+            "icon_url": "[masked]",
+            "icon_url_large": "[masked]",
+            "descriptions": [
+              {
+                "type": "text",
+                "value": ""
+              },
+              {
+                "type": "text",
+                "value": "\n"
+              },
+              {
+                "type": "html",
+                "value": "Preview: \u003Cimg class=\u0022emoticon\u0022 src=\u0022https://community.steamstatic.com/economy/emoticon/:ghostshadow:\u0022\u003E"
+              }
+            ],
+            "tradable": true,
+            "actions": [],
+            "owner_descriptions": [],
+            "owner_actions": [
+              {
+                "link": "javascript:GetGooValue( \u0027%contextid%\u0027, \u0027%assetid%\u0027, 487180, 5, 0 )",
+                "name": "#TradingCards_GrindIntoGoo"
+              }
+            ],
+            "fraudwarnings": [],
+            "name": ":ghostshadow:",
+            "type": "The Lords of the Earth Flame Emoticon",
+            "market_name": ":ghostshadow:",
+            "market_hash_name": "487180-:ghostshadow:",
+            "market_fee_app": 487180,
+            "market_actions": [],
+            "commodity": true,
+            "market_tradable_restriction": 7,
+            "market_marketable_restriction": 7,
+            "marketable": true,
+            "tags": [],
+            "sealed": false,
+            "sealed_type": 0,
+            "market_bucket_id": "B487180-5"
+          },
+          "purchase": {
+            "received_amount": "1",
+            "received_currencyid": "2020"
+          },
+          "event_type": 3,
+          "time_event": 1529089430220,
+          "time_listing": 1513541958000
+        },
+        {
+          "listing": {
+            "listingid": "2900746654794157623",
+            "asset": {
+              "currency": false,
+              "appid": 753,
+              "contextid": "6",
+              "id": "4257425433",
+              "classid": "2133452423",
+              "instanceid": "0",
+              "amount": "0",
+              "status": 4,
+              "original_amount": "1",
+              "unowned_id": "6642821365",
+              "unowned_contextid": "6"
+            },
+            "enhanced_appearances": []
+          },
+          "description": {
+            "appid": 753,
+            "classid": "2133452423",
+            "instanceid": "0",
+            "currency": false,
+            "background_color": "",
+            "icon_url": "[masked]",
+            "icon_url_large": "[masked]",
+            "descriptions": [
+              {
+                "type": "text",
+                "value": ""
+              },
+              {
+                "type": "text",
+                "value": "\n"
+              },
+              {
+                "type": "html",
+                "value": "Preview: \u003Cimg class=\u0022emoticon\u0022 src=\u0022https://community.steamstatic.com/economy/emoticon/:blackalien:\u0022\u003E"
+              }
+            ],
+            "tradable": true,
+            "actions": [],
+            "owner_descriptions": [],
+            "owner_actions": [
+              {
+                "link": "javascript:GetGooValue( \u0027%contextid%\u0027, \u0027%assetid%\u0027, 348450, 7, 0 )",
+                "name": "#TradingCards_GrindIntoGoo"
+              }
+            ],
+            "fraudwarnings": [],
+            "name": ":blackalien:",
+            "type": "Lex Mortis Emoticon",
+            "market_name": ":blackalien:",
+            "market_hash_name": "348450-:blackalien:",
+            "market_fee_app": 348450,
+            "market_actions": [],
+            "commodity": true,
+            "market_tradable_restriction": 7,
+            "market_marketable_restriction": 7,
+            "marketable": true,
+            "tags": [],
+            "sealed": false,
+            "sealed_type": 0,
+            "market_bucket_id": "B348450-7"
+          },
+          "purchase": {
+            "received_amount": "1",
+            "received_currencyid": "2020"
+          },
+          "event_type": 3,
+          "time_event": 1528939941657,
+          "time_listing": 1513542077000
+        },
+        {
+          "listing": {
+            "listingid": "2900746654794163333",
+            "asset": {
+              "currency": false,
+              "appid": 753,
+              "contextid": "6",
+              "id": "4257410538",
+              "classid": "1621912703",
+              "instanceid": "0",
+              "amount": "0",
+              "status": 4,
+              "original_amount": "1",
+              "unowned_id": "6642821158",
+              "unowned_contextid": "6"
+            },
+            "enhanced_appearances": []
+          },
+          "description": {
+            "appid": 753,
+            "classid": "1621912703",
+            "instanceid": "0",
+            "currency": false,
+            "background_color": "",
+            "icon_url": "[masked]",
+            "icon_url_large": "[masked]",
+            "descriptions": [
+              {
+                "type": "text",
+                "value": "blow it up!"
+              },
+              {
+                "type": "text",
+                "value": "This item can no longer be bought or sold on the Community Market."
+              }
+            ],
+            "tradable": true,
+            "actions": [
+              {
+                "link": "https://shared.steamstatic.[masked].jpg",
+                "name": "View Full Size"
+              }
+            ],
+            "owner_descriptions": [],
+            "owner_actions": [
+              {
+                "link": "javascript:GetGooValue( \u0027%contextid%\u0027, \u0027%assetid%\u0027, 448350, 2, 0 )",
+                "name": "#TradingCards_GrindIntoGoo"
+              }
+            ],
+            "fraudwarnings": [],
+            "name": "CAVE",
+            "type": "Case #8 Profile Background",
+            "market_name": "CAVE",
+            "market_hash_name": "448350-CAVE",
+            "market_fee_app": 448350,
+            "market_actions": [],
+            "commodity": true,
+            "market_tradable_restriction": 7,
+            "market_marketable_restriction": 7,
+            "marketable": false,
+            "tags": [],
+            "sealed": false,
+            "sealed_type": 0,
+            "market_bucket_id": "B448350-2"
+          },
+          "purchase": {
+            "received_amount": "1",
+            "received_currencyid": "2020"
+          },
+          "event_type": 3,
+          "time_event": 1528635593913,
+          "time_listing": 1513542003000
+        },
+        {
+          "listing": {
+            "listingid": "2900746654794159363",
+            "asset": {
+              "currency": false,
+              "appid": 753,
+              "contextid": "6",
+              "id": "4257432472",
+              "classid": "2128793922",
+              "instanceid": "0",
+              "amount": "0",
+              "status": 4,
+              "original_amount": "1",
+              "unowned_id": "6642821353",
+              "unowned_contextid": "6"
+            },
+            "enhanced_appearances": []
+          },
+          "description": {
+            "appid": 753,
+            "classid": "2128793922",
+            "instanceid": "0",
+            "currency": false,
+            "background_color": "",
+            "icon_url": "[masked]",
+            "icon_url_large": "[masked]",
+            "descriptions": [
+              {
+                "type": "text",
+                "value": ""
+              },
+              {
+                "type": "text",
+                "value": "\n"
+              },
+              {
+                "type": "html",
+                "value": "Preview: \u003Cimg class=\u0022emoticon\u0022 src=\u0022https://community.steamstatic.com/economy/emoticon/:woodbarrer:\u0022\u003E"
+              }
+            ],
+            "tradable": true,
+            "actions": [],
+            "owner_descriptions": [],
+            "owner_actions": [
+              {
+                "link": "javascript:GetGooValue( \u0027%contextid%\u0027, \u0027%assetid%\u0027, 360890, 13, 0 )",
+                "name": "#TradingCards_GrindIntoGoo"
+              }
+            ],
+            "fraudwarnings": [],
+            "name": ":woodbarrer:",
+            "type": "The Lost Valley Emoticon",
+            "market_name": ":woodbarrer:",
+            "market_hash_name": "360890-:woodbarrer:",
+            "market_fee_app": 360890,
+            "market_actions": [],
+            "commodity": true,
+            "market_tradable_restriction": 7,
+            "market_marketable_restriction": 7,
+            "marketable": true,
+            "tags": [],
+            "sealed": false,
+            "sealed_type": 0,
+            "market_bucket_id": "B360890-13"
+          },
+          "purchase": {
+            "received_amount": "1",
+            "received_currencyid": "2020"
+          },
+          "event_type": 3,
+          "time_event": 1528547517863,
+          "time_listing": 1513542076000
+        },
+        {
+          "listing": {
+            "listingid": "2900746654794154243",
+            "asset": {
+              "currency": false,
+              "appid": 753,
+              "contextid": "6",
+              "id": "4131538814",
+              "classid": "173877000",
+              "instanceid": "0",
+              "amount": "0",
+              "status": 4,
+              "original_amount": "1",
+              "unowned_id": "6642829737",
+              "unowned_contextid": "6"
+            },
+            "enhanced_appearances": []
+          },
+          "description": {
+            "appid": 753,
+            "classid": "173877000",
+            "instanceid": "0",
+            "currency": false,
+            "background_color": "",
+            "icon_url": "[masked]",
+            "icon_url_large": "[masked]",
+            "descriptions": [
+              {
+                "type": "text",
+                "value": "Small but powerful, Castle Crashers Animal Orbs"
+              }
+            ],
+            "tradable": true,
+            "actions": [
+              {
+                "link": "https://shared.steamstatic.[masked].jpg",
+                "name": "View Full Size"
+              }
+            ],
+            "owner_descriptions": [],
+            "owner_actions": [
+              {
+                "link": "javascript:GetGooValue( \u0027%contextid%\u0027, \u0027%assetid%\u0027, 204360, 13, 0 )",
+                "name": "#TradingCards_GrindIntoGoo"
+              }
+            ],
+            "fraudwarnings": [],
+            "name": "Animal Orbs",
+            "type": "Castle Crashers Profile Background",
+            "market_name": "Animal Orbs",
+            "market_hash_name": "204360-Animal Orbs",
+            "market_fee_app": 204360,
+            "market_actions": [],
+            "commodity": true,
+            "market_tradable_restriction": 7,
+            "market_marketable_restriction": 7,
+            "marketable": true,
+            "tags": [],
+            "sealed": false,
+            "sealed_type": 0,
+            "market_bucket_id": "B204360-13"
+          },
+          "purchase": {
+            "received_amount": "6",
+            "received_currencyid": "2020"
+          },
+          "event_type": 3,
+          "time_event": 1528315310570,
+          "time_listing": 1513542128000
+        },
+        {
+          "listing": {
+            "listingid": "2900746654794156283",
+            "asset": {
+              "currency": false,
+              "appid": 753,
+              "contextid": "6",
+              "id": "4131538838",
+              "classid": "503839368",
+              "instanceid": "0",
+              "amount": "0",
+              "status": 4,
+              "original_amount": "1",
+              "unowned_id": "6642829675",
+              "unowned_contextid": "6"
+            },
+            "enhanced_appearances": []
+          },
+          "description": {
+            "appid": 753,
+            "classid": "503839368",
+            "instanceid": "0",
+            "currency": false,
+            "background_color": "",
+            "icon_url": "[masked]",
+            "icon_url_large": "[masked]",
+            "descriptions": [
+              {
+                "type": "text",
+                "value": "AlienSpaceship"
+              },
+              {
+                "type": "text",
+                "value": "\n"
+              },
+              {
+                "type": "html",
+                "value": "Preview: \u003Cimg class=\u0022emoticon\u0022 src=\u0022https://community.steamstatic.com/economy/emoticon/:AlienSpaceship:\u0022\u003E"
+              }
+            ],
+            "tradable": true,
+            "actions": [],
+            "owner_descriptions": [],
+            "owner_actions": [
+              {
+                "link": "javascript:GetGooValue( \u0027%contextid%\u0027, \u0027%assetid%\u0027, 303390, 13, 0 )",
+                "name": "#TradingCards_GrindIntoGoo"
+              }
+            ],
+            "fraudwarnings": [],
+            "name": ":AlienSpaceship:",
+            "type": "Dead Bits Emoticon",
+            "market_name": ":AlienSpaceship:",
+            "market_hash_name": "303390-:AlienSpaceship:",
+            "market_fee_app": 303390,
+            "market_actions": [],
+            "commodity": true,
+            "market_tradable_restriction": 7,
+            "market_marketable_restriction": 7,
+            "marketable": true,
+            "tags": [],
+            "sealed": false,
+            "sealed_type": 0,
+            "market_bucket_id": "B303390-13"
+          },
+          "purchase": {
+            "received_amount": "1",
+            "received_currencyid": "2020"
+          },
+          "event_type": 3,
+          "time_event": 1528306428987,
+          "time_listing": 1513542108000
+        },
+        {
+          "listing": {
+            "listingid": "2900746654794163433",
+            "asset": {
+              "currency": false,
+              "appid": 753,
+              "contextid": "6",
+              "id": "4257410529",
+              "classid": "1621912703",
+              "instanceid": "0",
+              "amount": "0",
+              "status": 4,
+              "original_amount": "1",
+              "unowned_id": "6642821157",
+              "unowned_contextid": "6"
+            },
+            "enhanced_appearances": []
+          },
+          "description": {
+            "appid": 753,
+            "classid": "1621912703",
+            "instanceid": "0",
+            "currency": false,
+            "background_color": "",
+            "icon_url": "[masked]",
+            "icon_url_large": "[masked]",
+            "descriptions": [
+              {
+                "type": "text",
+                "value": "blow it up!"
+              },
+              {
+                "type": "text",
+                "value": "This item can no longer be bought or sold on the Community Market."
+              }
+            ],
+            "tradable": true,
+            "actions": [
+              {
+                "link": "https://shared.steamstatic.[masked].jpg",
+                "name": "View Full Size"
+              }
+            ],
+            "owner_descriptions": [],
+            "owner_actions": [
+              {
+                "link": "javascript:GetGooValue( \u0027%contextid%\u0027, \u0027%assetid%\u0027, 448350, 2, 0 )",
+                "name": "#TradingCards_GrindIntoGoo"
+              }
+            ],
+            "fraudwarnings": [],
+            "name": "CAVE",
+            "type": "Case #8 Profile Background",
+            "market_name": "CAVE",
+            "market_hash_name": "448350-CAVE",
+            "market_fee_app": 448350,
+            "market_actions": [],
+            "commodity": true,
+            "market_tradable_restriction": 7,
+            "market_marketable_restriction": 7,
+            "marketable": false,
+            "tags": [],
+            "sealed": false,
+            "sealed_type": 0,
+            "market_bucket_id": "B448350-2"
+          },
+          "purchase": {
+            "received_amount": "1",
+            "received_currencyid": "2020"
+          },
+          "event_type": 3,
+          "time_event": 1528036823713,
+          "time_listing": 1513542003000
+        },
+        {
+          "listing": {
+            "listingid": "2900746654794163703",
+            "asset": {
+              "currency": false,
+              "appid": 753,
+              "contextid": "6",
+              "id": "4257410543",
+              "classid": "1621912703",
+              "instanceid": "0",
+              "amount": "0",
+              "status": 4,
+              "original_amount": "1",
+              "unowned_id": "6642821135",
+              "unowned_contextid": "6"
+            },
+            "enhanced_appearances": []
+          },
+          "description": {
+            "appid": 753,
+            "classid": "1621912703",
+            "instanceid": "0",
+            "currency": false,
+            "background_color": "",
+            "icon_url": "[masked]",
+            "icon_url_large": "[masked]",
+            "descriptions": [
+              {
+                "type": "text",
+                "value": "blow it up!"
+              },
+              {
+                "type": "text",
+                "value": "This item can no longer be bought or sold on the Community Market."
+              }
+            ],
+            "tradable": true,
+            "actions": [
+              {
+                "link": "https://shared.steamstatic.[masked].jpg",
+                "name": "View Full Size"
+              }
+            ],
+            "owner_descriptions": [],
+            "owner_actions": [
+              {
+                "link": "javascript:GetGooValue( \u0027%contextid%\u0027, \u0027%assetid%\u0027, 448350, 2, 0 )",
+                "name": "#TradingCards_GrindIntoGoo"
+              }
+            ],
+            "fraudwarnings": [],
+            "name": "CAVE",
+            "type": "Case #8 Profile Background",
+            "market_name": "CAVE",
+            "market_hash_name": "448350-CAVE",
+            "market_fee_app": 448350,
+            "market_actions": [],
+            "commodity": true,
+            "market_tradable_restriction": 7,
+            "market_marketable_restriction": 7,
+            "marketable": false,
+            "tags": [],
+            "sealed": false,
+            "sealed_type": 0,
+            "market_bucket_id": "B448350-2"
+          },
+          "purchase": {
+            "received_amount": "1",
+            "received_currencyid": "2020"
+          },
+          "event_type": 3,
+          "time_event": 1528017903690,
+          "time_listing": 1513541992000
+        },
+        {
+          "listing": {
+            "listingid": "2900746654794163593",
+            "asset": {
+              "currency": false,
+              "appid": 753,
+              "contextid": "6",
+              "id": "4257410527",
+              "classid": "1621912703",
+              "instanceid": "0",
+              "amount": "0",
+              "status": 4,
+              "original_amount": "1",
+              "unowned_id": "6642821134",
+              "unowned_contextid": "6"
+            },
+            "enhanced_appearances": []
+          },
+          "description": {
+            "appid": 753,
+            "classid": "1621912703",
+            "instanceid": "0",
+            "currency": false,
+            "background_color": "",
+            "icon_url": "[masked]",
+            "icon_url_large": "[masked]",
+            "descriptions": [
+              {
+                "type": "text",
+                "value": "blow it up!"
+              },
+              {
+                "type": "text",
+                "value": "This item can no longer be bought or sold on the Community Market."
+              }
+            ],
+            "tradable": true,
+            "actions": [
+              {
+                "link": "https://shared.steamstatic.[masked].jpg",
+                "name": "View Full Size"
+              }
+            ],
+            "owner_descriptions": [],
+            "owner_actions": [
+              {
+                "link": "javascript:GetGooValue( \u0027%contextid%\u0027, \u0027%assetid%\u0027, 448350, 2, 0 )",
+                "name": "#TradingCards_GrindIntoGoo"
+              }
+            ],
+            "fraudwarnings": [],
+            "name": "CAVE",
+            "type": "Case #8 Profile Background",
+            "market_name": "CAVE",
+            "market_hash_name": "448350-CAVE",
+            "market_fee_app": 448350,
+            "market_actions": [],
+            "commodity": true,
+            "market_tradable_restriction": 7,
+            "market_marketable_restriction": 7,
+            "marketable": false,
+            "tags": [],
+            "sealed": false,
+            "sealed_type": 0,
+            "market_bucket_id": "B448350-2"
+          },
+          "purchase": {
+            "received_amount": "1",
+            "received_currencyid": "2020"
+          },
+          "event_type": 3,
+          "time_event": 1527733121147,
+          "time_listing": 1513541992000
+        },
+        {
+          "listing": {
+            "listingid": "2900746654794219793",
+            "asset": {
+              "currency": false,
+              "appid": 753,
+              "contextid": "6",
+              "id": "4131540571",
+              "classid": "149792843",
+              "instanceid": "0",
+              "amount": "0",
+              "status": 4,
+              "original_amount": "1",
+              "unowned_id": "6642889664",
+              "unowned_contextid": "6"
+            },
+            "enhanced_appearances": []
+          },
+          "description": {
+            "appid": 753,
+            "classid": "149792843",
+            "instanceid": "0",
+            "currency": false,
+            "background_color": "",
+            "icon_url": "[masked]",
+            "icon_url_large": "[masked]",
+            "descriptions": [
+              {
+                "type": "text",
+                "value": ""
+              }
+            ],
+            "tradable": true,
+            "actions": [
+              {
+                "link": "https://shared.steamstatic.[masked].jpg",
+                "name": "View Full Size"
+              }
+            ],
+            "owner_descriptions": [],
+            "owner_actions": [
+              {
+                "link": "javascript:GetGooValue( \u0027%contextid%\u0027, \u0027%assetid%\u0027, 440, 17, 0 )",
+                "name": "#TradingCards_GrindIntoGoo"
+              }
+            ],
+            "fraudwarnings": [],
+            "name": "Soldier (Profile Background)",
+            "type": "Team Fortress 2 Profile Background",
+            "market_name": "Soldier (Profile Background)",
+            "market_hash_name": "440-Soldier (Profile Background)",
+            "market_fee_app": 440,
+            "market_actions": [],
+            "commodity": true,
+            "market_tradable_restriction": 7,
+            "market_marketable_restriction": 7,
+            "marketable": true,
+            "tags": [],
+            "sealed": false,
+            "sealed_type": 0,
+            "market_bucket_id": "B440-17"
+          },
+          "purchase": {
+            "received_amount": "10",
+            "received_currencyid": "2020"
+          },
+          "event_type": 3,
+          "time_event": 1527722411513,
+          "time_listing": 1513542709000
+        },
+        {
+          "listing": {
+            "listingid": "2900746654794168613",
+            "asset": {
+              "currency": false,
+              "appid": 753,
+              "contextid": "6",
+              "id": "4257454507",
+              "classid": "1860776420",
+              "instanceid": "0",
+              "amount": "0",
+              "status": 4,
+              "original_amount": "1",
+              "unowned_id": "6642813762",
+              "unowned_contextid": "6"
+            },
+            "enhanced_appearances": []
+          },
+          "description": {
+            "appid": 753,
+            "classid": "1860776420",
+            "instanceid": "0",
+            "currency": false,
+            "background_color": "",
+            "icon_url": "[masked]",
+            "icon_url_large": "[masked]",
+            "descriptions": [
+              {
+                "type": "text",
+                "value": "I\u0027m happy now!"
+              },
+              {
+                "type": "text",
+                "value": "\n"
+              },
+              {
+                "type": "html",
+                "value": "Preview: \u003Cimg class=\u0022emoticon\u0022 src=\u0022https://community.steamstatic.com/economy/emoticon/:hiirohappy:\u0022\u003E"
+              }
+            ],
+            "tradable": true,
+            "actions": [],
+            "owner_descriptions": [],
+            "owner_actions": [
+              {
+                "link": "javascript:GetGooValue( \u0027%contextid%\u0027, \u0027%assetid%\u0027, 464960, 12, 0 )",
+                "name": "#TradingCards_GrindIntoGoo"
+              }
+            ],
+            "fraudwarnings": [],
+            "name": ":hiirohappy:",
+            "type": "Hiiro Emoticon",
+            "market_name": ":hiirohappy:",
+            "market_hash_name": "464960-:hiirohappy:",
+            "market_fee_app": 464960,
+            "market_actions": [],
+            "commodity": true,
+            "market_tradable_restriction": 7,
+            "market_marketable_restriction": 7,
+            "marketable": true,
+            "tags": [],
+            "sealed": false,
+            "sealed_type": 0,
+            "market_bucket_id": "B464960-12"
+          },
+          "purchase": {
+            "received_amount": "1",
+            "received_currencyid": "2020"
+          },
+          "event_type": 3,
+          "time_event": 1527605606663,
+          "time_listing": 1513541958000
+        },
+        {
+          "listing": {
+            "listingid": "2900746654794168493",
+            "asset": {
+              "currency": false,
+              "appid": 753,
+              "contextid": "6",
+              "id": "4257454511",
+              "classid": "1860776420",
+              "instanceid": "0",
+              "amount": "0",
+              "status": 4,
+              "original_amount": "1",
+              "unowned_id": "6642813760",
+              "unowned_contextid": "6"
+            },
+            "enhanced_appearances": []
+          },
+          "description": {
+            "appid": 753,
+            "classid": "1860776420",
+            "instanceid": "0",
+            "currency": false,
+            "background_color": "",
+            "icon_url": "[masked]",
+            "icon_url_large": "[masked]",
+            "descriptions": [
+              {
+                "type": "text",
+                "value": "I\u0027m happy now!"
+              },
+              {
+                "type": "text",
+                "value": "\n"
+              },
+              {
+                "type": "html",
+                "value": "Preview: \u003Cimg class=\u0022emoticon\u0022 src=\u0022https://community.steamstatic.com/economy/emoticon/:hiirohappy:\u0022\u003E"
+              }
+            ],
+            "tradable": true,
+            "actions": [],
+            "owner_descriptions": [],
+            "owner_actions": [
+              {
+                "link": "javascript:GetGooValue( \u0027%contextid%\u0027, \u0027%assetid%\u0027, 464960, 12, 0 )",
+                "name": "#TradingCards_GrindIntoGoo"
+              }
+            ],
+            "fraudwarnings": [],
+            "name": ":hiirohappy:",
+            "type": "Hiiro Emoticon",
+            "market_name": ":hiirohappy:",
+            "market_hash_name": "464960-:hiirohappy:",
+            "market_fee_app": 464960,
+            "market_actions": [],
+            "commodity": true,
+            "market_tradable_restriction": 7,
+            "market_marketable_restriction": 7,
+            "marketable": true,
+            "tags": [],
+            "sealed": false,
+            "sealed_type": 0,
+            "market_bucket_id": "B464960-12"
+          },
+          "purchase": {
+            "received_amount": "1",
+            "received_currencyid": "2020"
+          },
+          "event_type": 3,
+          "time_event": 1527605315293,
+          "time_listing": 1513541958000
+        },
+        {
+          "listing": {
+            "listingid": "2900746654794156043",
+            "asset": {
+              "currency": false,
+              "appid": 753,
+              "contextid": "6",
+              "id": "6626779724",
+              "classid": "489544919",
+              "instanceid": "0",
+              "amount": "0",
+              "status": 4,
+              "original_amount": "1",
+              "unowned_id": "6642829672",
+              "unowned_contextid": "6"
+            },
+            "enhanced_appearances": []
+          },
+          "description": {
+            "appid": 753,
+            "classid": "489544919",
+            "instanceid": "0",
+            "currency": false,
+            "background_color": "",
+            "icon_url": "[masked]",
+            "icon_url_large": "[masked]",
+            "descriptions": [
+              {
+                "type": "text",
+                "value": "The fabled purple gem, only revealed to those who are worthy."
+              }
+            ],
+            "tradable": true,
+            "actions": [
+              {
+                "link": "https://shared.steamstatic.[masked].jpg",
+                "name": "View Full Size"
+              }
+            ],
+            "owner_descriptions": [],
+            "owner_actions": [
+              {
+                "link": "javascript:GetGooValue( \u0027%contextid%\u0027, \u0027%assetid%\u0027, 275490, 15, 0 )",
+                "name": "#TradingCards_GrindIntoGoo"
+              }
+            ],
+            "fraudwarnings": [],
+            "name": "Magic Gems",
+            "type": "Canyon Capers Uncommon Profile Background",
+            "market_name": "Magic Gems",
+            "market_hash_name": "275490-Magic Gems",
+            "market_fee_app": 275490,
+            "market_actions": [],
+            "commodity": true,
+            "market_tradable_restriction": 7,
+            "market_marketable_restriction": 7,
+            "marketable": true,
+            "tags": [],
+            "sealed": false,
+            "sealed_type": 0,
+            "market_bucket_id": "B275490-15"
+          },
+          "purchase": {
+            "received_amount": "1",
+            "received_currencyid": "2020"
+          },
+          "event_type": 3,
+          "time_event": 1526518630763,
+          "time_listing": 1513542108000
+        },
+        {
+          "listing": {
+            "listingid": "2900746654794166143",
+            "asset": {
+              "currency": false,
+              "appid": 753,
+              "contextid": "6",
+              "id": "4257413931",
+              "classid": "1665553735",
+              "instanceid": "0",
+              "amount": "0",
+              "status": 4,
+              "original_amount": "1",
+              "unowned_id": "6642813847",
+              "unowned_contextid": "6"
+            },
+            "enhanced_appearances": []
+          },
+          "description": {
+            "appid": 753,
+            "classid": "1665553735",
+            "instanceid": "0",
+            "currency": false,
+            "background_color": "",
+            "icon_url": "[masked]",
+            "icon_url_large": "[masked]",
+            "descriptions": [
+              {
+                "type": "text",
+                "value": "Red\u0027s Knife"
+              },
+              {
+                "type": "text",
+                "value": "\n"
+              },
+              {
+                "type": "html",
+                "value": "Preview: \u003Cimg class=\u0022emoticon\u0022 src=\u0022https://community.steamstatic.com/economy/emoticon/:redsknife:\u0022\u003E"
+              }
+            ],
+            "tradable": true,
+            "actions": [],
+            "owner_descriptions": [],
+            "owner_actions": [
+              {
+                "link": "javascript:GetGooValue( \u0027%contextid%\u0027, \u0027%assetid%\u0027, 453850, 3, 0 )",
+                "name": "#TradingCards_GrindIntoGoo"
+              }
+            ],
+            "fraudwarnings": [],
+            "name": ":redsknife:",
+            "type": "Dear RED - Extended Uncommon Emoticon",
+            "market_name": ":redsknife:",
+            "market_hash_name": "453850-:redsknife:",
+            "market_fee_app": 453850,
+            "market_actions": [],
+            "commodity": true,
+            "market_tradable_restriction": 7,
+            "market_marketable_restriction": 7,
+            "marketable": true,
+            "tags": [],
+            "sealed": false,
+            "sealed_type": 0,
+            "market_bucket_id": "B453850-3"
+          },
+          "purchase": {
+            "received_amount": "2",
+            "received_currencyid": "2020"
+          },
+          "event_type": 3,
+          "time_event": 1522867847133,
+          "time_listing": 1513541985000
+        },
+        {
+          "listing": {
+            "listingid": "2900746654794221853",
+            "asset": {
+              "currency": false,
+              "appid": 753,
+              "contextid": "6",
+              "id": "4257429218",
+              "classid": "2094489394",
+              "instanceid": "0",
+              "amount": "0",
+              "status": 4,
+              "original_amount": "1",
+              "unowned_id": "6642882304",
+              "unowned_contextid": "6"
+            },
+            "enhanced_appearances": []
+          },
+          "description": {
+            "appid": 753,
+            "classid": "2094489394",
+            "instanceid": "0",
+            "currency": false,
+            "background_color": "",
+            "icon_url": "[masked]",
+            "icon_url_large": "[masked]",
+            "descriptions": [
+              {
+                "type": "text",
+                "value": "\u0022See the world, they said! Experience great things, they lured! I ain\u0027t seen nuffin\u0027 but the blood and dirt o\u0027 the poor sod in front of me. Bloody Masters think they\u0027 so high and mighty on their dumb pedost... Pidastal... Platforms! I want my mommy!\u0022\r\n-Minion, probably."
+              }
+            ],
+            "tradable": true,
+            "actions": [
+              {
+                "link": "https://shared.steamstatic.[masked].jpg",
+                "name": "View Full Size"
+              }
+            ],
+            "owner_descriptions": [],
+            "owner_actions": [
+              {
+                "link": "javascript:GetGooValue( \u0027%contextid%\u0027, \u0027%assetid%\u0027, 489520, 13, 0 )",
+                "name": "#TradingCards_GrindIntoGoo"
+              }
+            ],
+            "fraudwarnings": [],
+            "name": "Minion Masters",
+            "type": "Minion Masters Profile Background",
+            "market_name": "Minion Masters",
+            "market_hash_name": "489520-Minion Masters",
+            "market_fee_app": 489520,
+            "market_actions": [],
+            "commodity": true,
+            "market_tradable_restriction": 7,
+            "market_marketable_restriction": 7,
+            "marketable": true,
+            "tags": [],
+            "sealed": false,
+            "sealed_type": 0,
+            "market_bucket_id": "B489520-13"
+          },
+          "purchase": {
+            "received_amount": "9",
+            "received_currencyid": "2020"
+          },
+          "event_type": 3,
+          "time_event": 1522671492317,
+          "time_listing": 1513542680000
+        },
+        {
+          "listing": {
+            "listingid": "1924600944587372857",
+            "asset": {
+              "currency": false,
+              "appid": 433850,
+              "contextid": "1",
+              "id": "169276905793716409",
+              "classid": "2025950739",
+              "instanceid": "0",
+              "amount": "0",
+              "status": 4,
+              "original_amount": "1",
+              "unowned_id": "169276905793716409",
+              "unowned_contextid": "1"
+            },
+            "enhanced_appearances": []
+          },
+          "description": {
+            "appid": 433850,
+            "classid": "2025950739",
+            "instanceid": "0",
+            "currency": false,
+            "icon_url": "",
+            "descriptions": [],
+            "tradable": false,
+            "actions": [],
+            "owner_descriptions": [],
+            "owner_actions": [],
+            "fraudwarnings": [],
+            "name": "",
+            "type": "",
+            "market_name": "",
+            "market_hash_name": "",
+            "market_actions": [],
+            "commodity": false,
+            "marketable": false,
+            "tags": [],
+            "sealed": false,
+            "sealed_type": 0
+          },
+          "purchase": {
+            "paid_amount": "376",
+            "paid_fee": "55",
+            "currencyid": "2020",
+            "added_tax": "0"
+          },
+          "event_type": 4,
+          "time_event": 1522530596110,
+          "time_listing": 1522435459000
+        },
+        {
+          "listing": {
+            "listingid": "1924600944583735697",
+            "asset": {
+              "currency": false,
+              "appid": 433850,
+              "contextid": "1",
+              "id": "169266625897387099",
+              "classid": "1544716812",
+              "instanceid": "0",
+              "amount": "0",
+              "status": 4,
+              "original_amount": "1",
+              "unowned_id": "169266625897387099",
+              "unowned_contextid": "1"
+            },
+            "enhanced_appearances": []
+          },
+          "description": {
+            "appid": 433850,
+            "classid": "1544716812",
+            "instanceid": "0",
+            "currency": false,
+            "icon_url": "",
+            "descriptions": [],
+            "tradable": false,
+            "actions": [],
+            "owner_descriptions": [],
+            "owner_actions": [],
+            "fraudwarnings": [],
+            "name": "",
+            "type": "",
+            "market_name": "",
+            "market_hash_name": "",
+            "market_actions": [],
+            "commodity": false,
+            "marketable": false,
+            "tags": [],
+            "sealed": false,
+            "sealed_type": 0
+          },
+          "purchase": {
+            "paid_amount": "177",
+            "paid_fee": "25",
+            "currencyid": "2020",
+            "added_tax": "0"
+          },
+          "event_type": 4,
+          "time_event": 1522530484973,
+          "time_listing": 1522390807000
+        },
+        {
+          "listing": {
+            "listingid": "1918970719558106177",
+            "asset": {
+              "currency": false,
+              "appid": 433850,
+              "contextid": "1",
+              "id": "169283581793102620",
+              "classid": "2621826724",
+              "instanceid": "0",
+              "amount": "0",
+              "status": 4,
+              "original_amount": "1",
+              "unowned_id": "169283581793102620",
+              "unowned_contextid": "1"
+            },
+            "enhanced_appearances": []
+          },
+          "description": {
+            "appid": 433850,
+            "classid": "2621826724",
+            "instanceid": "0",
+            "currency": false,
+            "icon_url": "",
+            "descriptions": [],
+            "tradable": false,
+            "actions": [],
+            "owner_descriptions": [],
+            "owner_actions": [],
+            "fraudwarnings": [],
+            "name": "",
+            "type": "",
+            "market_name": "",
+            "market_hash_name": "",
+            "market_actions": [],
+            "commodity": false,
+            "marketable": false,
+            "tags": [],
+            "sealed": false,
+            "sealed_type": 0
+          },
+          "purchase": {
+            "paid_amount": "15",
+            "paid_fee": "2",
+            "currencyid": "2020",
+            "added_tax": "0"
+          },
+          "event_type": 4,
+          "time_event": 1522530404537,
+          "time_listing": 1522272539000
+        },
+        {
+          "listing": {
+            "listingid": "1917845545152846371",
+            "asset": {
+              "currency": false,
+              "appid": 433850,
+              "contextid": "1",
+              "id": "169274358371567832",
+              "classid": "1609810839",
+              "instanceid": "0",
+              "amount": "0",
+              "status": 4,
+              "original_amount": "1",
+              "unowned_id": "169274358371567832",
+              "unowned_contextid": "1"
+            },
+            "enhanced_appearances": []
+          },
+          "description": {
+            "appid": 433850,
+            "classid": "1609810839",
+            "instanceid": "0",
+            "currency": false,
+            "icon_url": "",
+            "descriptions": [],
+            "tradable": false,
+            "actions": [],
+            "owner_descriptions": [],
+            "owner_actions": [],
+            "fraudwarnings": [],
+            "name": "",
+            "type": "",
+            "market_name": "",
+            "market_hash_name": "",
+            "market_actions": [],
+            "commodity": false,
+            "marketable": false,
+            "tags": [],
+            "sealed": false,
+            "sealed_type": 0
+          },
+          "purchase": {
+            "paid_amount": "215",
+            "paid_fee": "31",
+            "currencyid": "2020",
+            "added_tax": "0"
+          },
+          "event_type": 4,
+          "time_event": 1522530369083,
+          "time_listing": 1522530337000
+        },
+        {
+          "listing": {
+            "listingid": "2870355667688110834",
+            "asset": {
+              "currency": false,
+              "appid": 433850,
+              "contextid": "1",
+              "id": "169283384587589756",
+              "classid": "2748613238",
+              "instanceid": "0",
+              "amount": "0",
+              "status": 4,
+              "original_amount": "1",
+              "unowned_id": "169283384587589756",
+              "unowned_contextid": "1"
+            },
+            "enhanced_appearances": []
+          },
+          "description": {
+            "appid": 433850,
+            "classid": "2748613238",
+            "instanceid": "0",
+            "currency": false,
+            "icon_url": "",
+            "descriptions": [],
+            "tradable": false,
+            "actions": [],
+            "owner_descriptions": [],
+            "owner_actions": [],
+            "fraudwarnings": [],
+            "name": "",
+            "type": "",
+            "market_name": "",
+            "market_hash_name": "",
+            "market_actions": [],
+            "commodity": false,
+            "marketable": false,
+            "tags": [],
+            "sealed": false,
+            "sealed_type": 0
+          },
+          "purchase": {
+            "paid_amount": "26",
+            "paid_fee": "3",
+            "currencyid": "2020",
+            "added_tax": "0"
+          },
+          "event_type": 4,
+          "time_event": 1522529978170,
+          "time_listing": 1521550589000
+        },
+        {
+          "listing": {
+            "listingid": "1920097344967172313",
+            "asset": {
+              "currency": false,
+              "appid": 433850,
+              "contextid": "1",
+              "id": "169273228641033936",
+              "classid": "2086410275",
+              "instanceid": "0",
+              "amount": "0",
+              "status": 4,
+              "original_amount": "1",
+              "unowned_id": "169273228641033936",
+              "unowned_contextid": "1"
+            },
+            "enhanced_appearances": []
+          },
+          "description": {
+            "appid": 433850,
+            "classid": "2086410275",
+            "instanceid": "0",
+            "currency": false,
+            "icon_url": "",
+            "descriptions": [],
+            "tradable": false,
+            "actions": [],
+            "owner_descriptions": [],
+            "owner_actions": [],
+            "fraudwarnings": [],
+            "name": "",
+            "type": "",
+            "market_name": "",
+            "market_hash_name": "",
+            "market_actions": [],
+            "commodity": false,
+            "marketable": false,
+            "tags": [],
+            "sealed": false,
+            "sealed_type": 0
+          },
+          "purchase": {
+            "paid_amount": "272",
+            "paid_fee": "40",
+            "currencyid": "2020",
+            "added_tax": "0"
+          },
+          "event_type": 4,
+          "time_event": 1522529874447,
+          "time_listing": 1522523431000
+        },
+        {
+          "listing": {
+            "listingid": "1918971445056884812",
+            "asset": {
+              "currency": false,
+              "appid": 433850,
+              "contextid": "1",
+              "id": "169276290709871496",
+              "classid": "1943444775",
+              "instanceid": "0",
+              "amount": "0",
+              "status": 4,
+              "original_amount": "1",
+              "unowned_id": "169276290709871496",
+              "unowned_contextid": "1"
+            },
+            "enhanced_appearances": []
+          },
+          "description": {
+            "appid": 433850,
+            "classid": "1943444775",
+            "instanceid": "0",
+            "currency": false,
+            "icon_url": "",
+            "descriptions": [],
+            "tradable": false,
+            "actions": [],
+            "owner_descriptions": [],
+            "owner_actions": [],
+            "fraudwarnings": [],
+            "name": "",
+            "type": "",
+            "market_name": "",
+            "market_hash_name": "",
+            "market_actions": [],
+            "commodity": false,
+            "marketable": false,
+            "tags": [],
+            "sealed": false,
+            "sealed_type": 0
+          },
+          "purchase": {
+            "paid_amount": "424",
+            "paid_fee": "63",
+            "currencyid": "2020",
+            "added_tax": "0"
+          },
+          "event_type": 4,
+          "time_event": 1522529830107,
+          "time_listing": 1522474201000
+        },
+        {
+          "listing": {
+            "listingid": "1921223244873707424",
+            "asset": {
+              "currency": false,
+              "appid": 433850,
+              "contextid": "1",
+              "id": "169283581810118038",
+              "classid": "2704246229",
+              "instanceid": "0",
+              "amount": "0",
+              "status": 4,
+              "original_amount": "1",
+              "unowned_id": "169283581810118038",
+              "unowned_contextid": "1"
+            },
+            "enhanced_appearances": []
+          },
+          "description": {
+            "appid": 433850,
+            "classid": "2704246229",
+            "instanceid": "0",
+            "currency": false,
+            "icon_url": "",
+            "descriptions": [],
+            "tradable": false,
+            "actions": [],
+            "owner_descriptions": [],
+            "owner_actions": [],
+            "fraudwarnings": [],
+            "name": "",
+            "type": "",
+            "market_name": "",
+            "market_hash_name": "",
+            "market_actions": [],
+            "commodity": false,
+            "marketable": false,
+            "tags": [],
+            "sealed": false,
+            "sealed_type": 0
+          },
+          "purchase": {
+            "paid_amount": "378",
+            "paid_fee": "55",
+            "currencyid": "2020",
+            "added_tax": "0"
+          },
+          "event_type": 4,
+          "time_event": 1522529820940,
+          "time_listing": 1522526478000
+        },
+        {
+          "listing": {
+            "listingid": "1918971445061455102",
+            "asset": {
+              "currency": false,
+              "appid": 433850,
+              "contextid": "1",
+              "id": "169279916068685216",
+              "classid": "2548865388",
+              "instanceid": "0",
+              "amount": "0",
+              "status": 4,
+              "original_amount": "1",
+              "unowned_id": "169279916068685216",
+              "unowned_contextid": "1"
+            },
+            "enhanced_appearances": []
+          },
+          "description": {
+            "appid": 433850,
+            "classid": "2548865388",
+            "instanceid": "0",
+            "currency": false,
+            "icon_url": "",
+            "descriptions": [],
+            "tradable": false,
+            "actions": [],
+            "owner_descriptions": [],
+            "owner_actions": [],
+            "fraudwarnings": [],
+            "name": "",
+            "type": "",
+            "market_name": "",
+            "market_hash_name": "",
+            "market_actions": [],
+            "commodity": false,
+            "marketable": false,
+            "tags": [],
+            "sealed": false,
+            "sealed_type": 0
+          },
+          "purchase": {
+            "paid_amount": "25",
+            "paid_fee": "3",
+            "currencyid": "2020",
+            "added_tax": "0"
+          },
+          "event_type": 4,
+          "time_event": 1522529608410,
+          "time_listing": 1522528305000
+        },
+        {
+          "listing": {
+            "listingid": "1917845545153525001",
+            "asset": {
+              "currency": false,
+              "appid": 433850,
+              "contextid": "1",
+              "id": "169283384588248932",
+              "classid": "2748606435",
+              "instanceid": "0",
+              "amount": "0",
+              "status": 4,
+              "original_amount": "1",
+              "unowned_id": "169283384588248932",
+              "unowned_contextid": "1"
+            },
+            "enhanced_appearances": []
+          },
+          "description": {
+            "appid": 433850,
+            "classid": "2748606435",
+            "instanceid": "0",
+            "currency": false,
+            "icon_url": "",
+            "descriptions": [],
+            "tradable": false,
+            "actions": [],
+            "owner_descriptions": [],
+            "owner_actions": [],
+            "fraudwarnings": [],
+            "name": "",
+            "type": "",
+            "market_name": "",
+            "market_hash_name": "",
+            "market_actions": [],
+            "commodity": false,
+            "marketable": false,
+            "tags": [],
+            "sealed": false,
+            "sealed_type": 0
+          },
+          "purchase": {
+            "paid_amount": "155",
+            "paid_fee": "22",
+            "currencyid": "2020",
+            "added_tax": "0"
+          },
+          "event_type": 4,
+          "time_event": 1522529573013,
+          "time_listing": 1522529570000
+        },
+        {
+          "listing": {
+            "listingid": "1920097344967594443",
+            "asset": {
+              "currency": false,
+              "appid": 578080,
+              "contextid": "2",
+              "id": "1882941922505901116",
+              "classid": "2662539756",
+              "instanceid": "0",
+              "amount": "0",
+              "status": 4,
+              "original_amount": "1",
+              "unowned_id": "1888572230505072156",
+              "unowned_contextid": "2"
+            },
+            "enhanced_appearances": []
+          },
+          "description": {
+            "appid": 578080,
+            "classid": "2662539756",
+            "instanceid": "0",
+            "currency": false,
+            "background_color": "",
+            "icon_url": "[masked]",
+            "icon_url_large": "[masked]",
+            "descriptions": [],
+            "tradable": false,
+            "actions": [],
+            "owner_descriptions": [],
+            "owner_actions": [],
+            "fraudwarnings": [],
+            "name": "Sneakers (Black)",
+            "type": "",
+            "market_name": "Sneakers (Black)",
+            "market_hash_name": "Sneakers (Black)",
+            "market_actions": [],
+            "commodity": true,
+            "market_tradable_restriction": -1,
+            "market_marketable_restriction": 7,
+            "marketable": true,
+            "tags": [],
+            "sealed": false,
+            "sealed_type": 0
+          },
+          "purchase": {
+            "paid_amount": "341",
+            "paid_fee": "51",
+            "currencyid": "2020",
+            "added_tax": "0"
+          },
+          "event_type": 4,
+          "time_event": 1522529158677,
+          "time_listing": 1522529142000
+        },
+        {
+          "listing": {
+            "listingid": "1912215320105333131",
+            "asset": {
+              "currency": false,
+              "appid": 578080,
+              "contextid": "2",
+              "id": "1887441716851989696",
+              "classid": "2662539746",
+              "instanceid": "0",
+              "amount": "0",
+              "status": 4,
+              "original_amount": "1",
+              "unowned_id": "1885193722350679236",
+              "unowned_contextid": "2"
+            },
+            "enhanced_appearances": []
+          },
+          "description": {
+            "appid": 578080,
+            "classid": "2662539746",
+            "instanceid": "0",
+            "currency": false,
+            "background_color": "",
+            "icon_url": "[masked]",
+            "icon_url_large": "[masked]",
+            "descriptions": [],
+            "tradable": false,
+            "actions": [],
+            "owner_descriptions": [],
+            "owner_actions": [],
+            "fraudwarnings": [],
+            "name": "Punk Knuckle Gloves (Black)",
+            "type": "",
+            "market_name": "Punk Knuckle Gloves (Black)",
+            "market_hash_name": "Punk Knuckle Gloves (Black)",
+            "market_actions": [],
+            "commodity": true,
+            "market_tradable_restriction": -1,
+            "market_marketable_restriction": 7,
+            "marketable": true,
+            "tags": [],
+            "sealed": false,
+            "sealed_type": 0
+          },
+          "purchase": {
+            "paid_amount": "103",
+            "paid_fee": "15",
+            "currencyid": "2020",
+            "added_tax": "0"
+          },
+          "event_type": 4,
+          "time_event": 1522528999877,
+          "time_listing": 1522237209000
+        },
+        {
+          "listing": {
+            "listingid": "1922349144779735285",
+            "asset": {
+              "currency": false,
+              "appid": 578080,
+              "contextid": "2",
+              "id": "1890824030312451197",
+              "classid": "2319558546",
+              "instanceid": "0",
+              "amount": "0",
+              "status": 4,
+              "original_amount": "1",
+              "unowned_id": "1890824030312468034",
+              "unowned_contextid": "2"
+            },
+            "enhanced_appearances": []
+          },
+          "description": {
+            "appid": 578080,
+            "classid": "2319558546",
+            "instanceid": "0",
+            "currency": false,
+            "background_color": "",
+            "icon_url": "[masked]",
+            "icon_url_large": "[masked]",
+            "descriptions": [],
+            "tradable": false,
+            "actions": [],
+            "owner_descriptions": [],
+            "owner_actions": [],
+            "fraudwarnings": [],
+            "name": "Twitch Prime Combat Pants",
+            "type": "",
+            "market_name": "Twitch Prime Combat Pants",
+            "market_hash_name": "Twitch Prime Combat Pants",
+            "market_actions": [],
+            "commodity": true,
+            "market_tradable_restriction": -1,
+            "market_marketable_restriction": 7,
+            "marketable": true,
+            "tags": [],
+            "sealed": false,
+            "sealed_type": 0
+          },
+          "purchase": {
+            "paid_amount": "182",
+            "paid_fee": "27",
+            "currencyid": "2020",
+            "added_tax": "0"
+          },
+          "event_type": 4,
+          "time_event": 1522528878563,
+          "time_listing": 1522527504000
+        },
+        {
+          "listing": {
+            "listingid": "1923475044686993696",
+            "asset": {
+              "currency": false,
+              "appid": 578080,
+              "contextid": "2",
+              "id": "1530511068876939522",
+              "classid": "2319558547",
+              "instanceid": "0",
+              "amount": "0",
+              "status": 4,
+              "original_amount": "1",
+              "unowned_id": "1889698130412925663",
+              "unowned_contextid": "2"
+            },
+            "enhanced_appearances": []
+          },
+          "description": {
+            "appid": 578080,
+            "classid": "2319558547",
+            "instanceid": "0",
+            "currency": false,
+            "background_color": "",
+            "icon_url": "[masked]",
+            "icon_url_large": "[masked]",
+            "descriptions": [],
+            "tradable": false,
+            "actions": [],
+            "owner_descriptions": [],
+            "owner_actions": [],
+            "fraudwarnings": [],
+            "name": "Twitch Prime Balaclava",
+            "type": "",
+            "market_name": "Twitch Prime Balaclava",
+            "market_hash_name": "Twitch Prime Balaclava",
+            "market_actions": [],
+            "commodity": true,
+            "market_tradable_restriction": -1,
+            "market_marketable_restriction": 7,
+            "marketable": true,
+            "tags": [],
+            "sealed": false,
+            "sealed_type": 0
+          },
+          "purchase": {
+            "paid_amount": "905",
+            "paid_fee": "135",
+            "currencyid": "2020",
+            "added_tax": "0"
+          },
+          "event_type": 4,
+          "time_event": 1522528836467,
+          "time_listing": 1522528514000
+        },
+        {
+          "listing": {
+            "listingid": "1920097344966750753",
+            "asset": {
+              "currency": false,
+              "appid": 578080,
+              "contextid": "2",
+              "id": "3330837964930096437",
+              "classid": "2225520940",
+              "instanceid": "0",
+              "amount": "0",
+              "status": 4,
+              "original_amount": "1",
+              "unowned_id": "1893075830125633580",
+              "unowned_contextid": "2"
+            },
+            "enhanced_appearances": []
+          },
+          "description": {
+            "appid": 578080,
+            "classid": "2225520940",
+            "instanceid": "0",
+            "currency": false,
+            "background_color": "",
+            "icon_url": "[masked]",
+            "icon_url_large": "[masked]",
+            "descriptions": [],
+            "tradable": false,
+            "actions": [],
+            "owner_descriptions": [],
+            "owner_actions": [],
+            "fraudwarnings": [],
+            "name": "Padded Jacket (Purple)",
+            "type": "",
+            "market_name": "Padded Jacket (Purple)",
+            "market_hash_name": "Padded Jacket (Purple)",
+            "market_actions": [],
+            "commodity": true,
+            "market_tradable_restriction": -1,
+            "market_marketable_restriction": 7,
+            "marketable": true,
+            "tags": [],
+            "sealed": false,
+            "sealed_type": 0
+          },
+          "purchase": {
+            "paid_amount": "50",
+            "paid_fee": "7",
+            "currencyid": "2020",
+            "added_tax": "0"
+          },
+          "event_type": 4,
+          "time_event": 1522528816277,
+          "time_listing": 1522518092000
+        },
+        {
+          "listing": {
+            "listingid": "2900746654794163863",
+            "asset": {
+              "currency": false,
+              "appid": 753,
+              "contextid": "6",
+              "id": "4257410548",
+              "classid": "1623682198",
+              "instanceid": "0",
+              "amount": "0",
+              "status": 4,
+              "original_amount": "1",
+              "unowned_id": "6642821132",
+              "unowned_contextid": "6"
+            },
+            "enhanced_appearances": []
+          },
+          "description": {
+            "appid": 753,
+            "classid": "1623682198",
+            "instanceid": "0",
+            "currency": false,
+            "background_color": "",
+            "icon_url": "[masked]",
+            "icon_url_large": "[masked]",
+            "descriptions": [
+              {
+                "type": "text",
+                "value": "4 level"
+              },
+              {
+                "type": "text",
+                "value": "This item can no longer be bought or sold on the Community Market."
+              }
+            ],
+            "tradable": true,
+            "actions": [
+              {
+                "link": "https://shared.steamstatic.[masked].jpg",
+                "name": "View Full Size"
+              }
+            ],
+            "owner_descriptions": [],
+            "owner_actions": [
+              {
+                "link": "javascript:GetGooValue( \u0027%contextid%\u0027, \u0027%assetid%\u0027, 448350, 4, 0 )",
+                "name": "#TradingCards_GrindIntoGoo"
+              }
+            ],
+            "fraudwarnings": [],
+            "name": "Snow",
+            "type": "Case #8 Rare Profile Background",
+            "market_name": "Snow",
+            "market_hash_name": "448350-Snow",
+            "market_fee_app": 448350,
+            "market_actions": [],
+            "commodity": true,
+            "market_tradable_restriction": 7,
+            "market_marketable_restriction": 7,
+            "marketable": false,
+            "tags": [],
+            "sealed": false,
+            "sealed_type": 0,
+            "market_bucket_id": "B448350-4"
+          },
+          "purchase": {
+            "received_amount": "1",
+            "received_currencyid": "2020"
+          },
+          "event_type": 3,
+          "time_event": 1522522716997,
+          "time_listing": 1513541992000
+        },
+        {
+          "listing": {
+            "listingid": "2900746654794154103",
+            "asset": {
+              "currency": false,
+              "appid": 753,
+              "contextid": "6",
+              "id": "4131540617",
+              "classid": "905646183",
+              "instanceid": "0",
+              "amount": "0",
+              "status": 4,
+              "original_amount": "1",
+              "unowned_id": "6642829733",
+              "unowned_contextid": "6"
+            },
+            "enhanced_appearances": []
+          },
+          "description": {
+            "appid": 753,
+            "classid": "905646183",
+            "instanceid": "0",
+            "currency": false,
+            "background_color": "",
+            "icon_url": "[masked]",
+            "icon_url_large": "[masked]",
+            "descriptions": [
+              {
+                "type": "text",
+                "value": "Blue Light Orb to collect in level"
+              },
+              {
+                "type": "text",
+                "value": "\n"
+              },
+              {
+                "type": "html",
+                "value": "Preview: \u003Cimg class=\u0022emoticon\u0022 src=\u0022https://community.steamstatic.com/economy/emoticon/:bluelightorb:\u0022\u003E"
+              }
+            ],
+            "tradable": true,
+            "actions": [],
+            "owner_descriptions": [],
+            "owner_actions": [
+              {
+                "link": "javascript:GetGooValue( \u0027%contextid%\u0027, \u0027%assetid%\u0027, 204180, 14, 0 )",
+                "name": "#TradingCards_GrindIntoGoo"
+              }
+            ],
+            "fraudwarnings": [],
+            "name": ":bluelightorb:",
+            "type": "Waveform Emoticon",
+            "market_name": ":bluelightorb:",
+            "market_hash_name": "204180-:bluelightorb:",
+            "market_fee_app": 204180,
+            "market_actions": [],
+            "commodity": true,
+            "market_tradable_restriction": 7,
+            "market_marketable_restriction": 7,
+            "marketable": true,
+            "tags": [],
+            "sealed": false,
+            "sealed_type": 0,
+            "market_bucket_id": "B204180-14"
+          },
+          "purchase": {
+            "received_amount": "1",
+            "received_currencyid": "2020"
+          },
+          "event_type": 3,
+          "time_event": 1522462143567,
+          "time_listing": 1513542128000
+        },
+        {
+          "listing": {
+            "listingid": "2900746654794321573",
+            "asset": {
+              "currency": false,
+              "appid": 433850,
+              "contextid": "1",
+              "id": "169274358346723953",
+              "classid": "2086463997",
+              "instanceid": "0",
+              "amount": "0",
+              "status": 4,
+              "original_amount": "1",
+              "unowned_id": "169274358346723953",
+              "unowned_contextid": "1"
+            },
+            "enhanced_appearances": []
+          },
+          "description": {
+            "appid": 433850,
+            "classid": "2086463997",
+            "instanceid": "0",
+            "currency": false,
+            "icon_url": "",
+            "descriptions": [],
+            "tradable": false,
+            "actions": [],
+            "owner_descriptions": [],
+            "owner_actions": [],
+            "fraudwarnings": [],
+            "name": "",
+            "type": "",
+            "market_name": "",
+            "market_hash_name": "",
+            "market_actions": [],
+            "commodity": false,
+            "marketable": false,
+            "tags": [],
+            "sealed": false,
+            "sealed_type": 0
+          },
+          "purchase": {
+            "received_amount": "1",
+            "received_currencyid": "2020"
+          },
+          "event_type": 3,
+          "time_event": 1520866392453,
+          "time_listing": 1513544349000
+        },
+        {
+          "listing": {
+            "listingid": "2900746654794321683",
+            "asset": {
+              "currency": false,
+              "appid": 433850,
+              "contextid": "1",
+              "id": "169276111790923178",
+              "classid": "2086463997",
+              "instanceid": "0",
+              "amount": "0",
+              "status": 4,
+              "original_amount": "1",
+              "unowned_id": "169276111790923178",
+              "unowned_contextid": "1"
+            },
+            "enhanced_appearances": []
+          },
+          "description": {
+            "appid": 433850,
+            "classid": "2086463997",
+            "instanceid": "0",
+            "currency": false,
+            "icon_url": "",
+            "descriptions": [],
+            "tradable": false,
+            "actions": [],
+            "owner_descriptions": [],
+            "owner_actions": [],
+            "fraudwarnings": [],
+            "name": "",
+            "type": "",
+            "market_name": "",
+            "market_hash_name": "",
+            "market_actions": [],
+            "commodity": false,
+            "marketable": false,
+            "tags": [],
+            "sealed": false,
+            "sealed_type": 0
+          },
+          "purchase": {
+            "received_amount": "1",
+            "received_currencyid": "2020"
+          },
+          "event_type": 3,
+          "time_event": 1520866392337,
+          "time_listing": 1513544349000
+        },
+        {
+          "listing": {
+            "listingid": "2900746654794218313",
+            "asset": {
+              "currency": false,
+              "appid": 753,
+              "contextid": "6",
+              "id": "6632556670",
+              "classid": "2014044449",
+              "instanceid": "0",
+              "amount": "0",
+              "status": 4,
+              "original_amount": "1",
+              "unowned_id": "6642889687",
+              "unowned_contextid": "6"
+            },
+            "enhanced_appearances": []
+          },
+          "description": {
+            "appid": 753,
+            "classid": "2014044449",
+            "instanceid": "0",
+            "currency": false,
+            "background_color": "",
+            "icon_url": "[masked]",
+            "icon_url_large": "[masked]",
+            "descriptions": [
+              {
+                "type": "text",
+                "value": "The head of the house."
+              }
+            ],
+            "tradable": true,
+            "actions": [],
+            "owner_descriptions": [],
+            "owner_actions": [
+              {
+                "link": "https://steamcommunity.[masked]?border=1",
+                "name": "#Profile_ViewBadgeProgress"
+              },
+              {
+                "link": "javascript:GetGooValue( \u0027%contextid%\u0027, \u0027%assetid%\u0027, 353550, 7, 1 )",
+                "name": "#TradingCards_GrindIntoGoo"
+              }
+            ],
+            "fraudwarnings": [],
+            "name": "Lady Caravan (Foil)",
+            "type": "House of Caravan Foil Trading Card",
+            "market_name": "Lady Caravan (Foil)",
+            "market_hash_name": "353550-Lady Caravan (Foil)",
+            "market_fee_app": 353550,
+            "market_actions": [],
+            "commodity": true,
+            "market_tradable_restriction": 7,
+            "market_marketable_restriction": 7,
+            "marketable": true,
+            "tags": [],
+            "sealed": false,
+            "sealed_type": 0,
+            "market_bucket_id": "B353550-7-1"
+          },
+          "purchase": {
+            "received_amount": "17",
+            "received_currencyid": "2020"
+          },
+          "event_type": 3,
+          "time_event": 1520777083413,
+          "time_listing": 1513542717000
+        }
+      ]
+    }
+  }
+}
