@@ -21,6 +21,17 @@ An installed add-on can have a tab of its own, right after **Plugins** - the [re
 authenticator is in gamer.farm, and is covered on [the Authenticator page](trades.md#the-authenticator-page). **Phone** has everything for opening the dashboard on your
 phone (see [below](#using-the-dashboard-from-another-device)).
 
+**Market** shows an account's own listings on the Steam market: pick the account, and each listing has what a buyer
+pays, what you get after Steam's fees, and how it stands (*waiting for your phone*, *can change at 19:23*). **Change
+price** opens a small box: type the new price - what a buyer pays - and it shows what you'd get and whether it needs a
+confirmation before anything changes. A higher price changes right away. A lower one needs a confirmation: the
+account's authenticator confirms it when it's in gamer.farm, otherwise you confirm it in the Steam app, and until then
+the old price stays. The listing is never taken down. Steam lets a listing's price change only every so often, and
+never while a new price waits - the button is greyed out and says why. **Undo** drops a new price that's still
+waiting. It's the [`market price`](COMMANDS.md) command as a page, with the same checks, and like it works **only in
+the dashboard opened on the PC gamer.farm runs on** - not from a phone, the internet or farm.gamer.mom. The list is
+read from Steam when you open the tab, pick an account or press Refresh, never by itself.
+
 **Log** is live, with search, level chips (Debug is hidden by default), an account filter, Follow and Copy. Lines in a
 row of the same kind from one account are one row that updates in place: items into gems ("turned 14 items into 1,080
 gems"), an account's status every few minutes ("×6 playing Counter-Strike 2 · 8m left · 2h10m today") and an update's
@@ -329,6 +340,7 @@ couldn't take your items or your account:
 - **Items leaving:** trades (accept, decline, cancel), sending items, confirmations, card swaps on, selling or relisting
   now, matching cards between your accounts, and where items are sent or who may trade with you
 - **The money limits:** how much may be spent a day or a week, price ceilings, what's always kept
+- **Market prices:** the Market tab isn't there - a listing's price changes only in the app's own dashboard on this PC
 - **The sign-in:** adding or removing an account, the Steam login and password, Steam Guard codes (never even shown),
   QR sign-in, authenticator secrets, answering a sign-in question, Open in Steam, product keys waiting
 - **Running code:** installing updates, how and when updates install by themselves, add-ons and plugins, restoring a

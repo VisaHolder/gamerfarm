@@ -31747,6 +31747,9 @@ IssueChecks.Run(Check);
 // ── 2.1.8: changing a listing's price where it stands (see PriceChangeChecks) ───────────────────────────────────────────
 await PriceChangeChecks.RunAsync(Check);
 
+// ── 2.1.8: the dashboard's Market page - listings and a price changed where it stands (see MarketPageChecks) ─────────────
+await MarketPageChecks.RunAsync(Check);
+
 // ── 2.1.0: fewer writes to disk (see DiskWriteChecks) ─────────────────────────────────────────────────────────────────
 await DiskWriteChecks.RunAsync(Check);
 

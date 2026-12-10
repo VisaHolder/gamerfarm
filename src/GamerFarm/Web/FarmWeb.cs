@@ -174,6 +174,9 @@ public static class FarmWeb {
 		["POST /api/login"] = Access.Refused,
 		["POST /api/login/code"] = Access.Refused,
 		["POST /api/signin-link"] = Access.Refused,   // 2.0.2: a sign-in link is a whole dashboard session
+		["GET /api/market/listings"] = Access.Refused,   // 2.1.8: the Market page changes money - at this PC only, like 'market price'
+		["POST /api/market/price"] = Access.Refused,
+		["POST /api/market/price/undo"] = Access.Refused,
 		["POST /api/addons/install"] = Access.Refused,
 		["POST /api/addons/remove"] = Access.Refused,
 		["POST /api/plugins/press"] = Access.Refused,

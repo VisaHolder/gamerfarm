@@ -1056,6 +1056,46 @@ button.danger:disabled { opacity: .4; cursor: not-allowed; filter: none; }
   .auth-buttons { flex-direction: row; width: 100%; }
   .auth-buttons button { flex: 1; }
 }
+
+/* ── 2.1.8: the Market page - an account's listings, and a price changed where it stands ─── */
+.mk-bar { display: flex; align-items: center; gap: 10px; margin-top: var(--s3); min-height: 30px; }
+.mk-table { margin-top: var(--s2); }
+.mk-table th.num, .mk-table td.num { text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.mk-table td.mk-item { min-width: 0; overflow-wrap: anywhere; }
+.mk-table td.mk-item b { display: block; font-weight: 600; color: var(--text); }
+.mk-table td.mk-item span, .mk-table .mk-to { display: block; }
+.mk-table td.mk-status, .mk-table th.mk-status { white-space: nowrap; padding-left: var(--s4); }
+.mk-table th.num, .mk-table td.num { padding-left: var(--s4); }
+.mk-table td.num.muted { color: var(--muted); }
+.mk-table td.mk-act { text-align: right; white-space: nowrap; width: 1%; padding-right: 0; }
+.mk-hold { margin: var(--s3) 0 0; padding: 8px 12px; border-left: 3px solid var(--warn); background: var(--panel2); font-size: 13px; }
+.mk-problem { padding: 22px 0; text-align: center; font-size: 13px; }
+.mk-problem p { margin: 0 0 var(--s3); overflow-wrap: anywhere; }
+/* The Change price dialog: the item, one box for the price with its currency beside it, then the two figures. */
+.mk-pop .mk-what { margin: 0; overflow-wrap: anywhere; }
+.mk-pop .mk-now { margin: 2px 0 var(--s4); }
+.mk-pop .mk-label { display: block; font-size: 13px; color: var(--text); margin-bottom: 6px; }
+.mk-pop .mk-input { display: flex; align-items: center; gap: 10px; margin-bottom: var(--s3); }
+.mk-pop .mk-input input { max-width: 160px; font-size: 16px; font-variant-numeric: tabular-nums; }
+.mk-pop .mk-hint, .mk-pop .mk-how { margin: 0; }
+.mk-pop .mk-no { margin: 0; padding: 8px 12px; border-left: 3px solid var(--bad); background: var(--panel2); font-size: 13px; }
+.mk-pop #mkPreview { min-height: 132px; }
+@media (max-width: 640px) {
+  /* No room for five columns: each listing a block - its name, then the two figures with their labels, then its
+     status and its button. */
+  .mk-table, .mk-table tbody { display: block; }
+  .mk-table thead { display: none; }
+  .mk-table tr { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 6px 12px; padding: 12px 0; border-bottom: 1px solid var(--line); }
+  .mk-table tr:last-child { border-bottom: 0; }
+  .mk-table td, .mk-table td.num, .mk-table td.mk-status { border: 0; padding: 0; }
+  .mk-table td.mk-item { grid-column: 1 / -1; }
+  .mk-table td.num { text-align: left; white-space: normal; }
+  .mk-table td.num::before { content: attr(data-label); display: block; color: var(--muted); font-size: 12px; }
+  .mk-table td.mk-status { align-self: center; white-space: normal; }
+  .mk-table td.mk-act { width: auto; align-self: center; }
+  .mk-table td.mk-act button { padding: 8px 12px; }
+  .mk-pop .mk-input input { max-width: none; flex: 1; }
+}
 /* What a row is worth across a whole week, beside the mixed-day share you type. Quiet and narrow: it is a
    sanity check on the number to its left, not a second figure competing with it for attention. */
 .field .ctl .wweek {

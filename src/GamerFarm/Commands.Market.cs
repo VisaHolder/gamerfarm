@@ -6,6 +6,9 @@ namespace GamerFarm;
 
 /// <summary>2.1.4: 'market raw' - one of the rebuilt market's own answers saved, masked, for checking by hand. 2.1.8: 'market price'.</summary>
 public static partial class Commands {
+	/// <summary>What 'market' answers anywhere it isn't allowed - and the dashboard's Market page, for the same reason.</summary>
+	internal const string MarketOnlyHere = "'market' only works at this PC - in the gamer.farm window or its console, or the dashboard opened on this PC (or signed in with its password)";
+
 	/// <summary>
 	/// 'market raw &lt;account&gt; listings|history|orders|billing': one read-only GET of that query, the answer masked into a
 	/// file in the logs folder (<see cref="MarketRaw"/>); the reply is the file and its size, never the answer. Only at this
@@ -16,7 +19,7 @@ public static partial class Commands {
 		const string Usage = "market raw <account> listings|history|orders|billing | market price <account> [listing] [new price] [confirm|undo]";
 
 		if (!mayRead || ((rest.Length > 0) && rest[0].Equals("price", StringComparison.OrdinalIgnoreCase) && !mayChange)) {
-			return "'market' only works at this PC - in the gamer.farm window or its console, or the dashboard opened on this PC (or signed in with its password)";
+			return MarketOnlyHere;
 		}
 
 		if ((rest.Length >= 2) && rest[0].Equals("price", StringComparison.OrdinalIgnoreCase)) {
@@ -60,19 +63,15 @@ public static partial class Commands {
 			return NoSuchAccount(mgr, words[0]);
 		}
 
-		if (!bot.IsOnline || !bot.Web.Ready) {
-			return $"{bot.Name}: not logged in";
+		// The steps and checks are PriceDesk's - the dashboard's Market page goes through the very same ones.
+		(PriceDesk.Opened? opened, string? closed) = await PriceDesk.OpenAsync(bot, ct).ConfigureAwait(false);
+
+		if (opened == null) {
+			return closed!;
 		}
 
-		if (bot.WalletCurrency == SteamKit2.ECurrencyCode.Invalid) {
-			return new Said("{0}: Steam hasn't said this account's wallet currency yet - try again in a minute", bot.Name).ToString();
-		}
-
-		int currency = (int) bot.WalletCurrency;
-
-		if (await Seller.ListingsAsync(bot, ct).ConfigureAwait(false) is not { } listings) {
-			return new Said("{0}: Steam wouldn't say what's listed - try again in a while", bot.Name).ToString();
-		}
+		int currency = opened.Currency;
+		List<Seller.Listing> listings = opened.Listings;
 
 		List<string> rest = [.. words[1..]];
 		bool confirm = (rest.Count > 0) && rest[^1].Equals("confirm", StringComparison.OrdinalIgnoreCase);
@@ -113,25 +112,9 @@ public static partial class Commands {
 		}
 
 		Seller.Listing listing = found[0];
-		string card = Seller.CardName(listing.Hash);
 
 		if (undo) {
-			if (!listing.PendingPriceChange) {
-				return new Said("{0}: no new price is waiting on {1}", bot.Name, card).ToString();
-			}
-
-			bool? dropped = await Seller.DiscardPriceChangeAsync(bot, listing, ct).ConfigureAwait(false);
-			Said said = dropped switch {
-				true => new Said("dropped the new price waiting on {0} - it stays at {1}", card, Spare.Money(BuyerOf(listing), currency)),
-				false => new Said("Steam wouldn't drop the new price waiting on {0} - cancel it in the Steam app", card),
-				null => new Said("Steam's answer wasn't clear - nothing more done; check the listing on Steam")
-			};
-
-			if (dropped == true) {
-				Log.Info(said, bot.Name);
-			}
-
-			return $"{bot.Name}: {said}";
+			return (await PriceDesk.UndoAsync(bot, listing, currency, ct).ConfigureAwait(false)).Text;
 		}
 
 		if (newBuyer is not int wanted) {
@@ -139,77 +122,31 @@ public static partial class Commands {
 				+ "  " + new Said("'market price {0} {1} <new price>' shows what a new price would be - the price a buyer pays", bot.Name, listing.Id).ToString();
 		}
 
-		if (MarketHold.Blocked(bot) is { } held) {
-			return $"{bot.Name}: {held}";
+		(PriceDesk.Plan? plan, string? refused) = PriceDesk.PlanFor(bot, listing, currency, wanted, DateTime.UtcNow);
+
+		if (plan == null) {
+			return refused!;
 		}
-
-		if (listing.AwaitingConfirmation || listing.OnHold) {
-			return new Said("{0}: {1} isn't up on the market yet - only a listing that's up can change its price", bot.Name, card).ToString();
-		}
-
-		if (Seller.PriceChangeBlocked(listing, DateTime.UtcNow) is { } blocked) {
-			return new Said("{0}: {1} - {2}", bot.Name, card, Seller.NotChangedWhy(blocked)).ToString();
-		}
-
-		if (Seller.ListingCurrency(listing, currency) == null) {
-			return new Said("{0}: {1} isn't listed in this account's wallet currency - change it on Steam's market page", bot.Name, card).ToString();
-		}
-
-		int receive = Seller.ReceiveFor(wanted);
-
-		if (receive < 1) {
-			return new Said("{0}: too low - the least a buyer can pay is {1}", bot.Name, Spare.Money(3, currency)).ToString();
-		}
-
-		int buyer = receive + Seller.FeesFor(receive), from = BuyerOf(listing);
-
-		if (receive == listing.YouGetCents) {
-			return new Said("{0}: {1} is at {2} already · you get {3}", bot.Name, card, Spare.Money(from, currency), Spare.Money(receive, currency)).ToString();
-		}
-
-		bool lower = receive < listing.YouGetCents;
 
 		if (!confirm) {
 			StringBuilder sb = new();
-			sb.AppendLine(new Said("{0}: {1} ({2}) from {3} to {4} · you get {5} (now {6})", bot.Name, card, GameNames.Of(listing.Game), Spare.Money(from, currency),
-				Spare.Money(buyer, currency), Spare.Money(receive, currency), Spare.Money(listing.YouGetCents, currency)).ToString());
+			sb.AppendLine(new Said("{0}: {1} ({2}) from {3} to {4} · you get {5} (now {6})", bot.Name, plan.Card, GameNames.Of(listing.Game), Spare.Money(plan.From, currency),
+				Spare.Money(plan.Buyer, currency), Spare.Money(plan.Receive, currency), Spare.Money(listing.YouGetCents, currency)).ToString());
 
-			if (lower) {
-				sb.AppendLine("  " + (bot.CanConfirmTrades ? new Said("a lower price needs a confirmation - its authenticator here confirms it") : new Said("a lower price needs a confirmation - in the Steam app on your phone")).ToString());
+			if (plan.Lower) {
+				sb.AppendLine("  " + (plan.ConfirmsHere ? new Said("a lower price needs a confirmation - its authenticator here confirms it") : new Said("a lower price needs a confirmation - in the Steam app on your phone")).ToString());
 			}
 
-			if (receive < SpareRules.From(bot.Cfg).MinSaleCents) {
-				sb.AppendLine("  " + new Said("under your \"Only sell if you get at least\" ({0})", Spare.Money(SpareRules.From(bot.Cfg).MinSaleCents, currency)).ToString());
+			if (plan.UnderMinSale > 0) {
+				sb.AppendLine("  " + new Said("under your \"Only sell if you get at least\" ({0})", Spare.Money(plan.UnderMinSale, currency)).ToString());
 			}
 
-			sb.Append("  " + new Said("'market price {0} {1} {2} confirm' changes it", bot.Name, listing.Id, Spare.Money(buyer)).ToString());
+			sb.Append("  " + new Said("'market price {0} {1} {2} confirm' changes it", bot.Name, listing.Id, Spare.Money(plan.Buyer)).ToString());
 
 			return sb.ToString();
 		}
 
-		Seller.PriceChangeAnswer answer = await Seller.ChangePriceAsync(bot, listing, receive, ct).ConfigureAwait(false);
-
-		if (!answer.Taken) {
-			return answer.Outcome == Seller.PriceChange.NotThere
-				? new Said("{0}: price not changed - Steam's market doesn't take price changes right now; take it down and list it again on Steam's market page", bot.Name).ToString()
-				: new Said("{0}: price not changed - {1}", bot.Name, Seller.NotChangedWhy(answer)).ToString();
-		}
-
-		Seller.PriceChange how = answer.Outcome;
-
-		if ((how == Seller.PriceChange.NeedsPhone) && bot.CanConfirmTrades && ((await Seller.ConfirmPriceChangesAsync(bot, [listing.Id], ct).ConfigureAwait(false)).Count > 0)) {
-			how = Seller.PriceChange.Changed;
-		}
-
-		OurListings.PriceChanged(bot.Name, listing, receive, buyer, DateTime.UtcNow, how != Seller.PriceChange.Changed);
-		Said done = Seller.ChangedSaid(card, from, buyer, receive, currency, how);
-		Log.Info(done, bot.Name);
-
-		if (how == Seller.PriceChange.NeedsPhone) {
-			Log.Attention(new Said("{0} new market price(s) to confirm in the Steam app", 1), bot.Name);
-		}
-
-		return $"{bot.Name}: {done}";
+		return (await PriceDesk.ChangeAsync(bot, plan, currency, ct).ConfigureAwait(false)).Text;
 	}
 
 	/// <summary>A price as typed - "0.04", "0,04", ".04" - in cents; null when it isn't one, or isn't above nothing.</summary>
@@ -237,9 +174,6 @@ public static partial class Commands {
 		return exact.Count > 0 ? exact : [.. listings.Where(l => Seller.CardName(l.Hash).Contains(n, StringComparison.OrdinalIgnoreCase))];
 	}
 
-	/// <summary>What a buyer pays for a listing: as Steam says it, else worked out from what the seller gets.</summary>
-	private static int BuyerOf(Seller.Listing l) => l.BuyerCents > 0 ? l.BuyerCents : l.YouGetCents + Seller.FeesFor(l.YouGetCents);
-
 	/// <summary>"  8966930136410206764  Scout (Team Fortress 2)  0.09 CAD · you get 0.07 CAD  · price can change again at 14:20".</summary>
 	private static string ListingLine(Seller.Listing l, int currency, DateTime now) {
 		Said? state = l.AwaitingConfirmation ? new Said("waiting to be confirmed as a new listing")
@@ -247,7 +181,7 @@ public static partial class Commands {
 			: Seller.PriceChangeBlocked(l, now) is { } blocked ? Seller.NotChangedWhy(blocked)
 			: null;
 
-		return $"  {l.Id}  {Seller.CardName(l.Hash)} ({GameNames.Of(l.Game)})  " + new Said("{0} · you get {1}", Spare.Money(BuyerOf(l), currency), Spare.Money(l.YouGetCents, currency))
+		return $"  {l.Id}  {Seller.CardName(l.Hash)} ({GameNames.Of(l.Game)})  " + new Said("{0} · you get {1}", Spare.Money(PriceDesk.BuyerOf(l), currency), Spare.Money(l.YouGetCents, currency))
 			+ (state is { } s ? $"  · {s}" : "");
 	}
 

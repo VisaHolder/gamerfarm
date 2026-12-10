@@ -502,6 +502,7 @@ function go(name) {
   if (name === 'plugins') loadPlugins();
   if (name === 'auth') openAuth();
   if (name !== 'auth') closeAuth();
+  if (name === 'market') openMarket();
   if (name === 'phone') { renderPhone(); loadConfig().catch(() => {}).then(() => loadPhone(true)); }
   render();
   return ready;
@@ -617,6 +618,8 @@ function render() {
 
   renderAlerts();
 
+  // The Market tab opened before the accounts were known (a reload on it): its first look, now that they are.
+  if (view === 'market' && !mkPick && bots.length) openMarket();
   if (view === 'overview') renderOverview();
   if (view === 'accounts') renderAccounts();
 }
@@ -2253,6 +2256,296 @@ async function authAct(accept, ids) {
     authSelected = new Set();
     loadConfirmations(false);
   }
+}
+
+// ── market listings ───────────────────────────────────────────────────────
+// 2.1.8: an account's own listings on Steam's market, and a listing's price changed where it stands - the 'market price'
+// command as a page, through the very same steps and checks. Nothing here asks Steam by itself: opening the tab, picking an
+// account and Refresh each read the list once (never twice within seconds). The dialog's preview is worked out by
+// gamer.farm from that read, so typing a price asks Steam nothing; only Change price and Undo do.
+let mkPick = null;            // the account on screen
+let mkData = null;            // the last /api/market/listings answer for mkPick; { Loading: true } while it's asked
+let mkEdit = null;            // the Change price dialog: { id, seq, timer, busy }
+let mkBusy = false;           // an Undo on its way
+
+function openMarket() {
+  const bots = (state && state.Bots) || [];
+  if (!mkPick || !bots.some((b) => b.Name === mkPick)) {
+    const first = bots.find((b) => b.Online) || bots[0];
+    mkPick = first ? first.Name : null;
+    mkData = null;
+  }
+  renderMarket();
+  loadMarket();
+}
+
+function marketPickAccount(name) {
+  if (name === mkPick) return;
+  mkPick = name;
+  mkData = null;
+  renderMarket();
+  loadMarket();
+}
+
+async function loadMarket() {
+  if (!mkPick) return;
+  // 1.9.2's rule: farm.gamer.mom never changes money - the page says where it works instead of asking.
+  if (HOSTED) { mkData = { Ok: false, Error: 'thispc' }; renderMarketList(); return; }
+  // Whose list this is: another account picked while Steam answers must not get this one's listings under its name.
+  const who = mkPick;
+  mkData = { Loading: true };
+  renderMarketList();
+  let got;
+  try {
+    got = await api('/api/market/listings?account=' + encodeURIComponent(who));
+  } catch (e) {
+    got = { Ok: false, Error: 'failed', Message: e.message || String(e) };
+  }
+  if (mkPick !== who) return;
+  mkData = got;
+  renderMarketList();
+}
+
+const mkRow = (id) => ((mkData && mkData.Rows) || []).find((r) => r.Id === id);
+
+function renderMarket() {
+  const body = $('marketBody');
+  if (!body) return;
+  const bots = (state && state.Bots) || [];
+
+  if (!bots.length) {
+    body.innerHTML = `<div class="card"><h2>${esc(t('Market listings'))}</h2><p class="muted">${esc(t('No accounts yet.'))}</p></div>`;
+    return;
+  }
+
+  body.innerHTML = `
+    <div class="card mk-card">
+      <div class="auth-top">
+        <h2>${esc(t('Market listings'))}</h2>
+        <div class="langpick auth-accounts">${bots.map((b) =>
+          `<span class="p ${b.Name === mkPick ? 'on' : ''} ${b.Online ? '' : 'dim'}" data-mk-pick="${esc(b.Name)}" role="button" tabindex="0">${esc(b.Name)}</span>`).join('')}</div>
+      </div>
+      <div class="mk-bar">
+        <span id="mkCount" class="muted small"></span>
+        <span class="spacer"></span>
+        <button class="ghost small" id="mkRefresh" onclick="loadMarket()">${esc(t('Refresh'))}</button>
+      </div>
+      <div id="mkList"></div>
+    </div>`;
+  renderMarketList();
+}
+
+// A listing's standing as a pill, and why its price can't change now (shown on the greyed-out button). Up for sale: no
+// pill at all - a column of "on sale" says nothing.
+function marketStatus(r, d) {
+  switch (r.State) {
+    case 'pending': return {
+      pill: `<span class="pill warn">${esc(d.ConfirmsHere ? t('waiting to be confirmed') : t('waiting for your phone'))}</span>`,
+      why: t('A new price is already waiting to be confirmed.') };
+    case 'cooldown': return {
+      pill: `<span class="pill" data-tip="${esc(t("Steam lets a listing's price change only every so often."))}">${esc(tf('can change at {0}', r.CanChangeAtText || '?'))}</span>`,
+      why: tf('Steam lets its price change again at {0}.', r.CanChangeAtText || '?') };
+    case 'unconfirmed': return {
+      pill: `<span class="pill warn">${esc(t('listing not confirmed yet'))}</span>`,
+      why: t("Only a listing that's up on the market can change its price.") };
+    case 'held': return {
+      pill: `<span class="pill">${esc(t('held by Steam'))}</span>`,
+      why: t("Only a listing that's up on the market can change its price.") };
+    case 'currency': return {
+      pill: `<span class="pill">${esc(t('other currency'))}</span>`,
+      why: t("Not listed in this account's wallet currency - change it on Steam's market page.") };
+    default: return { pill: '', why: d.Hold || '' };
+  }
+}
+
+function renderMarketList() {
+  const box = $('mkList'), count = $('mkCount'), again = $('mkRefresh');
+  if (!box) return;
+  const d = mkData;
+  const loading = !d || d.Loading;
+
+  if (again) again.disabled = loading;
+  if (count) count.textContent = '';
+  if (!mkPick) { box.innerHTML = ''; return; }
+  if (loading) { box.innerHTML = `<p class="muted empty">${esc(t('Asking Steam...'))}</p>`; return; }
+
+  if (d.Ok === false) {
+    // Only at this PC, like the command: said plainly, with nothing to press.
+    box.innerHTML = d.Error === 'thispc'
+      ? `<p class="muted empty">${esc(t('Market listings open only in the dashboard on the PC gamer.farm runs on.'))}</p>`
+      : `<div class="mk-problem"><p>${esc(d.Message || t("That didn't work"))}</p><button class="ghost small" onclick="loadMarket()">${esc(t('Try again'))}</button></div>`;
+    return;
+  }
+
+  const rows = d.Rows || [];
+  if (count) {
+    count.textContent = !rows.length ? ''
+      : (d.Total === 1 ? tf('{0} listing', d.Total) : tf('{0} listings', d.Total))
+        + (d.Total > rows.length ? ' · ' + tf('showing the first {0}', rows.length) : '');
+  }
+
+  if (!rows.length) { box.innerHTML = `<p class="muted empty">${esc(t('Nothing listed on the market.'))}</p>`; return; }
+
+  const hold = d.Hold ? `<p class="mk-hold">${esc(tf("No price can change on this account right now: {0}", d.Hold))}</p>` : '';
+
+  box.innerHTML = `${hold}
+    <table class="mk-table">
+      <thead><tr>
+        <th>${esc(t('Item'))}</th>
+        <th class="num" data-tip="${esc(t('What a buyer pays.'))}">${esc(t('Price'))}</th>
+        <th class="num" data-tip="${esc(t("What lands in your wallet, after Steam's fees."))}">${esc(t('You get'))}</th>
+        <th class="mk-status">${esc(t('Status'))}</th>
+        <th></th>
+      </tr></thead>
+      <tbody>${rows.map((r) => {
+        const s = marketStatus(r, d);
+        const act = r.CanUndo
+          ? `<button class="ghost small" data-mk-undo="${esc(r.Id)}" ${mkBusy ? 'disabled' : ''}>${esc(t('Undo'))}</button>`
+          : r.CanChange
+            ? `<button class="ghost small" data-mk-change="${esc(r.Id)}">${esc(t('Change price'))}</button>`
+            : `<span data-tip="${esc(s.why)}"><button class="ghost small" disabled>${esc(t('Change price'))}</button></span>`;
+        return `<tr>
+          <td class="mk-item"><b>${esc(r.Name)}</b><span class="muted small">${esc(r.Game)}</span></td>
+          <td class="num" data-label="${esc(t('Price'))}">${esc(r.Buyer)}${r.PendingTo ? `<span class="muted small mk-to">${esc(tf('new price {0}', r.PendingTo))}</span>` : ''}</td>
+          <td class="num muted" data-label="${esc(t('You get'))}">${esc(r.YouGet)}</td>
+          <td class="mk-status">${s.pill}</td>
+          <td class="mk-act">${act}</td>
+        </tr>`;
+      }).join('')}</tbody>
+    </table>`;
+}
+
+// ── the Change price dialog ──
+function marketChangeAsk(id) {
+  const r = mkRow(id), d = mkData;
+  if (!r || !r.CanChange) return;
+  mkEdit = { id, seq: 0, timer: null, busy: false };
+  modal(`
+    <div class="swpop mk-pop">
+      <h2>${esc(t('Change price'))}</h2>
+      <p class="mk-what"><b>${esc(r.Name)}</b> <span class="muted small">${esc(r.Game)}</span></p>
+      <p class="muted small mk-now">${esc(tf('Now {0} · you get {1}', r.Buyer, r.YouGet))}</p>
+      <label for="mkPrice" class="mk-label">${esc(t('New price'))} <span class="muted small">${esc(t('what a buyer pays'))}</span></label>
+      <div class="mk-input">
+        <input id="mkPrice" type="text" inputmode="decimal" autocomplete="off" spellcheck="false" maxlength="12"
+               placeholder="${esc((r.BuyerCents / 100).toFixed(2))}" oninput="marketTyped()"
+               onkeydown="if (event.key === 'Enter') { event.preventDefault(); marketChange(); }">
+        <span class="muted">${esc(d.Currency || '')}</span>
+      </div>
+      <div id="mkPreview"></div>
+    </div>
+    <div class="actions">
+      <button class="ghost" onclick="closeModal()">${esc(t('Cancel'))}</button>
+      <button id="mkGo" disabled onclick="marketChange()">${esc(t('Change price'))}</button>
+    </div>`);
+  marketPreviewShow(null);
+  setTimeout(() => { const el = $('mkPrice'); if (el) el.focus(); }, 30);
+}
+
+// What the dialog says under the box: nothing typed yet, why not, or what the new price would be.
+function marketPreviewShow(p) {
+  const box = $('mkPreview'), go = $('mkGo');
+  if (!box) return;
+  if (go) go.disabled = !(p && p.Ok) || !!(mkEdit && mkEdit.busy);
+
+  if (!p) { box.innerHTML = `<p class="muted small mk-hint">${esc(t("Type a price to see what you'd get."))}</p>`; return; }
+  if (!p.Ok) { box.innerHTML = `<p class="mk-no">${esc(p.Message || t("That didn't work"))}</p>`; return; }
+
+  const how = p.Confirmation === 'here' ? t("A lower price needs a confirmation - this account's authenticator in gamer.farm confirms it by itself.")
+    : p.Confirmation === 'phone' ? t('A lower price needs a confirmation - you confirm it in the Steam app on your phone. Until then it stays at the old price.')
+    : t('A higher price needs no confirmation - it changes right away.');
+  box.innerHTML = `
+    <div class="big">
+      <div class="num"><b>${esc(p.To)}</b><span>${esc(t('a buyer pays'))}</span><i>${esc(tf('now {0}', p.From))}</i></div>
+      <div class="num"><b>${esc(p.YouGet)}</b><span>${esc(t('you get'))}</span><i>${esc(tf('now {0}', p.YouGetNow))}</i></div>
+    </div>
+    <p class="small mk-how">${esc(how)}</p>
+    ${p.UnderMinSale ? `<p class="pricing">${esc(tf('Under your "Only sell if you get at least" ({0}).', p.UnderMinSale))}</p>` : ''}`;
+}
+
+const marketPriceBody = (confirm) => ({ Account: mkPick, Listing: mkEdit.id, Price: ($('mkPrice').value || '').trim(), Confirm: confirm });
+
+// Typing: the preview a moment after the last key, and only the answer to what's in the box now.
+function marketTyped() {
+  if (!mkEdit || mkEdit.busy) return;
+  clearTimeout(mkEdit.timer);
+  const seq = ++mkEdit.seq, edit = mkEdit;
+  const go = $('mkGo');
+  if (go) go.disabled = true;
+  if (!($('mkPrice').value || '').trim()) { marketPreviewShow(null); return; }
+  edit.timer = setTimeout(async () => {
+    let p;
+    try {
+      p = await post('/api/market/price', marketPriceBody(false));
+    } catch (e) {
+      p = { Ok: false, Message: e.message || String(e) };
+    }
+    if (mkEdit !== edit || edit.seq !== seq || !$('mkPrice')) return;
+    marketPreviewShow(p);
+  }, 250);
+}
+
+async function marketChange() {
+  const go = $('mkGo');
+  if (!mkEdit || mkEdit.busy || !go || go.disabled) return;
+  const edit = mkEdit;
+  edit.busy = true;
+  go.disabled = true;
+  go.textContent = t('working…');
+  $('mkPrice').disabled = true;
+  let r;
+  try {
+    r = await post('/api/market/price', marketPriceBody(true));
+  } catch (e) {
+    r = { Ok: false, Message: e.message || String(e) };
+  }
+  edit.busy = false;
+
+  if (r.Ok) {
+    if (mkEdit === edit) { mkEdit = null; closeModal(); }
+    toast(r.Message);
+    loadMarket();
+    return;
+  }
+
+  // Not changed: said in the dialog, which stays open - unless the listing is gone, then the list is read again.
+  if (mkEdit === edit && $('mkPrice')) {
+    $('mkPrice').disabled = false;
+    go.textContent = t('Change price');
+    marketPreviewShow({ Ok: false, Message: r.Message });
+  } else {
+    toast(r.Message || t("That didn't work"), true);
+  }
+  if (r.Error === 'gone' || r.Error === 'steam') loadMarket();
+}
+
+// ── dropping a new price that waits ──
+function marketUndoAsk(id) {
+  const r = mkRow(id);
+  if (!r || !r.CanUndo || mkBusy) return;
+  modal(`
+    <h2>${esc(t('Drop the new price?'))}</h2>
+    <p>${tf('The new price waiting on {0} is dropped. It stays on the market at {1}.', `<b>${esc(r.Name)}</b>`, esc(r.Buyer))}</p>
+    <div class="actions">
+      <button class="ghost" onclick="closeModal()">${esc(t('Cancel'))}</button>
+      <button data-mk-undo-go="${esc(r.Id)}">${esc(t('Drop it'))}</button>
+    </div>`);
+}
+
+async function marketUndo(id) {
+  if (mkBusy) return;
+  mkBusy = true;
+  closeModal();
+  renderMarketList();
+  let r;
+  try {
+    r = await post('/api/market/price/undo', { Account: mkPick, Listing: id });
+  } catch (e) {
+    r = { Ok: false, Message: e.message || String(e) };
+  }
+  mkBusy = false;
+  toast(r.Message || t("That didn't work"), !r.Ok);
+  loadMarket();
 }
 
 // ── plugins ───────────────────────────────────────────────────────────────
@@ -4547,6 +4840,15 @@ document.addEventListener('click', (e) => {
 document.addEventListener('click', (e) => {
   const pick = e.target.closest('[data-auth-pick]');
   if (pick) { authPickAccount(pick.dataset.authPick); return; }
+  // 2.1.8, the Market page: its account picker, and a listing's Change price and Undo.
+  const mk = e.target.closest('[data-mk-pick], [data-mk-change], [data-mk-undo], [data-mk-undo-go]');
+  if (mk) {
+    if (mk.dataset.mkPick !== undefined) marketPickAccount(mk.dataset.mkPick);
+    else if (mk.dataset.mkChange !== undefined) marketChangeAsk(mk.dataset.mkChange);
+    else if (mk.dataset.mkUndoGo !== undefined) marketUndo(mk.dataset.mkUndoGo);
+    else marketUndoAsk(mk.dataset.mkUndo);
+    return;
+  }
   const source = e.target.closest('[data-log-source]');
   if (source) { $('logBot').value = source.dataset.logSource; renderLog(); return; }
   const jump = e.target.closest('[data-jump]');

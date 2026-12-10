@@ -117,6 +117,7 @@
       <a class="navitem" tabindex="0" role="button" data-view="overview"><span data-t="Overview">Overview</span></a>
       <a class="navitem" tabindex="0" role="button" data-view="accounts"><span data-t="Accounts">Accounts</span><b id="navAccounts"></b></a>
       <a class="navitem" tabindex="0" role="button" data-view="auth"><span data-t="Authenticator">Authenticator</span><b id="navAuth"></b></a>
+      <a class="navitem farm-hide" tabindex="0" role="button" data-view="market"><span data-t="Market">Market</span></a>
       <a class="navitem" tabindex="0" role="button" data-view="phone"><span data-t="Phone">Phone</span></a>
       <a class="navitem" tabindex="0" role="button" data-view="log"><span data-t="Log">Log</span></a>
       <a class="navitem" tabindex="0" role="button" data-view="console"><span data-t="Console">Console</span></a>
@@ -206,6 +207,11 @@
     <!-- Authenticator: codes and confirmations, like the Steam app -->
     <section id="view-auth" class="view hidden">
       <div id="authBody"></div>
+    </section>
+
+    <!-- 2.1.8 Market: an account's own market listings, and a listing's price changed where it stands (app.js renderMarket) -->
+    <section id="view-market" class="view hidden">
+      <div id="marketBody"></div>
     </section>
 
     <!-- Phone: the dashboard at home and away, a checklist that ticks itself, Telegram and Discord -->

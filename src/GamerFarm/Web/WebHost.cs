@@ -1158,6 +1158,7 @@ public sealed partial class WebHost : IAsyncDisposable {
 		MapSettingsCopy(app);   // 1.8.2: copy settings from another account - Web/WebHostSettingsCopy.cs
 		MapFarm(app);   // 1.9.2: farm.gamer.mom - Web/WebHostFarm.cs
 		MapSignInLink(app);   // 2.0.2: one-time sign-in links - Web/WebHostSignInLink.cs
+		MapMarket(app);   // 2.1.8: the Market page - an account's listings and their prices - Web/WebHostMarket.cs
 
 		app.MapGet("/api/ping", (HttpContext ctx) => Results.Json(new {
 			ok = true,
