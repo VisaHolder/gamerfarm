@@ -14,7 +14,7 @@ namespace GamerFarm.Core;
 /// game's badge is maxed nothing is kept. Foils are never sold. Listings need confirming on the phone - with the
 /// account's authenticator secrets loaded that happens by itself, otherwise the Steam app shows them.
 /// </remarks>
-public static class Seller {
+public static partial class Seller {
 
 	/// <summary>A price asked because a listing waits on it: it may use the hour's reserve (<see cref="PriceBook.ForListing"/>).</summary>
 	private static async Task<MarketQuote?> FetchForListingAsync(string hash, int currency, CancellationToken ct) {
@@ -664,7 +664,12 @@ public static class Seller {
 	// ── listings already up ─────────────────────────────────────────────────
 	/// <param name="BuyerCents">What a buyer pays: Steam's own price plus fee, 0 when it didn't say.</param>
 	/// <param name="OnHold">Confirmed, but Steam is holding it off the market for a while (no authenticator for long enough).</param>
-	public sealed record Listing(ulong Id, ulong AssetId, string Hash, int YouGetCents, DateTime Created, bool AwaitingConfirmation, int BuyerCents = 0, bool OnHold = false) {
+	/// <param name="PendingPriceChange">2.1.8: a new price for it is waiting on a confirmation (has_pending_price_change).</param>
+	/// <param name="CanChangePriceAt">2.1.8: Steam's reprice cooldown - its price can't change again before this (time_can_reprice;
+	/// null: now).</param>
+	/// <param name="CurrencyId">2.1.8: the listing's own currency as Steam numbers it (currencyid, 2020 for CAD); 0 when it didn't say.</param>
+	public sealed record Listing(ulong Id, ulong AssetId, string Hash, int YouGetCents, DateTime Created, bool AwaitingConfirmation, int BuyerCents = 0, bool OnHold = false,
+		bool PendingPriceChange = false, DateTime? CanChangePriceAt = null, int CurrencyId = 0) {
 		/// <summary>The card's game, from the "appid-Name" market name.</summary>
 		public uint Game => (Hash.IndexOf('-') is int dash and > 0) && uint.TryParse(Hash.AsSpan(0, dash), out uint app) ? app : 0;
 	}
@@ -839,7 +844,13 @@ public static class Seller {
 				int buyer = (price > 0) && (fee > 0) ? price + fee : 0;
 				long.TryParse(Of(l, "time_created"), out long created);
 
-				found.Add(new Listing(id, assetId, hash, price, DateTimeOffset.FromUnixTimeSeconds(Math.Clamp(created, 0, 253402300799)).UtcDateTime, waiting, buyer, held));
+				// 2.1.8: a new price waiting on a confirmation, the reprice cooldown (unix seconds, 0: now) and the listing's currency.
+				bool pending = l.TryGetProperty("has_pending_price_change", out JsonElement hp) && (hp.ValueKind == JsonValueKind.True);
+				long.TryParse(Of(l, "time_can_reprice"), NumberStyles.None, CultureInfo.InvariantCulture, out long canReprice);
+				int.TryParse(Of(l, "currencyid"), NumberStyles.None, CultureInfo.InvariantCulture, out int currencyId);
+
+				found.Add(new Listing(id, assetId, hash, price, DateTimeOffset.FromUnixTimeSeconds(Math.Clamp(created, 0, 253402300799)).UtcDateTime, waiting, buyer, held,
+					pending, canReprice > 0 ? DateTimeOffset.FromUnixTimeSeconds(Math.Clamp(canReprice, 0, 253402300799)).UtcDateTime : null, currencyId));
 			}
 
 			int total = int.TryParse(InventoryContents.Text(data, "cTotal"), out int t) || int.TryParse(InventoryContents.Text(data, "cTotalListings"), out t) ? t : -1;
@@ -1309,11 +1320,14 @@ public static class Seller {
 	}
 
 	/// <summary>
-	/// Spare items' own unsold listings, after <paramref name="days"/>: each taken down to go up again a step cheaper (see
-	/// <see cref="SpareListings.StepTo"/>), the step remembered for when it's listed again, and each step logged -
-	/// "Level ??? Ninja unsold 4 days - 0.31 -> 0.30 CAD". At its floor a listing stays up. Only listings gamer.farm put up
-	/// itself (<see cref="OurListings"/>) - never one you listed by hand, nor one Steam is still holding off the market.
-	/// Returns how many came down.
+	/// Spare items' own unsold listings, after <paramref name="days"/>: each a step cheaper (see <see cref="SpareListings.StepTo"/>),
+	/// and each step logged - "lowered Level ??? Ninja from 0.31 CAD to 0.30 CAD - unsold 4 days". At its floor a listing stays
+	/// up. Only listings gamer.farm put up itself (<see cref="OurListings"/>) - never one you listed by hand, nor one Steam is
+	/// still holding off the market. 2.1.8: the new price is set where the listing stands (<see cref="ChangePriceAsync"/>) -
+	/// a lower one confirmed on the account's authenticator like a new listing, or left for the Steam app - and the days
+	/// count again from then. Never while a new price already waits, nor inside Steam's cooldown (it waits, never taken down
+	/// for it). Only when Steam turns the action down by name is it taken down to go up again a step cheaper, the step
+	/// remembered for when it's listed again, as before. Returns how many were stepped.
 	/// </summary>
 	/// <param name="stop">Asked before each one comes down: a reason to stop (Spare items turned off, scam watch, human mode), or null.</param>
 	/// <param name="budget">A human-mode look's number and gap (see <see cref="LookBudget"/>); none on a robot account.</param>
@@ -1331,9 +1345,22 @@ public static class Seller {
 		List<Step> steps = [];
 		int lookups = 0;
 
+		List<(Listing Listing, OurListings.Entry Entry)> mine = OurListings.OursWithRecords(listings, OurListings.Load(bot.Name));
+
+		// 2.1.8: a new price of ours still waiting on a confirmation - confirmed on the authenticator when it's here (the first
+		// try can miss one Steam hadn't listed yet), never another asked for on top of it.
+		if (bot.CanConfirmTrades && mine.Where(static p => p.Listing.PendingPriceChange && (p.Entry.PendingBuyerCents > 0)).Select(static p => p.Listing.Id).ToList() is { Count: > 0 } waiting) {
+			foreach (ulong id in await ConfirmPriceChangesAsync(bot, waiting, ct).ConfigureAwait(false)) {
+				(Listing l, OurListings.Entry e) = mine.First(p => p.Listing.Id == id);
+				OurListings.PriceChanged(bot.Name, l, ReceiveFor(e.PendingBuyerCents), e.PendingBuyerCents, e.PriceChangedAt ?? now, pending: false);
+			}
+		}
+
 		// The ones priced longest ago first: a listing already at its floor is asked about again, but never ahead of the rest.
-		foreach ((Listing l, OurListings.Entry record) in OurListings.OursWithRecords(listings, OurListings.Load(bot.Name))
-			.Where(p => !p.Listing.AwaitingConfirmation && !p.Listing.OnHold && (p.Listing.Game != 0) && (now - p.Listing.Created > TimeSpan.FromDays(Math.Max(1, days))))
+		// 2.1.8: the days count from its last price change in place too; one whose new price waits, or inside Steam's cooldown, waits.
+		foreach ((Listing l, OurListings.Entry record) in mine
+			.Where(p => !p.Listing.AwaitingConfirmation && !p.Listing.OnHold && (p.Listing.Game != 0) && (now - p.Entry.PricedSince(p.Listing) > TimeSpan.FromDays(Math.Max(1, days)))
+				&& (PriceChangeBlocked(p.Listing, now) == null))
 			.OrderBy(p => MarketQuotes.Of(p.Listing.Hash, currency)?.At ?? 0)) {
 			if (lookups++ >= MaxLookups) {
 				break;
@@ -1375,13 +1402,75 @@ public static class Seller {
 			return body != null;
 		}
 
+		// 2.1.8: how each step went - its new price set in place (and how that stands), or taken down to be listed again.
+		Dictionary<ulong, PriceChange> inPlace = [];
+		Dictionary<ulong, Step> stepOf = steps.ToDictionary(static s => s.Listing.Id);
+
+		async Task<bool> Lower(Listing listing, CancellationToken token) {
+			Step s = stepOf[listing.Id];
+
+			// Down for gems, or Steam turned the action down by name lately: taken down, as before.
+			if ((s.To == 0) || !InPlaceAvailable(DateTime.UtcNow)) {
+				return await Remove(listing, token).ConfigureAwait(false);
+			}
+
+			int receive = ReceiveFor(s.To);
+			PriceChangeAnswer answer = await ChangePriceAsync(bot, listing, receive, token).ConfigureAwait(false);
+
+			switch (answer.Outcome) {
+				case PriceChange.NotThere:
+					return await Remove(listing, token).ConfigureAwait(false);   // the old way, this once and for a while
+				case PriceChange.Changed:
+				case PriceChange.NeedsPhone:
+				case PriceChange.NeedsEmail:
+					OurListings.PriceChanged(bot.Name, listing, receive, receive + FeesFor(receive), DateTime.UtcNow, answer.Outcome != PriceChange.Changed);
+					inPlace[listing.Id] = answer.Outcome;
+
+					return true;
+				case PriceChange.Unclear:
+					// It may have gone through: never asked again on a guess - the next look reads the listing as Steam has it.
+					OurListings.PriceChanged(bot.Name, listing, listing.YouGetCents, OurListings.BuyerPrice(listing, null), DateTime.UtcNow, pending: false);
+					Log.Info(new Said("{0}: {1}", CardName(listing.Hash), NotChangedWhy(answer)), bot.Name);
+
+					return false;
+				default:
+					// Cooldown or a waiting price (Steam's list was a moment old), refused, not signed in, not sent: left as it is.
+					Log.Debug($"{CardName(listing.Hash)}: price not lowered - {NotChangedWhy(answer).ToEnglish()}", bot.Name);
+
+					return false;
+			}
+		}
+
 		List<Step> done = await StepDownEachAsync(steps, () => MarketHold.SellBlocked(bot) ?? stop?.Invoke(), budget,
-			pause ?? (static async token => { await Task.Delay(Rng.Seconds(4, 10), token).ConfigureAwait(false); return true; }), Remove, ct).ConfigureAwait(false);
+			pause ?? (static async token => { await Task.Delay(Rng.Seconds(4, 10), token).ConfigureAwait(false); return true; }), Lower, ct).ConfigureAwait(false);
+
+		// A lower price confirmed on the authenticator here, the same way a new listing is - only these, by listing id.
+		List<ulong> toConfirm = [.. done.Where(s => inPlace.GetValueOrDefault(s.Listing.Id, PriceChange.Changed) == PriceChange.NeedsPhone).Select(static s => s.Listing.Id)];
+
+		if ((toConfirm.Count > 0) && bot.CanConfirmTrades) {
+			foreach (ulong id in await ConfirmPriceChangesAsync(bot, toConfirm, ct).ConfigureAwait(false)) {
+				Step s = stepOf[id];
+				int receive = ReceiveFor(s.To);
+				OurListings.PriceChanged(bot.Name, s.Listing, receive, receive + FeesFor(receive), DateTime.UtcNow, pending: false);
+				inPlace[id] = PriceChange.Changed;
+			}
+		}
+
+		int phone = 0;
 
 		foreach (Step s in done) {
+			int unsold = (int) (now - s.Listing.Created).TotalDays;
+
+			if (inPlace.TryGetValue(s.Listing.Id, out PriceChange how)) {
+				phone += how == PriceChange.NeedsPhone ? 1 : 0;
+				Log.Info(LoweredSaid(CardName(s.Listing.Hash), unsold, s.From, s.To, currency, how), bot.Name);
+
+				continue;
+			}
+
 			OurListings.Mark(bot.Name, s.Listing, settled: true);
 			if (s.To == 0) {
-				Log.Info(new Said("took down {0} - unsold {1} days, its gems are worth more now", CardName(s.Listing.Hash), (int) (now - s.Listing.Created).TotalDays), bot.Name);
+				Log.Info(new Said("took down {0} - unsold {1} days, its gems are worth more now", CardName(s.Listing.Hash), unsold), bot.Name);
 
 				continue;
 			}
@@ -1389,7 +1478,12 @@ public static class Seller {
 			SpareListings memory = SpareListings.Load(bot.Name);
 			memory.AddStep(s.Listing.Hash, s.From, s.To, DateTime.UtcNow);
 			memory.Save();
-			Log.Info(SpareListings.StepSaid(CardName(s.Listing.Hash), (int) (now - s.Listing.Created).TotalDays, s.From, s.To, currency), bot.Name);
+			Log.Info(SpareListings.StepSaid(CardName(s.Listing.Hash), unsold, s.From, s.To, currency), bot.Name);
+		}
+
+		// Said where it can't be missed, as new listings are - the log line alone scrolls past while the phone waits.
+		if (phone > 0) {
+			Log.Attention(new Said("{0} new market price(s) to confirm in the Steam app", phone), bot.Name);
 		}
 
 		return done.Count;

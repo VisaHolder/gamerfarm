@@ -1170,7 +1170,12 @@ public static class SpareRun {
 		CancellationToken ct) {
 		List<OurListings.Entry> ours = OurListings.Load(bot.Name);
 		OurListings.History? history = OurListings.Undecided(bot.Name) || OurListings.Gone(ours, listings, now) ? await Seller.HistoryAsync(bot, ct).ConfigureAwait(false) : null;
-		(List<OurListings.Entry> declined, List<OurListings.Entry> soldNow, List<OurListings.Entry> live) = OurListings.ReviewAll(bot.Name, listings, history, now);
+		(List<OurListings.Entry> declined, List<OurListings.Entry> soldNow, List<OurListings.Entry> live, List<OurListings.Entry> repriced) = OurListings.ReviewAll(bot.Name, listings, history, now);
+
+		// 2.1.8: a new price confirmed in the Steam app - "Scout is on the market at its new price · 0.04 CAD".
+		foreach (OurListings.Entry e in repriced) {
+			Log.Good(NewPriceLiveSaid(e.Hash, e.BuyerCents, currency), bot.Name);
+		}
 
 		// A few each on a line of their own; more at once (a batch confirmed in the Steam app) is one line - each one is
 		// still in the log file.
@@ -1251,6 +1256,10 @@ public static class SpareRun {
 	public static Said LiveSaid(string hash, int buyerCents, int currency) => buyerCents > 0
 		? new Said("{0} is on the market · {1}", Seller.CardName(hash), Spare.Money(buyerCents, currency))
 		: new Said("{0} is on the market", Seller.CardName(hash));
+
+	/// <summary>2.1.8: "Scout is on the market at its new price · 0.04 CAD" - a new price of ours confirmed and live.</summary>
+	public static Said NewPriceLiveSaid(string hash, int buyerCents, int currency) =>
+		new("{0} is on the market at its new price · {1}", Seller.CardName(hash), Spare.Money(buyerCents, currency));
 
 	/// <summary>"Level ??? Ninja (Spacebase DF-9): ..." - the log line for a listing found declined.</summary>
 	public static Said DeclinedSaid(string hash, int days) {

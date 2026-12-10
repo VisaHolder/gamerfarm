@@ -597,9 +597,11 @@ public sealed class Bot : IAsyncDisposable {
 	/// The line for a confirmation just made - named for what it was. The seller confirms its market listings through
 	/// here too, and each one went down as "confirmed trade offer 5123..." with the listing's number.
 	/// </summary>
-	internal static Said Confirmed(Confirmations.Item match) => match.Type == Confirmations.MarketListing
-		? new Said("confirmed market listing {0} with its authenticator", match.CreatorId)
-		: new Said("confirmed trade offer {0} with its authenticator", match.CreatorId);
+	internal static Said Confirmed(Confirmations.Item match) => match.Type switch {
+		Confirmations.MarketListing => new Said("confirmed market listing {0} with its authenticator", match.CreatorId),
+		Confirmations.MarketPriceChange => new Said("confirmed the new price of market listing {0} with its authenticator", match.CreatorId),
+		_ => new Said("confirmed trade offer {0} with its authenticator", match.CreatorId)
+	};
 
 	public async Task<bool> ConfirmMobileAsync(ulong tradeOfferId, bool accept, CancellationToken ct = default) {
 		if (!CanConfirmTrades || (SteamId == 0) || !Web.Ready) {
@@ -656,7 +658,8 @@ public sealed class Bot : IAsyncDisposable {
 	/// the batch (once more, a few seconds later, only when none of them is in it yet: Steam can be slow to list a new one),
 	/// not one to three reads a listing. Only the ones asked for are confirmed. The ids confirmed.
 	/// </summary>
-	public async Task<List<ulong>> ConfirmManyAsync(IReadOnlyList<ulong> ids, CancellationToken ct = default) {
+	/// <param name="type">2.1.8: only confirmations of this type (a new price is type 14 under the same listing id); any type when null.</param>
+	public async Task<List<ulong>> ConfirmManyAsync(IReadOnlyList<ulong> ids, CancellationToken ct = default, int? type = null) {
 		List<ulong> done = [];
 
 		if ((ids.Count == 0) || !CanConfirmTrades || (SteamId == 0) || ((ConfirmationList == null) && !Web.Ready)) {
@@ -680,7 +683,7 @@ public sealed class Bot : IAsyncDisposable {
 					: await ListConfirmationsAsync(ct).ConfigureAwait(false);
 
 				if (ok) {
-					matches = [.. items.Where(i => wanted.Contains(i.CreatorId)).DistinctBy(static i => i.CreatorId)];
+					matches = [.. items.Where(i => wanted.Contains(i.CreatorId) && ((type == null) || (i.Type == type))).DistinctBy(static i => i.CreatorId)];
 				}
 			}
 

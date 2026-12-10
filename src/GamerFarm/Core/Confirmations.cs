@@ -30,6 +30,9 @@ public static class Confirmations {
 	/// <summary>A market listing waiting to go up - its creator id is the listing's id.</summary>
 	public const int MarketListing = 3;
 
+	/// <summary>2.1.8: a new price for a market listing, waiting to take effect - its creator id is the listing's id.</summary>
+	public const int MarketPriceChange = 14;
+
 	private static readonly HttpClient Plain = new() { Timeout = TimeSpan.FromSeconds(15) };
 	private static long _offset;
 	private static DateTime _alignedAt = DateTime.MinValue;

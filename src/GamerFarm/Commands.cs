@@ -153,8 +153,8 @@ public static partial class Commands {
 		new("addlicense", "<account|all> <IDs>", GroupAdvanced,
 			"Add free licences to an account's library - a subID, or a/<appID> for a free app. Only works for genuinely free licences - a paid one is refused by Steam, and it says why."),
 		new("reload", "", GroupAdvanced, "Re-read every config file from disk."),
-		new("market", "raw <account> listings|history|orders|billing", GroupAdvanced,
-			"For checking Steam's rebuilt market by hand: asks Steam once for the account's listings, market history, buy orders or wallet and billing (only reads, nothing changes) and saves the answer to a file in the logs folder, with SteamIDs, names, addresses, country, wallet amounts, billing details and anything like a key or token masked. It answers with the file and its size. Only at this PC, or on the dashboard signed in with its password."),
+		new("market", "price <account> [listing] [new price] [confirm|undo] | raw <account> listings|history|orders|billing", GroupAdvanced,
+			"'market price <account>' lists the account's market listings, each with its number, what a buyer pays and what you get. 'market price <account> <listing> <new price>' shows what that price would be - the price a buyer pays, as everywhere in gamer.farm, and what you'd get after Steam's fees - and changes nothing; add 'confirm' to change it where it stands, without taking the listing down. A lower price needs a confirmation: the account's authenticator confirms it when it's in gamer.farm, otherwise confirm it in the Steam app. Steam lets a price change only every so often, and never while a new one waits - it says when. 'market price <account> <listing> undo' drops a new price still waiting. The listing is its number or the item's name. 'market raw' is for checking Steam's rebuilt market by hand: asks Steam once for the account's listings, market history, buy orders or wallet and billing (only reads, nothing changes) and saves the answer to a file in the logs folder, with SteamIDs, names, addresses, country, wallet amounts, billing details and anything like a key or token masked. It answers with the file and its size. Only at this PC, or on the dashboard signed in with its password."),
 		new("screen", "off", GroupAdvanced, "Turns this computer's screens off now to save power. gamer.farm keeps running. Moving the mouse or pressing a key turns them back on. Works from Telegram and Discord too.", "monitor|display")
 	];
 
@@ -1108,7 +1108,7 @@ public static partial class Commands {
 				"plugins" => PluginsCommand(rest, atThisPc || addons),
 				"addons" or "addon" => await AddonsCommand(rest, atThisPc || addons).ConfigureAwait(false),
 				"owns" => Owns(mgr, rest),
-				"market" => await MarketCommandAsync(mgr, rest, atThisPc || addons).ConfigureAwait(false),   // 2.1.4
+				"market" => await MarketCommandAsync(mgr, rest, atThisPc || addons, atThisPc).ConfigureAwait(false),   // 2.1.4; 2.1.8 'market price' at this PC only
 				"addlicense" => await AddLicense(mgr, rest).ConfigureAwait(false),
 				// 'update file <path>': the path just as it was typed, not split into words and joined again - from the line's
 				// words, a no-break space in a folder's name was a gap, and joined with one space, two in a row ("a  b") were one

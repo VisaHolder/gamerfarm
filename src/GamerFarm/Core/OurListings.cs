@@ -20,8 +20,14 @@ public static class OurListings {
 	/// <param name="BuyerCents">What a buyer paid for it as listed - the price a step down starts from. 0 in a record from
 	/// before 1.8.1.</param>
 	/// <param name="ListingId">1.8.6: Steam's id for the listing, once it was first paired - from then on it's matched by that alone.</param>
+	/// <param name="PriceChangedAt">2.1.8: when gamer.farm last changed (or asked to change) its price in place - a step down waits as
+	/// long from then as from a new listing.</param>
+	/// <param name="PendingBuyerCents">2.1.8: the new price (what a buyer pays) still waiting on a confirmation; 0 none.</param>
 	public sealed record Entry(ulong AssetId, string Hash, int YouGetCents, DateTime At, bool Tracked = false, bool Active = false, bool Settled = false,
-		int BuyerCents = 0, ulong ListingId = 0);
+		int BuyerCents = 0, ulong ListingId = 0, DateTime? PriceChangedAt = null, int PendingBuyerCents = 0) {
+		/// <summary>Since when the listing has sat at its price: listed, or its price last changed in place.</summary>
+		public DateTime PricedSince(Seller.Listing listing) => PriceChangedAt is DateTime changed && (changed > listing.Created) ? changed : listing.Created;
+	}
 
 	/// <summary>One sale in the account's market history: the item, what the seller got (0 when Steam didn't say) and when.</summary>
 	/// <param name="ListingId">2.1.4: the listing that sold, when the history says it - matched before anything else.</param>
@@ -178,6 +184,7 @@ public static class OurListings {
 
 			if (paired.TryGetValue(i, out Seller.Listing? l)) {
 				Entry linked = (l.Id != 0) && (e.ListingId == 0) ? e with { ListingId = l.Id } : e;
+				linked = PriceAsSteamSays(linked, l, now);
 				entries.Add(l.AwaitingConfirmation ? linked : linked with { Active = true });
 
 				continue;
@@ -250,6 +257,78 @@ public static class OurListings {
 		}
 	}
 
+	/// <summary>
+	/// 2.1.8: a listing of ours, known by its listing id, at the price Steam says it has now - a new price confirmed in the Steam
+	/// app (or changed on Steam's own page) is taken as it is, and a change that waited is over. A change still waiting
+	/// (has_pending_price_change) is left as it is; one Steam no longer has, at the old price, was cancelled - but not
+	/// within <see cref="Grace"/> of asking, when Steam may not list it yet.
+	/// </summary>
+	internal static Entry PriceAsSteamSays(Entry e, Seller.Listing l, DateTime now) {
+		if ((e.ListingId == 0) || (e.ListingId != l.Id) || (l.YouGetCents <= 0) || l.PendingPriceChange) {
+			return e;
+		}
+
+		if (l.YouGetCents != e.YouGetCents) {
+			return e with { YouGetCents = l.YouGetCents, BuyerCents = l.BuyerCents > 0 ? l.BuyerCents : l.YouGetCents + Seller.FeesFor(l.YouGetCents), PendingBuyerCents = 0 };
+		}
+
+		return (e.PendingBuyerCents > 0) && ((e.PriceChangedAt is not DateTime asked) || (now - asked >= Grace)) ? e with { PendingBuyerCents = 0 } : e;
+	}
+
+	/// <summary>
+	/// 2.1.8: the record of a listing of ours whose price gamer.farm just changed in place: at its new price (what you get, what a
+	/// buyer pays) - or, with <paramref name="pending"/>, the old price kept and the new one noted as waiting on a confirmation.
+	/// Either way the time is noted, so the next step down waits its days from now. False when it isn't a listing of ours.
+	/// </summary>
+	public static bool PriceChanged(string account, Seller.Listing listing, int youGetCents, int buyerCents, DateTime utc, bool pending) {
+		lock (Gate) {
+			List<Entry> all = Load(account);
+
+			if (Pair([listing], all) is not { Count: 1 } p) {
+				return false;
+			}
+
+			int at = p.Keys.Single();
+			Entry e = all[at] with { ListingId = listing.Id, PriceChangedAt = utc };
+			all[at] = pending ? e with { PendingBuyerCents = buyerCents } : e with { YouGetCents = youGetCents, BuyerCents = buyerCents, PendingBuyerCents = 0 };
+
+			return Write(account, all);
+		}
+	}
+
+	/// <summary>
+	/// 2.1.8: the listings of ours whose new price went through between two judgings - waiting on a confirmation before, at the
+	/// new price now. <paramref name="after"/> is <see cref="JudgeAll"/>'s entries for <paramref name="before"/>, in the same order.
+	/// </summary>
+	public static List<Entry> PriceWentThrough(IReadOnlyList<Entry> before, IReadOnlyList<Entry> after) =>
+		[.. after.Where((e, i) => (i < before.Count) && (before[i].PendingBuyerCents > 0) && (e.PendingBuyerCents == 0) && !e.Settled && (e.YouGetCents != before[i].YouGetCents))];
+
+	/// <summary>The price changes each account was reminded of - each said once while it waits.</summary>
+	private static readonly System.Collections.Concurrent.ConcurrentDictionary<string, HashSet<ulong>> PriceReminded = new(StringComparer.OrdinalIgnoreCase);
+
+	/// <summary>
+	/// 2.1.8: new prices gamer.farm asked for that have waited <see cref="RemindAfter"/> or more on a confirmation - left for you,
+	/// never asked again on top. Said once when one starts counting; nothing when every one waiting was said already.
+	/// </summary>
+	internal static Said? PriceReminder(string account, IReadOnlyList<Entry> entries, DateTime now) {
+		List<Entry> waiting = [.. entries.Where(e => !e.Settled && (e.PendingBuyerCents > 0) && (e.PriceChangedAt is DateTime at) && (now - at >= RemindAfter))];
+		HashSet<ulong> told = PriceReminded.GetOrAdd(account, static _ => []);
+
+		lock (told) {
+			told.IntersectWith(waiting.Select(static e => e.ListingId));
+
+			if (!waiting.Any(e => !told.Contains(e.ListingId))) {
+				return null;
+			}
+
+			told.UnionWith(waiting.Select(static e => e.ListingId));
+			DateTime oldest = waiting.Min(static e => e.PriceChangedAt!.Value);
+
+			return new Said("{0} new market price(s) on {1} waiting for your phone since {2} - confirm or cancel them in the Steam app", waiting.Count, account,
+				(Func<string>) (() => Fmt.Clock(oldest)));
+		}
+	}
+
 	/// <summary>1.8.7: how long a listing of ours may wait for the owner's phone before it's said once.</summary>
 	public static readonly TimeSpan RemindAfter = TimeSpan.FromHours(3);
 
@@ -295,12 +374,14 @@ public static class OurListings {
 
 	/// <summary><see cref="JudgeAll"/> on the account's own records, saved. Returns the declined ones, the sold ones, and
 	/// the ones that went up on the market since (<see cref="WentLive"/>).</summary>
-	public static (List<Entry> Declined, List<Entry> Sold, List<Entry> Live) ReviewAll(string account, IReadOnlyList<Seller.Listing> listings, History? history, DateTime now) {
+	/// <para>2.1.8: and the ones whose new price went through since (<see cref="PriceWentThrough"/>).</para>
+	public static (List<Entry> Declined, List<Entry> Sold, List<Entry> Live, List<Entry> Repriced) ReviewAll(string account, IReadOnlyList<Seller.Listing> listings, History? history,
+		DateTime now) {
 		lock (Gate) {
 			List<Entry> all = Load(account);
 
 			if (all.Count == 0) {
-				return ([], [], []);
+				return ([], [], [], []);
 			}
 
 			// Steam's list shows a hundred listings: with that many up, one of ours may only be off the page.
@@ -314,6 +395,11 @@ public static class OurListings {
 				Log.Attention(nudge, account);
 			}
 
+			// 2.1.8: new prices left waiting for the owner's phone - one nudge too.
+			if (PriceReminder(account, entries, now) is { } priceNudge) {
+				Log.Attention(priceNudge, account);
+			}
+
 			// Each sale counted once, in the history and the live stats on gamer.mom (1.8.1): only once it's written down
 			// as told - one that couldn't be is told again next look, and counted then.
 			if (saved) {
@@ -322,7 +408,7 @@ public static class OurListings {
 				}
 			}
 
-			return (declined, sold, WentLive(all, entries));
+			return (declined, sold, WentLive(all, entries), PriceWentThrough(all, entries));
 		}
 	}
 
