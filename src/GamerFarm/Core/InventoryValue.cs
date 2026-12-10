@@ -311,7 +311,8 @@ public sealed partial class InventoryValue(Bot bot) {
 				continue;
 			}
 
-			int amount = a.TryGetProperty("amount", out JsonElement q) && int.TryParse(q.GetString(), out int n) ? Math.Max(1, n) : 1;
+			// Text, not GetString(): Steam may send the amount as a number, which GetString() throws on.
+			int amount = int.TryParse(InventoryContents.Text(a, "amount"), out int n) ? Math.Max(1, n) : 1;
 			counts[item.Hash] = new Held(counts.GetValueOrDefault(item.Hash).Count + amount, item.Rank);
 		}
 

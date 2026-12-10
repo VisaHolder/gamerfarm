@@ -256,9 +256,11 @@ public static class TradeOffers {
 			return null;
 		}
 
-		return new Offer(id, AccountBase + account, state, ours, escrow > 0 ? DateTimeOffset.FromUnixTimeSeconds(escrow).UtcDateTime : null,
-			giving, receiving, confirmation, Text(o, "message"), created > 0 ? DateTimeOffset.FromUnixTimeSeconds(created).UtcDateTime : null);
+		return new Offer(id, AccountBase + account, state, ours, When(escrow), giving, receiving, confirmation, Text(o, "message"), When(created));
 	}
+
+	/// <summary>A Unix time from Steam, or null for none - clamped, so one absurd value can't throw and blind the whole look.</summary>
+	internal static DateTime? When(long unix) => unix > 0 ? DateTimeOffset.FromUnixTimeSeconds(Math.Min(unix, 253402300799)).UtcDateTime : null;
 
 	private static List<Item>? Items(JsonElement o, string side, Dictionary<string, JsonElement> descriptions) {
 		List<Item> items = [];

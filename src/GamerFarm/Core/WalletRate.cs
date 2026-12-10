@@ -152,7 +152,8 @@ public static class WalletRate {
 	public static double? ForShowing(int currency) => ForDeciding(currency) ?? Table(currency);
 
 	/// <summary>Dollar cents in the wallet's currency at <paramref name="rate"/>, rounded to the cent.</summary>
-	public static int ToWallet(int usdCents, double rate) => (int) Math.Round(usdCents * rate, MidpointRounding.AwayFromZero);
+	public static int ToWallet(int usdCents, double rate) =>
+		(int) Math.Clamp(Math.Round(usdCents * rate, MidpointRounding.AwayFromZero), int.MinValue, int.MaxValue);
 
 	/// <summary>
 	/// Roughly what Steam's market charged per US dollar in late 2026, per Steam currency id - a stand-in for an inventory's

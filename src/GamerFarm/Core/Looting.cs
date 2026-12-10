@@ -692,8 +692,13 @@ public static partial class Looting {
 					&& (email.ValueKind == JsonValueKind.True || (email.ValueKind == JsonValueKind.Number && email.GetInt32() == 1));
 
 				// Steam doesn't show the offer to anybody until it's confirmed - so "sent" is only the truth once it is.
-				if (needsConfirming && ulong.TryParse(id.GetString() ?? id.ToString(), out ulong offerId)) {
-					if (!await bot.ConfirmMobileAsync(offerId, true, ct).ConfigureAwait(false)) {
+				// Steam has answered the id both as a string and as a number - GetString() throws on a number.
+				string? idText = id.ValueKind == JsonValueKind.String ? id.GetString() : id.ToString();
+				bool haveId = ulong.TryParse(idText, out ulong offerId) && (offerId != 0);
+
+				if (needsConfirming) {
+					// No readable id means nothing to confirm from here - the offer is still waiting on the phone.
+					if (!haveId || !await bot.ConfirmMobileAsync(offerId, true, ct).ConfigureAwait(false)) {
 						// To your phone too: nobody sees the offer until it's confirmed, and nothing else will say so.
 						Log.Attention(new Said("offer sent · confirm it in the Steam app"), bot.Name, Topic.Trades);
 

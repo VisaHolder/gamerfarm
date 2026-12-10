@@ -873,7 +873,7 @@ public static class Seller {
 					long.TryParse(InventoryContents.Text(l, "time_created"), out long created);
 
 					if (id != 0) {
-						found.Add(new Listing(id, assetId, hash, price, DateTimeOffset.FromUnixTimeSeconds(created).UtcDateTime, waiting, buyer, held));
+						found.Add(new Listing(id, assetId, hash, price, DateTimeOffset.FromUnixTimeSeconds(Math.Clamp(created, 0, 253402300799)).UtcDateTime, waiting, buyer, held));
 					}
 				}
 			}
@@ -953,7 +953,7 @@ public static class Seller {
 			}
 		}
 
-		DateTime covers = more && (oldest != long.MaxValue) ? DateTimeOffset.FromUnixTimeSeconds(oldest).UtcDateTime : DateTime.MinValue;
+		DateTime covers = more && (oldest != long.MaxValue) ? DateTimeOffset.FromUnixTimeSeconds(Math.Clamp(oldest, 0, 253402300799)).UtcDateTime : DateTime.MinValue;
 
 		return (new OurListings.History(sales, covers), false);
 	}
@@ -1062,7 +1062,7 @@ public static class Seller {
 				}
 
 				int.TryParse(Of(purchase, "received_amount"), NumberStyles.None, CultureInfo.InvariantCulture, out int got);
-				sales.Add(new OurListings.Sale(assetId != 0 ? assetId : unowned, hash, Math.Max(got, 0), DateTimeOffset.FromUnixTimeSeconds(at).UtcDateTime,
+				sales.Add(new OurListings.Sale(assetId != 0 ? assetId : unowned, hash, Math.Max(got, 0), DateTimeOffset.FromUnixTimeSeconds(Math.Clamp(at, 0, 253402300799)).UtcDateTime,
 					listingId, (unowned != assetId) && (assetId != 0) ? unowned : 0));
 			}
 
@@ -1151,11 +1151,11 @@ public static class Seller {
 				}
 
 				ulong.TryParse(listingId, NumberStyles.None, CultureInfo.InvariantCulture, out ulong soldListing);
-				sales.Add(new OurListings.Sale(assetId, hash, price, DateTimeOffset.FromUnixTimeSeconds(at).UtcDateTime, soldListing));
+				sales.Add(new OurListings.Sale(assetId, hash, price, DateTimeOffset.FromUnixTimeSeconds(Math.Clamp(at, 0, 253402300799)).UtcDateTime, soldListing));
 			}
 
 			int total = int.TryParse(InventoryContents.Text(root, "total_count"), out int t) ? t : count;
-			DateTime covers = (total > count) && (oldest != long.MaxValue) ? DateTimeOffset.FromUnixTimeSeconds(oldest).UtcDateTime : DateTime.MinValue;
+			DateTime covers = (total > count) && (oldest != long.MaxValue) ? DateTimeOffset.FromUnixTimeSeconds(Math.Clamp(oldest, 0, 253402300799)).UtcDateTime : DateTime.MinValue;
 
 			return new OurListings.History(sales, covers);
 		}

@@ -31741,6 +31741,9 @@ await SignInLinkChecks.RunAsync(Check, Path.Combine(AppContext.BaseDirectory, ".
 // ── safety audit (2026-12): see SafetyChecks ──────────────────────────────────────────────────────────────────────────
 await SafetyChecks.RunAsync(Check);
 
+// ── issues #15-#18 (2026-12): see IssueChecks ────────────────────────────────────────────────────────────────────────────
+IssueChecks.Run(Check);
+
 // ── 2.1.0: fewer writes to disk (see DiskWriteChecks) ─────────────────────────────────────────────────────────────────
 await DiskWriteChecks.RunAsync(Check);
 
