@@ -734,7 +734,11 @@ public static class Seller {
 		List<Listing> found = [];
 		bool first = true;
 
+		HashSet<ulong> seen = [];
+
 		foreach ((string category, bool waiting, bool held) in ListingCategories) {
+			int total = -1;
+
 			for (int page = 0, start = 0; page < ListingsPages; page++, start += ListingsPage) {
 				(string? json, System.Net.HttpStatusCode status) = await bot.Web.GetWithStatusAsync(ListingsUri(category, start), ct).ConfigureAwait(false);
 				bool wasFirst = first;
@@ -744,13 +748,22 @@ public static class Seller {
 					return (null, wasFirst && (status is System.Net.HttpStatusCode.NotFound or System.Net.HttpStatusCode.BadRequest));
 				}
 
-				if (ParseListingsPage(json, waiting, held) is not { } read) {
+				if (ReadListingsPage(json, waiting, held, start) is not { } read) {
 					Log.Debug($"market listings ({category}): Steam's answer had no listings in it: {Log.Scrub(json[..Math.Min(150, json.Length)])}", bot.Name);
 
 					return (null, false);
 				}
 
-				found.AddRange(read.Listings);
+				// The total moved between pages (a listing sold or went up meanwhile): what was read isn't the whole list,
+				// and a listing taken for gone because of it would be judged wrongly - unreadable this look, asked again.
+				if ((total >= 0) && (read.Total >= 0) && (read.Total != total)) {
+					Log.Debug($"market listings ({category}): the total changed from {total} to {read.Total} while reading - asked again later", bot.Name);
+
+					return (null, false);
+				}
+
+				total = read.Total >= 0 ? read.Total : total;
+				found.AddRange(read.Listings.Where(l => seen.Add(l.Id)));
 
 				if (!read.More || (read.Listings.Count == 0)) {
 					break;
@@ -769,7 +782,15 @@ public static class Seller {
 	/// it came from says whether it waits on the phone or is held. Null when it isn't such an answer, or Steam said no
 	/// (eResult other than 1 - 21 is "not signed in").
 	/// </summary>
-	public static (List<Listing> Listings, bool More)? ParseListingsPage(string json, bool waiting, bool held) {
+	public static (List<Listing> Listings, bool More)? ParseListingsPage(string json, bool waiting, bool held, int start = 0) =>
+		ReadListingsPage(json, waiting, held, start) is { } r ? (r.Listings, r.More) : null;
+
+	/// <summary>
+	/// Since about 2026-12-08 Steam answers {"data":{"eResult":1,"rgItems":[..],"cTotal":..}} - rgItems for rgListings,
+	/// cTotal for cTotalListings and no bMore (issue #19). Both shapes are read; with no bMore there's more while this page's
+	/// start plus a page is short of the total. Total is -1 when Steam didn't say.
+	/// </summary>
+	internal static (List<Listing> Listings, bool More, int Total)? ReadListingsPage(string json, bool waiting, bool held, int start) {
 		JsonDocument doc;
 
 		try {
@@ -783,7 +804,8 @@ public static class Seller {
 			JsonElement data = (root.ValueKind == JsonValueKind.Object) && root.TryGetProperty("data", out JsonElement d) ? d : root;
 
 			if ((data.ValueKind != JsonValueKind.Object) || (InventoryContents.Text(data, "eResult") != "1")
-				|| !data.TryGetProperty("rgListings", out JsonElement list) || (list.ValueKind != JsonValueKind.Array)) {
+				|| !((data.TryGetProperty("rgListings", out JsonElement list) && (list.ValueKind == JsonValueKind.Array))
+					|| (data.TryGetProperty("rgItems", out list) && (list.ValueKind == JsonValueKind.Array)))) {
 				return null;
 			}
 
@@ -820,9 +842,12 @@ public static class Seller {
 				found.Add(new Listing(id, assetId, hash, price, DateTimeOffset.FromUnixTimeSeconds(Math.Clamp(created, 0, 253402300799)).UtcDateTime, waiting, buyer, held));
 			}
 
-			bool more = (data.TryGetProperty("bMore", out JsonElement m) && (m.ValueKind == JsonValueKind.True));
+			int total = int.TryParse(InventoryContents.Text(data, "cTotal"), out int t) || int.TryParse(InventoryContents.Text(data, "cTotalListings"), out t) ? t : -1;
+			bool more = data.TryGetProperty("bMore", out JsonElement m) && (m.ValueKind is JsonValueKind.True or JsonValueKind.False)
+				? m.ValueKind == JsonValueKind.True
+				: (total >= 0) && (start + ListingsPage < total);
 
-			return (found, more);
+			return (found, more, total);
 		}
 	}
 

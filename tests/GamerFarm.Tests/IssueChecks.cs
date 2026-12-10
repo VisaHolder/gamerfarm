@@ -36,5 +36,22 @@ static class IssueChecks {
 
 		Check("#18: an absurd time doesn't throw - it's the last second of year 9999", !threw && far is { Year: 9999 });
 		Check("#18: no time stays no time, a real one reads right", (GamerFarm.Core.TradeOffers.When(0) == null) && (GamerFarm.Core.TradeOffers.When(1765000000) is { Year: 2025 }));
+
+		// #19: since 2026-12-08 QueryMyListings answers rgItems / cTotal with no bMore (entry shape from a real answer, masked).
+		const string newShape = """{"data":{"eResult":1,"rgItems":[{"listing":{"listingid":"8966930136410206764","time_created":1796256211,"asset":{"currency":false,"appid":753,"contextid":"6","id":"40235430618","classid":"5383391414","instanceid":"0","amount":"1","status":2,"unowned_id":"40366573726"},"price":"5","original_price":"5","fee":"2","currencyid":"2020","status":1,"active":true,"steam_fee":"1","publisher_fee":"1","original_price_per_unit":"5","fee_per_unit":"2","steam_fee_per_unit":"1","publisher_fee_per_unit":"1","has_pending_price_change":false,"time_can_reprice":0},"description":{"appid":753,"classid":"5383391414","instanceid":"0","market_hash_name":"1300430-Bacon Times Infinity"}}],"cTotal":120}}""";
+		var first = GamerFarm.Core.Seller.ReadListingsPage(newShape, false, false, 0);
+		Check("#19: the new rgItems answer is read - id, item, card, what you get and what a buyer pays",
+			first is { Listings: [{ Id: 8966930136410206764UL, AssetId: 40235430618UL, Hash: "1300430-Bacon Times Infinity", YouGetCents: 5, BuyerCents: 7 }], Total: 120 }, $"{first?.Listings.FirstOrDefault()}");
+		Check("#19: no bMore - more while the page's start plus a page is short of cTotal",
+			(first is { More: true }) && (GamerFarm.Core.Seller.ReadListingsPage(newShape, false, false, 100) is { More: false }));
+		Check("#19: none up in the new shape is an answer, not unreadable",
+			GamerFarm.Core.Seller.ParseListingsPage("""{"data":{"eResult":1,"rgItems":[],"cTotal":0}}""", false, false) is { Listings.Count: 0, More: false });
+		Check("#19: the old shape still reads, and its bMore still decides",
+			GamerFarm.Core.Seller.ReadListingsPage("""{"data":{"eResult":1,"bMore":false,"rgListings":[],"cTotalListings":0}}""", false, false, 0) is { More: false, Total: 0 });
+		Check("#19: neither list in the answer is still unreadable",
+			GamerFarm.Core.Seller.ParseListingsPage("""{"data":{"eResult":1,"cTotal":3}}""", false, false) == null);
+		string seller = SrcS("Core/Seller.cs");
+		Check("#19: pages are kept apart by listing id, and a total that moves mid-read is no whole read",
+			seller.Contains("read.Listings.Where(l => seen.Add(l.Id))", StringComparison.Ordinal) && seller.Contains("(read.Total != total)", StringComparison.Ordinal));
 	}
 }
