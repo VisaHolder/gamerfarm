@@ -7,6 +7,11 @@ static class IssueChecks {
 		void Check(string name, bool ok, string detail = "") => check(name, ok, detail);
 		string SrcS(string rel) => File.ReadAllText(System.IO.Path.Combine(AppContext.BaseDirectory, "..", "..", "..", "..", "..", "src", "GamerFarm", rel)).Replace("\r\n", "\n");
 
+		// Steam's server list has had websocket servers only since about 2026-12-08: "tcp only" must still connect.
+		Check("connect using: tcp only connects automatically (Steam lists no tcp servers)", GamerFarm.Core.Bot.Transport(2) == SteamKit2.ProtocolTypes.All, GamerFarm.Core.Bot.Transport(2).ToString());
+		Check("connect using: websocket only stays websocket, automatic stays all", (GamerFarm.Core.Bot.Transport(1) == SteamKit2.ProtocolTypes.WebSocket) && (GamerFarm.Core.Bot.Transport(0) == SteamKit2.ProtocolTypes.All));
+		Check("self-test: tcp is skipped, not failed, when Steam lists no tcp server", SrcS("Core/SteamSelfTest.cs").Contains("(dirOk && (tcpServers == 0)) ? Task.CompletedTask", StringComparison.Ordinal));
+
 		// #15: a sent offer whose id is a number is still sent, and a phone confirm with no readable id says so.
 		string looting = SrcS("Core/Looting.cs");
 		Check("#15: the offer id is read as a string or a number", looting.Contains("id.ValueKind == JsonValueKind.String ? id.GetString() : id.ToString()", StringComparison.Ordinal)

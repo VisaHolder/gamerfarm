@@ -1402,22 +1402,25 @@ public sealed class Bot : IAsyncDisposable {
 		});
 	}
 
+	/// <summary>What "Connect using" connects with: websocket only, or automatic - "tcp only" included (see BuildSteamConfiguration).</summary>
+	internal static ProtocolTypes Transport(int choice) => choice == 1 ? ProtocolTypes.WebSocket : ProtocolTypes.All;
+
 	/// <summary>
 	/// Connection settings that can only be chosen up front: which transport to use, how long to wait, and
 	/// whether everything goes through a proxy.
 	/// </summary>
-	internal static SteamConfiguration BuildSteamConfiguration(BotConfig cfg) {
+	/// <remarks>
+	/// "tcp only" (2) connects automatically: since about 8 December 2026 Steam's server list has only websocket
+	/// servers, so a tcp-only account could never connect again. Websocket stays possible beside tcp, and tcp is still
+	/// taken whenever Steam lists a tcp server. <paramref name="only"/> is for the self-test, which tries each on its own.
+	/// </remarks>
+	internal static SteamConfiguration BuildSteamConfiguration(BotConfig cfg, ProtocolTypes? only = null) {
 		GlobalConfig g = Live.Global;
 		string proxy = string.IsNullOrWhiteSpace(cfg.AccountProxy) ? g.WebProxy : cfg.AccountProxy;
 
 		return SteamConfiguration.Create(builder => {
 			builder.WithConnectionTimeout(TimeSpan.FromSeconds(Math.Max(5, g.ConnectionTimeoutSeconds)));
-
-			builder.WithProtocolTypes(g.SteamProtocol switch {
-				1 => ProtocolTypes.WebSocket,
-				2 => ProtocolTypes.Tcp,
-				_ => ProtocolTypes.All
-			});
+			builder.WithProtocolTypes(only ?? Transport(g.SteamProtocol));
 
 			if (!string.IsNullOrWhiteSpace(proxy)) {
 				builder.WithHttpClientFactory(_ => new HttpClient(BuildProxyHandler(cfg), true));

@@ -1010,7 +1010,7 @@ public static partial class Settings {
 			"How many accounts can farm trading cards at the same time. 0 means no limit.",
 			Advanced: true, Min: 0, Max: 100, Zero: "no limit", Part: SecSteamConnection),
 		new("SteamProtocol", "Connect using", SecConnection, SettingKind.Choice,
-			"How to connect to Steam. Leave it on automatic unless a firewall or your internet provider blocks it. Websocket only looks like normal web traffic and usually gets through.",
+			"How to connect to Steam. Leave it on automatic unless a firewall or your internet provider blocks it. Websocket only looks like normal web traffic and usually gets through. Steam has listed no tcp servers since December 2026, so tcp only connects like automatic.",
 			Advanced: true, NeedsRestart: true, Choices: "0 automatic | 1 websocket only | 2 tcp only", Part: SecSteamConnection),
 		new("WebProxy", "Proxy", SecConnection, SettingKind.Text,
 			"Sends Steam traffic through this proxy, for example http://127.0.0.1:8080. Leave it empty to connect directly.",

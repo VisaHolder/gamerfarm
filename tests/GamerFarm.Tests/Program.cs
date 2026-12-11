@@ -8159,11 +8159,11 @@ if (Environment.GetEnvironmentVariable("NOCAT_BANPAGES") is { Length: > 0 } banP
 	SteamKit2.ProtocolTypes Transport(int setting) {
 		GamerFarm.Config.Live.Global.SteamProtocol = setting;
 
-		return ((SteamKit2.SteamConfiguration) configure.Invoke(null, [new GamerFarm.Config.BotConfig()])!).ProtocolTypes;
+		return ((SteamKit2.SteamConfiguration) configure.Invoke(null, [new GamerFarm.Config.BotConfig(), null])!).ProtocolTypes;
 	}
 
-	Check("connection: 'Connect using' picks the transport (either / WebSocket / TCP)",
-		Transport(0) == SteamKit2.ProtocolTypes.All && Transport(1) == SteamKit2.ProtocolTypes.WebSocket && Transport(2) == SteamKit2.ProtocolTypes.Tcp);
+	Check("connection: 'Connect using' picks the transport (either / WebSocket / TCP only connects like either: Steam lists no tcp servers)",
+		Transport(0) == SteamKit2.ProtocolTypes.All && Transport(1) == SteamKit2.ProtocolTypes.WebSocket && Transport(2) == SteamKit2.ProtocolTypes.All);
 	GamerFarm.Config.Live.Global.SteamProtocol = protocolWas;
 
 	// The console's backspace: the whole emoji, and the right number of columns rubbed out.

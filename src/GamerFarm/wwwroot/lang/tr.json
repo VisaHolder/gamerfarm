@@ -4436,7 +4436,7 @@
     },
     "SteamProtocol": {
       "label": "Şununla bağlan",
-      "tip": "Steam'e nasıl bağlanılacağı. Bir güvenlik duvarı veya internet sağlayıcın engellemiyorsa otomatikte bırak. Yalnızca websocket sıradan web trafiği gibi görünür ve genelde geçer.",
+      "tip": "Steam'e nasıl bağlanılacağı. Bir güvenlik duvarı veya internet sağlayıcın engellemiyorsa otomatikte bırak. Yalnızca websocket sıradan web trafiği gibi görünür ve genelde geçer. Steam Aralık 2026'dan beri TCP sunucusu sunmuyor, bu yüzden yalnızca TCP otomatik gibi bağlanır.",
       "choices": "0 otomatik | 1 yalnızca websocket | 2 yalnızca tcp"
     },
     "WebProxy": {

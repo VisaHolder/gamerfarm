@@ -98,6 +98,9 @@ Beyond that:
   for one with other people's accounts, paired by gamer.mom, checked by both sides, never a card your sets need.
 - For accounts whose authenticator is in gamer.farm there's an Authenticator page: the Steam Guard code, and trades
   and market listings to confirm or deny, like the Steam app.
+- A Market page lists each account's market listings and changes a price where it stands, with a preview of what
+  you'd get and whether your phone has to confirm it (`market price` does the same in the console). Listings that
+  haven't sold in a week are stepped down in place too, never taken down and listed again.
 - A new VAC, game, trade or community ban is reported straight away, and that game's items are kept out of trades.
 - Scam watch looks at each account every 30-60 minutes for the signs of a stolen account: a new API key, a new
   device, the email, phone or Steam Guard changing, or everything signed out. On a change you're told straight away

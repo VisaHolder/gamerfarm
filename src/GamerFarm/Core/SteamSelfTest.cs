@@ -63,38 +63,39 @@ public static class SteamSelfTest {
 		}
 
 		GlobalConfig g = Live.Global;
-		int chosen = g.SteamProtocol;
 
-		// Both transports "Connect using" offers, each built by Bot exactly as an account's would be. They go through
-		// different code on every OS - WebSocket is TLS on port 443 (SChannel, OpenSSL or Apple's stack), TCP is Steam's
-		// own encrypted channel (RSA + AES from the OS crypto library) - and the default, "either", ends up on one of them.
-		g.SteamProtocol = 1;
-		SteamConfiguration webSocket = Bot.BuildSteamConfiguration(new BotConfig());
-		g.SteamProtocol = 2;
-		SteamConfiguration tcp = Bot.BuildSteamConfiguration(new BotConfig());
-		g.SteamProtocol = chosen;
+		// Both transports on their own, each built by Bot as an account's would be. They go through different code on
+		// every OS - WebSocket is TLS on port 443 (SChannel, OpenSSL or Apple's stack), TCP is Steam's own encrypted
+		// channel (RSA + AES from the OS crypto library). TCP is only tried when Steam's server list has a tcp server:
+		// since about 8 December 2026 it lists websocket servers only, and accounts connect by websocket then.
+		SteamConfiguration webSocket = Bot.BuildSteamConfiguration(new BotConfig(), ProtocolTypes.WebSocket);
+		SteamConfiguration tcp = Bot.BuildSteamConfiguration(new BotConfig(), ProtocolTypes.Tcp);
 		SteamConfiguration steamConfig = Bot.BuildSteamConfiguration(new BotConfig());
 
 		Console.WriteLine($"gamer.farm {Build.Version} Steam self-test - {RuntimeInformation.OSDescription.Trim()} {RuntimeInformation.OSArchitecture}, "
 			+ $".NET {Environment.Version}, SteamKit2 {typeof(SteamClient).Assembly.GetName().Version?.ToString(3)}");
-		Console.WriteLine($"      transport set: {steamConfig.ProtocolTypes} (websocket and tcp both tested), connection timeout {steamConfig.ConnectionTimeout.TotalSeconds:0}s, "
+		Console.WriteLine($"      transport set: {steamConfig.ProtocolTypes} (websocket tested, and tcp when Steam lists a tcp server), connection timeout {steamConfig.ConnectionTimeout.TotalSeconds:0}s, "
 			+ $"proxy {(string.IsNullOrWhiteSpace(g.WebProxy) ? "none" : "yes")}, time zone {TimeZoneInfo.Local.Id}");
 
 		// ── the web: HTTPS + TLS on this OS ─────────────────────────────────
 		// Both at once, capped at 30s together, so the Steam half keeps most of the budget.
 		using CancellationTokenSource webCap = CancellationTokenSource.CreateLinkedTokenSource(ct);
 		webCap.CancelAfter(TimeSpan.FromSeconds(30));
-		Task<(bool, string)> directory = DirectoryAsync(steamConfig, webCap.Token);
+		Task<(bool, string, int)> directory = DirectoryAsync(steamConfig, webCap.Token);
 		Task<(bool, string)> store = StoreAsync(webCap.Token);
-		(bool dirOk, string dirSaid) = await directory.ConfigureAwait(false);
+		(bool dirOk, string dirSaid, int tcpServers) = await directory.ConfigureAwait(false);
 		Say(dirOk, dirSaid);
 		(bool storeOk, string storeSaid) = await store.ConfigureAwait(false);
 		Say(storeOk, storeSaid);
 
 		// ── Steam itself, over both transports at once ─────────────────────
+		if (dirOk && (tcpServers == 0)) {
+			Console.WriteLine("skip  [tcp] Steam's server list has no tcp server - accounts connect by websocket, so only that is tried");
+		}
+
 		await Task.WhenAll(
 			Task.Run(() => SessionAsync(webSocket, "websocket", Say, ct), CancellationToken.None),
-			Task.Run(() => SessionAsync(tcp, "tcp", Say, ct), CancellationToken.None)).ConfigureAwait(false);
+			(dirOk && (tcpServers == 0)) ? Task.CompletedTask : Task.Run(() => SessionAsync(tcp, "tcp", Say, ct), CancellationToken.None)).ConfigureAwait(false);
 
 		Console.WriteLine(fails == 0
 			? $"all passed - the Steam connection and idling path work on this machine ({clock.Elapsed.TotalSeconds:0}s)"
@@ -104,7 +105,7 @@ public static class SteamSelfTest {
 	}
 
 	/// <summary>The CM list from Steam's Web API, over HTTPS - what SteamKit fetches before an account's first connect.</summary>
-	private static async Task<(bool, string)> DirectoryAsync(SteamConfiguration config, CancellationToken ct) {
+	private static async Task<(bool, string, int)> DirectoryAsync(SteamConfiguration config, CancellationToken ct) {
 		string last = "";
 
 		for (int attempt = 1; (attempt <= 2) && !ct.IsCancellationRequested; attempt++) {
@@ -112,8 +113,10 @@ public static class SteamSelfTest {
 				IReadOnlyCollection<SteamKit2.Discovery.ServerRecord> servers = await SteamDirectory.LoadAsync(config, 20, ct).ConfigureAwait(false);
 
 				if (servers.Count > 0) {
+					int tcpCount = servers.Count(static s => s.ProtocolTypes.HasFlag(ProtocolTypes.Tcp));
+
 					return (true, $"web: Steam's server list came over HTTPS from {config.WebAPIBaseAddress.Host} - {servers.Count} servers"
-						+ $" ({servers.Count(static s => s.ProtocolTypes.HasFlag(ProtocolTypes.WebSocket))} websocket, {servers.Count(static s => s.ProtocolTypes.HasFlag(ProtocolTypes.Tcp))} tcp)");
+						+ $" ({servers.Count(static s => s.ProtocolTypes.HasFlag(ProtocolTypes.WebSocket))} websocket, {tcpCount} tcp)", tcpCount);
 				}
 
 				last = "an empty list";
@@ -124,7 +127,7 @@ public static class SteamSelfTest {
 			await Pause(attempt, ct).ConfigureAwait(false);
 		}
 
-		return (false, $"web: Steam's server list didn't come over HTTPS from {config.WebAPIBaseAddress.Host}: {last}");
+		return (false, $"web: Steam's server list didn't come over HTTPS from {config.WebAPIBaseAddress.Host}: {last}", -1);
 	}
 
 	/// <summary>The store lookup GameNames makes - the app's own HttpClient, TLS and all.</summary>

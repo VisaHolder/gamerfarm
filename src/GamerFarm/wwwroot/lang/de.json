@@ -4436,7 +4436,7 @@
     },
     "SteamProtocol": {
       "label": "Verbinden über",
-      "tip": "Wie die Verbindung zu Steam aufgebaut wird. Lass es auf automatisch, außer eine Firewall oder dein Internetanbieter blockiert es. Nur WebSocket sieht aus wie normaler Web-Verkehr und kommt meist durch.",
+      "tip": "Wie die Verbindung zu Steam aufgebaut wird. Lass es auf automatisch, außer eine Firewall oder dein Internetanbieter blockiert es. Nur WebSocket sieht aus wie normaler Web-Verkehr und kommt meist durch. Steam bietet seit Dezember 2026 keine TCP-Server mehr an, daher verbindet nur TCP wie automatisch.",
       "choices": "0 automatisch | 1 nur WebSocket | 2 nur TCP"
     },
     "WebProxy": {

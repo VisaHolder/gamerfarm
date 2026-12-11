@@ -4436,7 +4436,7 @@
     },
     "SteamProtocol": {
       "label": "Łącz się przez",
-      "tip": "Jak łączyć się ze Steam. Zostaw automatycznie, chyba że zapora albo dostawca internetu to blokuje. Tryb tylko websocket wygląda jak zwykły ruch w sieci i zwykle przechodzi.",
+      "tip": "Jak łączyć się ze Steam. Zostaw automatycznie, chyba że zapora albo dostawca internetu to blokuje. Tryb tylko websocket wygląda jak zwykły ruch w sieci i zwykle przechodzi. Od grudnia 2026 Steam nie podaje serwerów TCP, więc tylko TCP łączy się jak automatycznie.",
       "choices": "0 automatycznie | 1 tylko websocket | 2 tylko tcp"
     },
     "WebProxy": {

@@ -4436,7 +4436,7 @@
     },
     "SteamProtocol": {
       "label": "连接方式",
-      "tip": "用什么方式连接 Steam。除非防火墙或运营商挡住了连接，否则保持自动即可。仅 WebSocket 看起来就像普通网页流量，通常能通过。",
+      "tip": "用什么方式连接 Steam。除非防火墙或运营商挡住了连接，否则保持自动即可。仅 WebSocket 看起来就像普通网页流量，通常能通过。 自 2026 年 12 月起 Steam 不再提供 TCP 服务器，因此仅 TCP 会像自动一样连接。",
       "choices": "0 自动 | 1 仅 WebSocket | 2 仅 TCP"
     },
     "WebProxy": {
