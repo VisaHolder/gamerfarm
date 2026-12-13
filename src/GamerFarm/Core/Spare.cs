@@ -27,6 +27,12 @@ public sealed record SpareItem(ulong AssetId, uint Game, SpareKind Kind, string 
 
 	/// <summary>1.8.2: can go to the market now, or once its lock ends - so its price counts against its gems.</summary>
 	public bool Sellable => Marketable || LockedForNow;
+
+	/// <summary>
+	/// Can be listed on the market right now. Gems from anything else are untradable, so they can't make a sack
+	/// (<see cref="SpareKind.Gems"/> with <see cref="Tradable"/> false) - those items are kept instead of ground.
+	/// </summary>
+	public bool SellableNow => Marketable && Tradable;
 }
 
 /// <summary>
@@ -562,6 +568,12 @@ public static partial class Spare {
 
 		SpareDecision d = Choose(item with { Tradable = true, Marketable = true }, input) with { Item = item };
 
+		// A locked item can be ground now, but the gems would carry its lock: they'd be another untradable stack that
+		// can never make a sack. Keep it until it can be listed and sold, and weigh it again then.
+		if ((d.Verdict == SpareVerdict.Gems) && !item.SellableNow) {
+			return d with { Verdict = SpareVerdict.Keep, Why = new Said("not sellable now - kept so its gems would stay tradable") };
+		}
+
 		if (d.Verdict != SpareVerdict.Sell) {
 			return d;
 		}
@@ -587,7 +599,9 @@ public static partial class Spare {
 		return input.GemValue(item) switch {
 			null => new SpareDecision(item, SpareVerdict.Keep, new Said("its gem value isn't known yet - kept")),
 			<= 0 => new SpareDecision(item, SpareVerdict.Keep, new Said("worth nothing as gems or on the market")),
-			int goo => new SpareDecision(item, SpareVerdict.Gems, new Said("{0} gems - it can never be traded or sold", goo), 0, goo)
+			int goo => item.SellableNow
+				? new SpareDecision(item, SpareVerdict.Gems, new Said("{0} gems - it can never be traded or sold", goo), 0, goo)
+				: new SpareDecision(item, SpareVerdict.Keep, new Said("not sellable now - kept so its gems would stay tradable"))
 		};
 	}
 
@@ -626,7 +640,9 @@ public static partial class Spare {
 					}
 				}
 
-				return new SpareDecision(item, SpareVerdict.Gems, new Said("{0} gems - nobody sells it on the market", goo), 0, goo.Value, 0, 0);
+				return item.SellableNow
+					? new SpareDecision(item, SpareVerdict.Gems, new Said("{0} gems - nobody sells it on the market", goo), 0, goo.Value, 0, 0)
+					: new SpareDecision(item, SpareVerdict.Keep, new Said("not sellable now - kept so its gems would stay tradable"));
 			}
 
 			return new SpareDecision(item, SpareVerdict.Unpriced, new Said("nobody sells it, so there's no price - kept"));
@@ -656,7 +672,10 @@ public static partial class Spare {
 		Said? declined = receive > 0 ? input.Declined(item) : null;
 		bool tooLittle = (receive > 0) && (receive < r.MinSaleCents);
 
-		SpareDecision Gems(Said why) => new(item, SpareVerdict.Gems, why, worth, gems ?? 0, 0, 0);
+		// Gems from an item that can't be sold now would be untradable, and untradable gems can't pack into sacks.
+		SpareDecision Gems(Said why) => item.SellableNow
+			? new(item, SpareVerdict.Gems, why, worth, gems ?? 0, 0, 0)
+			: Keep(new Said("not sellable now - kept so its gems would stay tradable"));
 		SpareDecision Sell(Said why) => new(item, SpareVerdict.Sell, why, worth, gems ?? 0, list, receive);
 		SpareDecision Keep(Said why) => new(item, SpareVerdict.Keep, why, worth, gems ?? 0);
 		SpareDecision NoGemValue() => new(item, SpareVerdict.Unpriced, new Said("its gem value isn't known yet - kept"), worth);

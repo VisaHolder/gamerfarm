@@ -633,7 +633,7 @@ badge still needs (at level 2 it keeps 3 of each), and second copies of backgrou
   after that do;
 - anything on your keep list (item names, or whole games);
 - foil cards, unless you switch them on;
-- trade-locked items;
+- trade-locked items, and anything you can't list on the market right now - its gems would be untradable and could never make a sack;
 - anything worth more than the price limit (0.25 in this account's own Steam wallet currency - for yen, won or
   rupiah set the same value in your own currency, e.g. 40 for yen) - never turned into gems, never sold, and not
   shown either: as far as the preview goes, it simply isn't spare. Once a day the log says how many there are and what
@@ -646,9 +646,10 @@ badge still needs (at level 2 it keeps 3 of each), and second copies of backgrou
 On top of that it stops for the day after 10 items or 1.00 worth of items, whichever comes first.
 
 **Too little to sell.** *Only sell if you get at least* (0.05 by default, in the wallet's own currency) is the least
-you'd get after Steam's fees. An item that would pay less becomes gems - unless its gems are worth less than the sale
-less a cent: then it's sold all the same, since gems would lose money. With no gems for it, it's kept (on *sell only*
-it's kept).
+you'd get after Steam's fees. An item you could list on the market right now that would pay less becomes gems -
+unless its gems are worth less than the sale less a cent: then it's sold all the same, since gems would lose money.
+An item you can't list right now is kept instead, whatever its gem value: turning it into gems would make another
+untradable stack that can never be packed into a sack. With no gems for it, it's kept (on *sell only* it's kept).
 
 **Prices in each account's own currency.** Every price that decides anything - the price limit, the daily value
 cap, gems or selling - is in that account's own Steam wallet currency, so two accounts in different countries never
@@ -682,9 +683,10 @@ currency - not its buyer's price, which made them look about a sixth dearer); ot
 becomes gems. Selling pays 0.07: gems worth 0.06 or less, it's sold; worth more, gems. So it never makes gems worth
 less than the sale, and never makes a sale that pays less than the gems - each sale needs your phone, and Steam's fee
 eats tiny ones. An item nobody lists right now but that sold lately is kept when that sale would pay more than its
-gems. *Gems only* never sells, and keeps an item that would sell for at least 0.01 more than its gems. If neither
-pays anything it's kept. Turning items into gems needs no phone confirmation; selling does, unless the authenticator
-is in gamer.farm.
+gems. Only items you can list on the market right now turn into gems; locked or unmarketable ones are kept, because
+their gems would be untradable and could never make a sack. *Gems only* never sells, and keeps an item that would sell
+for at least 0.01 more than its gems. If neither pays anything it's kept. Turning items into gems needs no phone
+confirmation; selling does, unless the authenticator is in gamer.farm.
 
 **Settings changed while a look runs count at once.** Right before each item is turned into gems, listed or sent,
 the settings are read again: Spare items turned off, the account paused or held by scam watch stops the look; an item

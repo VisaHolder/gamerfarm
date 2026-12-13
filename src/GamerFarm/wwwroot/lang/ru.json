@@ -3600,7 +3600,8 @@
     "Drop the new price?": "Отменить новую цену?",
     "The new price waiting on {0} is dropped. It stays on the market at {1}.": "Новая цена, ждущая подтверждения у {0}, будет отменена. Лот останется на торговой площадке за {1}.",
     "Drop it": "Отменить её",
-    "Market": "Торговая площадка"
+    "Market": "Торговая площадка",
+    "not sellable now - kept so its gems would stay tradable": "Сейчас нельзя продать - оставлено, чтобы его самоцветы оставались торгуемыми"
   },
   "settings": {
     "BackupToTelegram": {

@@ -3600,7 +3600,8 @@
     "Drop the new price?": "Abandonner le nouveau prix ?",
     "The new price waiting on {0} is dropped. It stays on the market at {1}.": "Le nouveau prix en attente sur {0} est abandonné. L'annonce reste sur le marché à {1}.",
     "Drop it": "Abandonner",
-    "Market": "Marché"
+    "Market": "Marché",
+    "not sellable now - kept so its gems would stay tradable": "Non vendable maintenant - gardé pour que ses gemmes restent échangeables"
   },
   "settings": {
     "BackupToTelegram": {

@@ -3600,7 +3600,8 @@
     "Drop the new price?": "Yeni fiyat bırakılsın mı?",
     "The new price waiting on {0} is dropped. It stays on the market at {1}.": "{0} için bekleyen yeni fiyat bırakılır. Pazarda {1} olarak kalır.",
     "Drop it": "Bırak",
-    "Market": "Pazar"
+    "Market": "Pazar",
+    "not sellable now - kept so its gems would stay tradable": "Şu anda satılamaz - gem'lerinin takas edilebilir kalması için saklandı"
   },
   "settings": {
     "BackupToTelegram": {

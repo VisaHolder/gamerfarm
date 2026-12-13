@@ -3600,7 +3600,8 @@
     "Drop the new price?": "新しい価格を取り消しますか?",
     "The new price waiting on {0} is dropped. It stays on the market at {1}.": "{0} の確認待ちの新しい価格を取り消します。{1} のままマーケットに残ります。",
     "Drop it": "取り消す",
-    "Market": "マーケット"
+    "Market": "マーケット",
+    "not sellable now - kept so its gems would stay tradable": "今は売れない - ジェムを取引可能に保つため保持"
   },
   "settings": {
     "BackupToTelegram": {

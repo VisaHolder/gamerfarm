@@ -3600,7 +3600,8 @@
     "Drop the new price?": "¿Descartar el precio nuevo?",
     "The new price waiting on {0} is dropped. It stays on the market at {1}.": "Se descarta el precio nuevo que espera en {0}. Sigue en el mercado a {1}.",
     "Drop it": "Descartar",
-    "Market": "Mercado"
+    "Market": "Mercado",
+    "not sellable now - kept so its gems would stay tradable": "Ahora no se puede vender - conservado para que sus gemas sigan siendo intercambiables"
   },
   "settings": {
     "BackupToTelegram": {

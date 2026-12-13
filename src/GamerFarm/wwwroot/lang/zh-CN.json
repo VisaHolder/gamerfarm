@@ -3600,7 +3600,8 @@
     "Drop the new price?": "放弃新价格？",
     "The new price waiting on {0} is dropped. It stays on the market at {1}.": "放弃 {0} 等待中的新价格。它仍以 {1} 留在市场上。",
     "Drop it": "放弃",
-    "Market": "市场"
+    "Market": "市场",
+    "not sellable now - kept so its gems would stay tradable": "现在无法出售 - 保留以使其宝石保持可交易"
   },
   "settings": {
     "BackupToTelegram": {

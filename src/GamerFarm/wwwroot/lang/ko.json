@@ -3600,7 +3600,8 @@
     "Drop the new price?": "새 가격을 취소할까요?",
     "The new price waiting on {0} is dropped. It stays on the market at {1}.": "{0}에 대기 중인 새 가격을 취소합니다. {1}에 그대로 장터에 남습니다.",
     "Drop it": "취소하기",
-    "Market": "장터"
+    "Market": "장터",
+    "not sellable now - kept so its gems would stay tradable": "지금은 판매할 수 없음 - 젬을 거래 가능하게 유지하기 위해 보관"
   },
   "settings": {
     "BackupToTelegram": {

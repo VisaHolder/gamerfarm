@@ -35856,8 +35856,8 @@ static class BuyFixChecks {
 			var nobodyLately = Decide(best, 0, 20, 40, 300);         // nobody lists it; it sold for 0.20 lately (you'd get 0.17), gems 0.12
 			var nobodyCheap = Decide(best, 0, 5, 40, 300);           // sold for 0.05 lately (0.03), gems 0.12
 			var nobodyEver = Decide(best, 0, null, 40, 300);
-			Check("gems rule: what can't be sold becomes gems; nobody listing it but a sale lately that pays more than the gems - kept",
-				(unmarketable.Verdict == GamerFarm.Core.SpareVerdict.Gems) && (nobodyLately.Verdict == GamerFarm.Core.SpareVerdict.Keep)
+			Check("gems rule: what can't be sold now is kept, not ground; nobody listing it but a sale lately that pays more than the gems - kept",
+				(unmarketable.Verdict == GamerFarm.Core.SpareVerdict.Keep) && (nobodyLately.Verdict == GamerFarm.Core.SpareVerdict.Keep)
 				&& (nobodyCheap.Verdict == GamerFarm.Core.SpareVerdict.Gems) && (nobodyEver.Verdict == GamerFarm.Core.SpareVerdict.Gems),
 				$"{unmarketable.Verdict} {nobodyLately.Verdict} {nobodyCheap.Verdict} {nobodyEver.Verdict}");
 			Check("gems rule: the settings say it plainly",
@@ -40581,15 +40581,16 @@ static class LockedSpareChecks {
 
 			List<GamerFarm.Core.SpareItem> read = GamerFarm.Core.Spare.Read(inv);
 			Check("locked: the inventory reader gives a locked item its date, a never-tradable one none, a tradable one none (whatever else it says)",
-				read.Count == 3 && read[0] is { LockedForNow: true, LockedForGood: false, Sellable: true } && read[0].TradableAfter == new DateTime(2026, 10, 26, 0, 0, 0, DateTimeKind.Utc)
-				&& read[1] is { LockedForNow: false, LockedForGood: true, Sellable: false, TradableAfter: null } && read[2] is { Tradable: true, TradableAfter: null, LockedForNow: false },
+				read.Count == 3 && read[0] is { LockedForNow: true, LockedForGood: false, Sellable: true, SellableNow: false } && read[0].TradableAfter == new DateTime(2026, 10, 26, 0, 0, 0, DateTimeKind.Utc)
+				&& read[1] is { LockedForNow: false, LockedForGood: true, Sellable: false, SellableNow: false, TradableAfter: null }
+				&& read[2] is { Tradable: true, TradableAfter: null, LockedForNow: false, SellableNow: true },
 				string.Join(" | ", read.Select(static i => $"{i.AssetId}:{i.Tradable}:{i.TradableAfter}")));
 
-			// ── locked for now: gems now when they're worth more, else kept until it can be sold
+			// ── locked for now: kept until it can be sold - its gems now would be untradable
 			var gemsWin = Plan([Bg(10, false, ends), Bg(11, false, ends)], rules, 3);
-			Check("locked for now: its gems worth more than selling pays - turned into gems now",
-				Of(gemsWin, 10).Verdict == GamerFarm.Core.SpareVerdict.Gems && Of(gemsWin, 10).GemValue == 40 && Of(gemsWin, 10).Item.LockedForNow
-				&& Of(gemsWin, 11).Verdict == GamerFarm.Core.SpareVerdict.NotSpare && gemsWin.Actions.Count == 1, All(gemsWin));
+			Check("locked for now: its gems would be worth more, but it isn't sellable now - kept, so its gems would stay tradable",
+				Of(gemsWin, 10).Verdict == GamerFarm.Core.SpareVerdict.Keep && Of(gemsWin, 10).Why.ToEnglish() == "not sellable now - kept so its gems would stay tradable"
+				&& Of(gemsWin, 10).Item.LockedForNow && Of(gemsWin, 11).Verdict == GamerFarm.Core.SpareVerdict.NotSpare && gemsWin.Actions.Count == 0, All(gemsWin));
 			var sellWins = Plan([Bg(10, false, ends), Bg(11, false, ends)], rules, 20, 10);
 			Check("locked for now: selling pays more - kept, with the date it can be sold, and weighed again then",
 				Of(sellWins, 10).Verdict == GamerFarm.Core.SpareVerdict.Keep && Of(sellWins, 10).Why.ToEnglish() == "kept until 2026-10-26 - selling pays more" && sellWins.Actions.Count == 0,
@@ -40621,10 +40622,10 @@ static class LockedSpareChecks {
 			Check("locked for now: of a tradable and a locked copy (keep 1), the tradable one goes and the locked one is the copy kept",
 				Of(mixed, 10).Verdict == GamerFarm.Core.SpareVerdict.Sell && Of(mixed, 11).Verdict == GamerFarm.Core.SpareVerdict.NotSpare, All(mixed));
 
-			// ── locked for good: gems, as it can never be sold
+			// ── locked for good: kept, since its gems would never be tradable
 			var forGood = Plan([Bg(20, false), Bg(21, false)], rules, 20, 10);
-			Check("locked for good: turned into gems - it can never be sold, whatever the market pays for tradable copies",
-				Of(forGood, 20).Verdict == GamerFarm.Core.SpareVerdict.Gems && Of(forGood, 20).Why.ToEnglish() == "10 gems - it can never be traded or sold" && forGood.Actions.Count == 1,
+			Check("locked for good: kept, not ground - its gems would be untradable and never make a sack",
+				Of(forGood, 20).Verdict == GamerFarm.Core.SpareVerdict.Keep && Of(forGood, 20).Why.ToEnglish() == "not sellable now - kept so its gems would stay tradable" && forGood.Actions.Count == 0,
 				All(forGood));
 			var forGoodNoGoo = Plan([Bg(20, false, gooType: 0), Bg(21, false, gooType: 0)], rules, 20);
 			Check("locked for good, no gems for it: left alone", forGoodNoGoo.Actions.Count == 0 && Of(forGoodNoGoo, 20).Why.ToEnglish() == "trade-locked", All(forGoodNoGoo));
@@ -40644,10 +40645,10 @@ static class LockedSpareChecks {
 				kept.Actions.Count == 0 && Of(kept, 10).Why.ToEnglish() == "on your keep list" && Of(kept, 20).Why.ToEnglish() == "on your keep list" && keptGame.Actions.Count == 0,
 				All(kept));
 
-			// ── right before gems: a locked-for-now item's price is read again; one locked for good isn't asked about
+			// ── no locked item is a gems decision any more, so none gets the before-gems price recheck
 			GamerFarm.Core.SpareDecision tempGems = Of(gemsWin, 10), goodGems = Of(forGood, 20);
-			Check("locked: right before gems, one locked for now has its price read again (no answer - kept); one locked for good goes straight on",
-				GamerFarm.Core.SpareRun.NeedsPriceBeforeGems(tempGems, 1, now) && GamerFarm.Core.SpareRun.BeforeGems(tempGems, null, null, rules, 1, now) != null
+			Check("locked: no locked item goes to gems, so none has its price read again right before gems",
+				!GamerFarm.Core.SpareRun.NeedsPriceBeforeGems(tempGems, 1, now) && GamerFarm.Core.SpareRun.BeforeGems(tempGems, null, null, rules, 1, now) == null
 				&& !GamerFarm.Core.SpareRun.NeedsPriceBeforeGems(goodGems, 1, now) && GamerFarm.Core.SpareRun.BeforeGems(goodGems, null, null, rules, 1, now) == null);
 
 			// ── doing it: today's item cap and the per-look number count locked items like any
@@ -40661,8 +40662,8 @@ static class LockedSpareChecks {
 			var ledger2 = GamerFarm.Core.SpareLedger.Load("harness-locked-run");
 			ledger2.Approved = true;
 			await GamerFarm.Core.SpareRun.ActAsync(both, new GamerFarm.Core.SpareRules { On = true, PerRun = 2 }, ledger2, fake2, "harness-locked-run", () => localNow, CancellationToken.None);
-			Check("locked: 4 to gems in the plan - today's cap (3) and the per-look number (2) stop them like any item",
-				both.Actions.Count == 4 && fake.Ground.Count == 3 && fake2.Ground.Count == 2, $"{both.Actions.Count} · {fake.Ground.Count} · {fake2.Ground.Count} · {All(both)}");
+			Check("locked: nothing locked is ground now - no gems action and no item reaches the caps",
+				both.Actions.Count == 0 && fake.Ground.Count == 0 && fake2.Ground.Count == 0, $"{both.Actions.Count} · {fake.Ground.Count} · {fake2.Ground.Count} · {All(both)}");
 
 			Check("locked: the old blanket \"trade-locked\" skip is gone from the never-touch rules",
 				File.ReadAllText(Path.Combine(repo, "src", "GamerFarm", "Core", "Spare.cs")).Contains("if (!item.Tradable && !item.LockedForNow && !(item.LockedForGood && (item.GooType > 0))) {", StringComparison.Ordinal));
