@@ -105,9 +105,9 @@ public static partial class Commands {
 		new("dlc", "<account> [game] | leave|undo <account> <game>", GroupAchievements, "Achievements that come with add-ons (DLC). 'dlc <account>' lists the games where add-ons matter. Add a game, by name or appID, to see its add-ons, which ones the account owns, and what is held. Achievements Steam ties to an add-on the account doesn't own are never unlocked. When a game has add-ons the account doesn't own and Steam doesn't say which achievements they bring, it earns anyway: the base game's first, the ones it can't place last. 'dlc leave <account> <game>' leaves a game like that alone instead, and 'dlc undo <account> <game>' takes that back.", "dlcach|dlcachievements"),
 
 		new("freegames", "[account|all]", GroupFree, "Look for free games now: paid games given away free to keep, the same check \"Claim free games\" makes by itself every half hour or so. Says what it claimed, and what was free but couldn't be claimed, and why. On an account with it off, it takes games only."),
-		new("freeitems", "[account|all]", GroupFree, "Look for free event items now: the daily sale sticker, and anything in the Points Shop at 0 points. The ClaimEventItems setting does it by itself."),
+		new("freeitems", "[account|all]", GroupFree, "Look for free event items now: the daily sale sticker, anything in the Points Shop at 0 points, and the Steam Replay badge. The ClaimEventItems and ClaimReplayBadge settings do it by themselves."),
 		new("queue", "[account|all]", GroupFree, "Go through today's discovery queue now, a few seconds on each game. The DiscoveryQueue setting does it by itself once a day (during sales, by default)."),
-		new("events", "[account|all]", GroupFree, "Steam events: whether a sale, the Steam Awards (nominations or votes) or Next Fest is on, and what each account has done - the sticker, the queue, its nominations and votes. The Sale events settings do it all by themselves."),
+		new("events", "[account|all]", GroupFree, "Steam events: whether a sale, the Steam Awards (nominations or votes) or Next Fest is on, and what each account has done - the sticker, the queue, the Steam Replay, its nominations and votes. The Sale events settings do it all by themselves."),
 		new("redeem", "[account] <key|file.txt> [key...]", GroupFree, "Activate product keys, or point it at a text file full of them. More than five queues itself and activates them slowly. With an account, only that account ever gets them, queued ones too. Without one it tries each account in turn until one can use it."),
 		new("keys", "[list|clear]", GroupFree, "Product keys waiting to be activated. A big batch queues itself rather than burning Steam's per-account activation allowance all at once."),
 
@@ -5385,8 +5385,11 @@ public static partial class Commands {
 			EventItems events = BotManager.ModuleOf<EventItems>(b)!;
 			bool sticker = await events.StickerAsync(CancellationToken.None).ConfigureAwait(false);
 			int shop = await events.ShopAsync(CancellationToken.None).ConfigureAwait(false);
+			string replay = BotManager.ModuleOf<ReplayBadge>(b) is { } badge
+				? " · " + (await badge.TryNowAsync(CancellationToken.None).ConfigureAwait(false)).ToEnglish()
+				: "";
 
-			return $"{b.Name}: {(sticker ? "claimed the sale item" : "no sale item to claim right now")} · {shop} free Points Shop item(s) taken";
+			return $"{b.Name}: {(sticker ? "claimed the sale item" : "no sale item to claim right now")} · {shop} free Points Shop item(s) taken{replay}";
 		}
 
 		// The first look after a start reads the whole Points Shop, which takes minutes - long enough that a

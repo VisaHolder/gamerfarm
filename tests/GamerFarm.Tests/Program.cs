@@ -22192,7 +22192,7 @@ if (GamerFarm.Core.SelfUpdate.Supported) {
 
 	// The settings: their own group, master switch and the most-needed switches basic, numbers advanced, human ones only in human mode.
 	string[] saleNames = ["SaleEvents", "SaleEventsHumanToo", "SaleAwardsNominate", "SaleAwardsVote", "ClaimEventItems", "DiscoveryQueue", "SaleQuests", "SaleNextFest",
-		"SaleNominatePick", "SaleGapMinSeconds", "SaleGapMaxSeconds", "SaleHumanGapMinMinutes", "SaleHumanGapMaxMinutes", "SaleCheckHours"];
+		"SaleNominatePick", "SaleGapMinSeconds", "SaleGapMaxSeconds", "SaleHumanGapMinMinutes", "SaleHumanGapMaxMinutes", "SaleCheckHours", "ClaimReplayBadge"];
 	List<GamerFarm.Config.SettingDef?> saleDefs = [.. saleNames.Select(GamerFarm.Config.Settings.FindBot)];
 	Check("sale events: every setting is in the Sale events part of Free stuff, per account, with a description",
 		saleDefs.All(d => d is { Section: "Free stuff", Part: "Sale events" } && d.Tooltip.Length > 40));
@@ -22202,6 +22202,140 @@ if (GamerFarm.Core.SelfUpdate.Supported) {
 
 	// The command.
 	Check("sale events: the 'events [account]' command exists and means this account from its own chat", GamerFarm.Commands.All.Any(c => c.Name == "events" && c.Args == "[account|all]") && GamerFarm.Commands.DefaultsToThisBot("events"));
+}
+
+// ── Steam Replay: the year's badge claimed once, by viewing its page ────────────────────────────────────────────
+{
+	const string Replay2026 = "<html><head><title>Someone's STEAM REPLAY 2026</title></head><body>the year in review</body></html>";
+	const string Replay2025 = "<html><head><title>Someone's STEAM REPLAY 2025</title></head><body>the year in review</body></html>";
+	const string LoginPage = "<html><head><title>Sign In</title></head><body><div id=\"login_form\">sign in</div></body></html>";
+	const string NoReplay = "<html><head><title>Steam</title></head><body>The specified URL was not found</body></html>";
+	DateTime rpDec2026 = new(2026, 12, 16, 12, 0, 0, DateTimeKind.Utc), rpNov2026 = new(2026, 11, 20, 12, 0, 0, DateTimeKind.Utc);
+	GamerFarm.Modules.ReplayConditions rpReady = new(Online: true, WebReady: true, Paused: false, GateOpen: true);
+	string rpRoot = Path.Combine(TestTemp.Folder, "replay-" + Guid.NewGuid().ToString("N")[..8]);
+	Directory.CreateDirectory(rpRoot);
+	string RpLedger(string n) => Path.Combine(rpRoot, $"replay-{n}.json");
+
+	Check("replay: the latest is this year's from December, last year's before that",
+		(GamerFarm.Modules.ReplayPages.YearFor(rpDec2026) == 2026) && (GamerFarm.Modules.ReplayPages.YearFor(rpNov2026) == 2025)
+		&& (GamerFarm.Modules.ReplayPages.YearFor(new DateTime(2026, 1, 2, 0, 0, 0, DateTimeKind.Utc)) == 2025));
+	Check("replay: the page is recognised by its title and year; the sign-in page, an error page and null are not a Replay",
+		GamerFarm.Modules.ReplayPages.HasReplay(Replay2026, 2026) && !GamerFarm.Modules.ReplayPages.HasReplay(Replay2026, 2025)
+		&& GamerFarm.Modules.ReplayPages.IsLogin(LoginPage) && !GamerFarm.Modules.ReplayPages.HasReplay(LoginPage, 2026)
+		&& !GamerFarm.Modules.ReplayPages.HasReplay(NoReplay, 2026) && !GamerFarm.Modules.ReplayPages.HasReplay(null, 2026));
+
+	// Claimed once: the year is kept on disk, and the page is never asked for again that year.
+	FakeSaleWeb rpWeb1 = new() { Pages = { ["/replay/my/2026"] = Replay2026 } };
+	GamerFarm.Modules.ReplayLedger rpLedger1 = GamerFarm.Modules.ReplayLedger.Load(RpLedger("1"));
+	var rpEngine1 = new GamerFarm.Modules.ReplayEngine(rpWeb1, () => new GamerFarm.Config.BotConfig(), rpLedger1);
+	GamerFarm.Modules.ReplayOutcome rpGot1 = await rpEngine1.LookAsync(rpDec2026, rpReady, CancellationToken.None);
+	GamerFarm.Modules.ReplayOutcome rpAgain1 = await rpEngine1.LookAsync(rpDec2026.AddHours(3), rpReady, CancellationToken.None);
+	Check("replay: viewing the year's page claims it and marks the year done", (rpGot1 == GamerFarm.Modules.ReplayOutcome.Claimed) && (rpLedger1.Year == 2026) && (rpWeb1.Asked.Count == 1));
+	Check("replay: ...and the same year is never asked for again", (rpAgain1 == GamerFarm.Modules.ReplayOutcome.Done) && (rpWeb1.Asked.Count == 1));
+	Check("replay: the year is kept in the state file, so a restart doesn't ask again", GamerFarm.Modules.ReplayLedger.Load(RpLedger("1")).Year == 2026);
+
+	// The sign-in page: a session problem, not a claim - tried again.
+	FakeSaleWeb rpWeb2 = new() { Pages = { ["/replay/my/2026"] = LoginPage } };
+	GamerFarm.Modules.ReplayLedger rpLedger2 = GamerFarm.Modules.ReplayLedger.Load(RpLedger("2"));
+	var rpEngine2 = new GamerFarm.Modules.ReplayEngine(rpWeb2, () => new GamerFarm.Config.BotConfig(), rpLedger2);
+	GamerFarm.Modules.ReplayOutcome rpLogin2 = await rpEngine2.LookAsync(rpDec2026, rpReady, CancellationToken.None);
+	GamerFarm.Modules.ReplayOutcome rpRetry2 = await rpEngine2.LookAsync(rpDec2026.AddDays(1), rpReady, CancellationToken.None);
+	Check("replay: the sign-in page is a session problem - never marked done, and looked at again",
+		(rpLogin2 == GamerFarm.Modules.ReplayOutcome.SignIn) && (rpRetry2 == GamerFarm.Modules.ReplayOutcome.SignIn) && (rpLedger2.Year == null) && (rpWeb2.Asked.Count == 2));
+
+	// Not out: no page (Steam's 404), a page without a Replay, or an older year's page.
+	FakeSaleWeb rpWeb3 = new();
+	var rpEngine3 = new GamerFarm.Modules.ReplayEngine(rpWeb3, () => new GamerFarm.Config.BotConfig(), GamerFarm.Modules.ReplayLedger.Load(RpLedger("3")));
+	GamerFarm.Modules.ReplayOutcome rpNone3 = await rpEngine3.LookAsync(rpDec2026, rpReady, CancellationToken.None);
+	FakeSaleWeb rpWeb3b = new() { Pages = { ["/replay/my/2026"] = NoReplay } };
+	GamerFarm.Modules.ReplayLedger rpLedger3b = GamerFarm.Modules.ReplayLedger.Load(RpLedger("31"));
+	var rpEngine3b = new GamerFarm.Modules.ReplayEngine(rpWeb3b, () => new GamerFarm.Config.BotConfig(), rpLedger3b);
+	GamerFarm.Modules.ReplayOutcome rpError3 = await rpEngine3b.LookAsync(rpDec2026, rpReady, CancellationToken.None);
+	FakeSaleWeb rpWeb3c = new() { Pages = { ["/replay/my/2026"] = Replay2025 } };
+	GamerFarm.Modules.ReplayLedger rpLedger3c = GamerFarm.Modules.ReplayLedger.Load(RpLedger("32"));
+	var rpEngine3c = new GamerFarm.Modules.ReplayEngine(rpWeb3c, () => new GamerFarm.Config.BotConfig(), rpLedger3c);
+	GamerFarm.Modules.ReplayOutcome rpOld3 = await rpEngine3c.LookAsync(rpDec2026, rpReady, CancellationToken.None);
+	Check("replay: no page (404), a page without a Replay, or an older year's page is no claim - tried again later",
+		(rpNone3 == GamerFarm.Modules.ReplayOutcome.Failed) && (rpError3 == GamerFarm.Modules.ReplayOutcome.NotOut) && (rpOld3 == GamerFarm.Modules.ReplayOutcome.NotOut)
+		&& (rpLedger3b.Year == null) && (rpLedger3c.Year == null) && (rpWeb3b.Asked.Count == 1) && (rpWeb3c.Asked.Count == 1));
+
+	// Rollover: last year done, and the new Replay is what December asks for.
+	FakeSaleWeb rpWeb4 = new() { Pages = { ["/replay/my/2026"] = Replay2026 } };
+	GamerFarm.Modules.ReplayLedger rpLedger4 = GamerFarm.Modules.ReplayLedger.Load(RpLedger("4"));
+	rpLedger4.Mark(2025, rpDec2026.AddYears(-1));
+	var rpEngine4 = new GamerFarm.Modules.ReplayEngine(rpWeb4, () => new GamerFarm.Config.BotConfig(), rpLedger4);
+	GamerFarm.Modules.ReplayOutcome rpBefore4 = await rpEngine4.LookAsync(rpNov2026, rpReady, CancellationToken.None);
+	GamerFarm.Modules.ReplayOutcome rpAfter4 = await rpEngine4.LookAsync(rpDec2026, rpReady, CancellationToken.None);
+	Check("replay: a new year is tried once the old one is done, and only from December",
+		(rpBefore4 == GamerFarm.Modules.ReplayOutcome.Done) && (rpAfter4 == GamerFarm.Modules.ReplayOutcome.Claimed)
+		&& (rpLedger4.Year == 2026) && rpWeb4.Asked.SequenceEqual(["PAGE /replay/my/2026"]), string.Join(",", rpWeb4.Asked));
+
+	// Switches off: no request at all.
+	FakeSaleWeb rpWeb5 = new() { Pages = { ["/replay/my/2026"] = Replay2026 } };
+	var rpEngine5 = new GamerFarm.Modules.ReplayEngine(rpWeb5, () => new GamerFarm.Config.BotConfig { ClaimReplayBadge = false }, GamerFarm.Modules.ReplayLedger.Load(RpLedger("5")));
+	GamerFarm.Modules.ReplayOutcome rpOff5 = await rpEngine5.LookAsync(rpDec2026, rpReady, CancellationToken.None);
+	FakeSaleWeb rpWeb5b = new() { Pages = { ["/replay/my/2026"] = Replay2026 } };
+	var rpEngine5b = new GamerFarm.Modules.ReplayEngine(rpWeb5b, () => new GamerFarm.Config.BotConfig { SaleEvents = false }, GamerFarm.Modules.ReplayLedger.Load(RpLedger("51")));
+	GamerFarm.Modules.ReplayOutcome rpOff5b = await rpEngine5b.LookAsync(rpDec2026, rpReady, CancellationToken.None);
+	Check("replay: switched off - its own switch or Steam events - the page is never asked for",
+		(rpOff5 == GamerFarm.Modules.ReplayOutcome.Off) && (rpOff5b == GamerFarm.Modules.ReplayOutcome.Off) && (rpWeb5.Asked.Count == 0) && (rpWeb5b.Asked.Count == 0));
+
+	// The human-mode gate: shut waits, open claims - one request.
+	FakeSaleWeb rpWeb6 = new() { Pages = { ["/replay/my/2026"] = Replay2026 } };
+	var rpEngine6 = new GamerFarm.Modules.ReplayEngine(rpWeb6, () => new GamerFarm.Config.BotConfig { LegitMode = true }, GamerFarm.Modules.ReplayLedger.Load(RpLedger("6")));
+	GamerFarm.Modules.ReplayOutcome rpShut6 = await rpEngine6.LookAsync(rpDec2026, rpReady with { GateOpen = false }, CancellationToken.None);
+	GamerFarm.Modules.ReplayOutcome rpOpen6 = await rpEngine6.LookAsync(rpDec2026, rpReady, CancellationToken.None);
+	Check("replay: a shut human-mode gate waits with no request, and an open one claims",
+		(rpShut6 == GamerFarm.Modules.ReplayOutcome.Waiting) && (rpOpen6 == GamerFarm.Modules.ReplayOutcome.Claimed) && (rpWeb6.Asked.Count == 1));
+
+	// Paused, signed out, web session not ready: no request.
+	FakeSaleWeb rpWeb7 = new() { Pages = { ["/replay/my/2026"] = Replay2026 } };
+	var rpEngine7 = new GamerFarm.Modules.ReplayEngine(rpWeb7, () => new GamerFarm.Config.BotConfig(), GamerFarm.Modules.ReplayLedger.Load(RpLedger("7")));
+	GamerFarm.Modules.ReplayOutcome rpPaused7 = await rpEngine7.LookAsync(rpDec2026, rpReady with { Paused = true }, CancellationToken.None);
+	GamerFarm.Modules.ReplayOutcome rpAway7 = await rpEngine7.LookAsync(rpDec2026, rpReady with { Online = false }, CancellationToken.None);
+	GamerFarm.Modules.ReplayOutcome rpNoWeb7 = await rpEngine7.LookAsync(rpDec2026, rpReady with { WebReady = false }, CancellationToken.None);
+	Check("replay: paused, signed out or web session not ready - no request",
+		(rpPaused7 == GamerFarm.Modules.ReplayOutcome.Waiting) && (rpAway7 == GamerFarm.Modules.ReplayOutcome.Waiting)
+		&& (rpNoWeb7 == GamerFarm.Modules.ReplayOutcome.Waiting) && (rpWeb7.Asked.Count == 0));
+
+	// A page call that throws: said as a failure, the year stays unclaimed, nothing escapes.
+	BrokenReplayWeb rpWeb8 = new();
+	GamerFarm.Modules.ReplayLedger rpLedger8 = GamerFarm.Modules.ReplayLedger.Load(RpLedger("8"));
+	var rpEngine8 = new GamerFarm.Modules.ReplayEngine(rpWeb8, () => new GamerFarm.Config.BotConfig(), rpLedger8);
+	GamerFarm.Modules.ReplayOutcome rpThrew8 = GamerFarm.Modules.ReplayOutcome.Off;
+	Exception? rpEscaped8 = null;
+	try {
+		rpThrew8 = await rpEngine8.LookAsync(rpDec2026, rpReady, CancellationToken.None);
+	} catch (Exception e) {
+		rpEscaped8 = e;
+	}
+	Check("replay: a page call that throws is a failure, not a crash, and the year stays unclaimed",
+		(rpEscaped8 == null) && (rpThrew8 == GamerFarm.Modules.ReplayOutcome.Failed) && (rpLedger8.Year == null) && (rpWeb8.Asked == 1), rpEscaped8?.Message ?? "");
+
+	// An unreadable record is no record: it looks again rather than taking it for a claim.
+	File.WriteAllText(RpLedger("9"), "{not json");
+	Check("replay: an unreadable year record is no record", GamerFarm.Modules.ReplayLedger.Load(RpLedger("9")).Year == null);
+
+	// The 'events' line and the setting.
+	string rpRealRoot = GamerFarm.Config.ConfigStore.Root;
+	string rpTmp = Path.Combine(TestTemp.Folder, "replay-report-" + Guid.NewGuid().ToString("N")[..8]);
+	GamerFarm.Config.ConfigStore.UseRoot(rpTmp);
+
+	try {
+		var rpBot = new GamerFarm.Core.Bot("replay-report", new GamerFarm.Config.BotConfig());
+		var rpModule = new GamerFarm.Modules.ReplayBadge(rpBot);
+		Check("replay: 'events' has a line for it, before it has looked", rpModule.Report() is [string line] && line.Contains("Steam Replay", StringComparison.Ordinal) && line.Contains("not looked yet", StringComparison.Ordinal));
+		rpBot.Cfg.ClaimReplayBadge = false;
+		Check("replay: ...and says what to turn on when it's off", rpModule.Report() is [string off] && off.Contains("off", StringComparison.Ordinal));
+		rpBot.Cfg.ClaimReplayBadge = true;
+		rpBot.Cfg.SaleEvents = false;
+		Check("replay: with Steam events off it leaves the line to the events report", rpModule.Report().Count == 0);
+	} finally {
+		GamerFarm.Config.ConfigStore.UseRoot(rpRealRoot);
+		TestTemp.Gone(rpTmp);
+	}
+
+	TestTemp.Gone(rpRoot);
 }
 
 // ── Steam Family - a stale "in use" from before a reconnect, the wait after they stop, and the reason shown ──────
@@ -31926,8 +32060,8 @@ static class FakeProgram {
 	}
 }
 
-/// <summary>A pretend Steam for the sale-event checks: saved pages and answers, notes every nomination and vote. Nothing reaches the network.</summary>
-sealed class FakeSaleWeb : GamerFarm.Modules.ISaleWeb {
+/// <summary>A pretend Steam for the sale-event and Replay checks: saved pages and answers, notes every nomination and vote. Nothing reaches the network.</summary>
+sealed class FakeSaleWeb : GamerFarm.Modules.ISaleWeb, GamerFarm.Modules.IReplayWeb {
 	public Dictionary<string, string> Pages { get; } = [];
 	public string UserNominations { get; set; } = "";
 	public string Recommendations { get; set; } = "";
@@ -32009,6 +32143,17 @@ sealed class FakeSaleWeb : GamerFarm.Modules.ISaleWeb {
 		}
 
 		return Task.FromResult<string?>(null);
+	}
+}
+
+/// <summary>A pretend Steam whose page call fails - the Replay claim must say so, not throw out of the module.</summary>
+sealed class BrokenReplayWeb : GamerFarm.Modules.IReplayWeb {
+	public int Asked { get; private set; }
+
+	public Task<string?> PageAsync(string path, CancellationToken ct) {
+		Asked++;
+
+		throw new InvalidOperationException("the connection went");
 	}
 }
 

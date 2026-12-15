@@ -110,9 +110,9 @@ In the app, `help` lists them all and `help <command>` explains one. It explains
 | Command | What it does |
 |---|---|
 | `freegames [account\|all]` | Look for free games now: paid games given away free to keep, the same check "Claim free games" makes by itself every half hour or so. Says what it claimed, and what was free but couldn't be claimed, and why. On an account with it off, it takes games only. |
-| `freeitems [account\|all]` | Look for free event items now: the daily sale sticker, and anything in the Points Shop at 0 points. The ClaimEventItems setting does it by itself. |
+| `freeitems [account\|all]` | Look for free event items now: the daily sale sticker, anything in the Points Shop at 0 points, and the Steam Replay badge. The ClaimEventItems and ClaimReplayBadge settings do it by themselves. |
 | `queue [account\|all]` | Go through today's discovery queue now, a few seconds on each game. The DiscoveryQueue setting does it by itself once a day (during sales, by default). |
-| `events [account\|all]` | Steam events: whether a sale, the Steam Awards (nominations or votes) or Next Fest is on, and what each account has done - the sticker, the queue, its nominations and votes. The Sale events settings do it all by themselves. |
+| `events [account\|all]` | Steam events: whether a sale, the Steam Awards (nominations or votes) or Next Fest is on, and what each account has done - the sticker, the queue, the Steam Replay, its nominations and votes. The Sale events settings do it all by themselves. |
 | `redeem [account] <key\|file.txt> [key...]` | Activate product keys, or point it at a text file full of them. More than five queues itself and activates them slowly. With an account, only that account ever gets them, queued ones too. Without one it tries each account in turn until one can use it. |
 | `keys [list\|clear]` | Product keys waiting to be activated. A big batch queues itself rather than burning Steam's per-account activation allowance all at once. |
 

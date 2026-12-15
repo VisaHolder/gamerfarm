@@ -118,6 +118,7 @@ It also, without being asked:
 - accepts gifts (wallet gift cards, guest passes, games friends send) and donations (offers where you give nothing)
 - collects free event items: the daily sticker during a Steam sale, and anything free in the Points Shop
 - goes through the discovery queue during Steam sales, for the sale items and badge progress
+- views its Steam Replay once Steam puts it out in December, which gives that year's Replay badge
 - looks at its bans every few hours, and tells you straight away if a new one appears (account health's *Alert on a
   new ban*)
 - watches for the signs of a stolen account (a new API key or device, a changed email, phone or Steam Guard) and

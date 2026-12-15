@@ -136,6 +136,7 @@ public sealed class BotManager : IAsyncDisposable {
 		bot.AddModule(new Boosters(bot));
 		bot.AddModule(new EventItems(bot));
 		bot.AddModule(new SaleEvents(bot));
+		bot.AddModule(new ReplayBadge(bot));
 		bot.AddModule(new PointsSpender(bot));
 		bot.AddModule(new CardBuyer(bot));       // 1.8.2
 		bot.AddModule(new BanWatch(bot));

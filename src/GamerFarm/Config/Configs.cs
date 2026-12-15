@@ -871,6 +871,12 @@ public sealed class BotConfig {
 
 	public bool SaleNextFest { get; set; } = true;
 
+	/// <summary>
+	/// View the latest Steam Replay once it's out, which claims that year's Replay badge (Modules/ReplayBadge.cs). On by
+	/// default like the other free things - it costs one page visit a year.
+	/// </summary>
+	public bool ClaimReplayBadge { get; set; } = true;
+
 	/// <summary>0 the game it played most, 1 any game it has played.</summary>
 	public int SaleNominatePick { get; set; }
 
@@ -2412,7 +2418,7 @@ public static partial class ConfigStore {
 	public static readonly (string Dir, string Start, string End)[] AccountFiles = [
 		("tokens", "", ".token"), ("tokens", "", ".access"),
 		("state", "bans-", ".json"), ("state", "cardcheck-", ".json"), ("state", "cardpace-", ".json"), ("state", "cheevo-", ".json"),
-		("state", "dropsfirst-", ".json"), ("state", "freegames-", ".json"), ("state", "freeitems-", ".json"), ("state", "grind-", ".json"),
+		("state", "dropsfirst-", ".json"), ("state", "freegames-", ".json"), ("state", "freeitems-", ".json"), ("state", "grind-", ".json"), ("state", "replay-", ".json"),
 		("state", "human-", ".json"), ("state", "hunt-", ".json"), ("state", "invvalue-", ".json"), ("state", "owner-", ".json"),
 		("state", "ownersitting-", ".json"), ("state", "queue-", ".txt"), ("state", "comments-", ".json"), ("state", "rotation-", ".json"), ("state", "send-", ".json"),
 		("state", "trades-announced-", ".json"), ("state", "overnight-", ".seen"),
