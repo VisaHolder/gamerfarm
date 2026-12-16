@@ -151,6 +151,7 @@ public static class Tutorial {
 			"",
 			"On by default, on every account:",
 			"  ClaimEventItems    the daily sticker during a Steam sale, and anything in the Points Shop at 0 points",
+			"  ClaimReplayBadge   the Steam Replay badge, once a year - it views the latest Replay once Steam puts it out",
 			"  AcceptGifts        Steam wallet gift cards and guest passes people send you",
 			"  AcceptGiftedGames  games friends gift the account, added straight to its library",
 			"Each gift waits its own 2-15 minutes first, most often nearer 2 (GiftDelayMinMinutes / GiftDelayMaxMinutes).",

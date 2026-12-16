@@ -20,6 +20,10 @@ public static partial class Commands {
 			}
 
 			lines.AddRange(events.Report());
+
+			if (BotManager.ModuleOf<ReplayBadge>(b) is { } replay) {
+				lines.AddRange(replay.Report());
+			}
 		}
 
 		return string.Join(Environment.NewLine, lines);

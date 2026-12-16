@@ -2738,6 +2738,7 @@
     "Gems only: nothing is sold": "Nur Edelsteine: nichts wird verkauft",
     "Sittings and breaks": "Sitzungen und Pausen",
     "Counting users": "Nutzer zählen",
+    "Steam Replay": "Steam Replay",
     "Steam Awards": "Steam Awards",
     "Overnight": "Über Nacht",
     "Never touch": "Nie anrühren",
@@ -3603,7 +3604,30 @@
     "Drop the new price?": "Neuen Preis verwerfen?",
     "The new price waiting on {0} is dropped. It stays on the market at {1}.": "Der neue Preis, der auf {0} wartet, wird verworfen. Es bleibt für {1} auf dem Markt.",
     "Drop it": "Verwerfen",
-    "Market": "Markt"
+    "Market": "Markt",
+    "Steam Replay: {0} badge claimed ({1})": "Steam Replay: Abzeichen {0} abgeholt ({1})",
+    "Steam Replay: {0} badge claimed": "Steam Replay: Abzeichen {0} abgeholt",
+    "Steam Replay: {0} not looked yet - it looks a few minutes after signing in": "Steam Replay: {0} noch nicht angesehen - es schaut ein paar Minuten nach der Anmeldung nach",
+    "Steam Replay: {0} not out yet - next look {1}": "Steam Replay: {0} noch nicht erschienen - nächster Blick {1}",
+    "Steam Replay: {0} not earned yet - next look {1}": "Steam Replay: {0} noch nicht verdient - nächster Blick {1}",
+    "Steam Replay: {0} - Steam showed the sign-in page; next look {1}": "Steam Replay: {0} - Steam zeigte die Anmeldeseite; nächster Blick {1}",
+    "Steam Replay: {0} - couldn't look; next look {1}": "Steam Replay: {0} - konnte nicht nachsehen; nächster Blick {1}",
+    "Steam Replay: {0} - waiting for the account": "Steam Replay: {0} - wartet auf das Konto",
+    "Steam Replay: {0} - next look {1}": "Steam Replay: {0} - nächster Blick {1}",
+    "Steam Replay {0}: not out yet": "Steam Replay {0}: noch nicht erschienen",
+    "Steam Replay {0}: badge not earned yet": "Steam Replay {0}: Abzeichen noch nicht verdient",
+    "Steam Replay {0}: sign-in needed": "Steam Replay {0}: Anmeldung nötig",
+    "Steam Replay {0}: couldn't look": "Steam Replay {0}: konnte nicht nachsehen",
+    "couldn't check the Steam Replay: {0}": "konnte die Steam Replay nicht prüfen: {0}",
+    "claimed the Steam Replay {0} badge": "Abzeichen Steam Replay {0} abgeholt",
+    "Steam Replay {0} isn't out yet - it looks again later": "Steam Replay {0} ist noch nicht erschienen - es schaut später wieder nach",
+    "Steam Replay {0} was opened, but its badge doesn't show yet - it looks again later": "Steam Replay {0} wurde geöffnet, aber das Abzeichen zeigt sich noch nicht - es schaut später wieder nach",
+    "Steam Replay {0}: the page was the sign-in page - the web session isn't signed in; it tries again later": "Steam Replay {0}: die Seite war die Anmeldeseite - die Websitzung ist nicht angemeldet; es versucht es später wieder",
+    "couldn't look at Steam Replay {0} - it tries again later": "konnte Steam Replay {0} nicht ansehen - es versucht es später wieder",
+    "Steam Replay: off (Sale events → Claim the Steam Replay badge)": "Steam Replay: aus (Sale-Events → Steam-Replay-Abzeichen abholen)",
+    "Steam Replay {0}: badge claimed": "Steam Replay {0}: Abzeichen abgeholt",
+    "Steam Replay {0}: already claimed": "Steam Replay {0}: bereits abgeholt",
+    "Steam Replay {0}: Steam showed the sign-in page": "Steam Replay {0}: Steam zeigte die Anmeldeseite"
   },
   "settings": {
     "BackupToTelegram": {
@@ -4232,6 +4256,10 @@
     "ClaimEventItems": {
       "label": "Kostenlose Event-Gegenstände abholen",
       "tip": "Holt während Steam-Sales den kostenlosen täglichen Sticker ab und alles, was im Punkteshop 0 Punkte kostet. Ein 14-tägiger Sale bringt zum Beispiel bis zu 14 Sticker. Aus: nichts wird abgeholt."
+    },
+    "ClaimReplayBadge": {
+      "label": "Steam-Replay-Abzeichen abholen",
+      "tip": "Öffnet die Steam Replay dieses Kontos - die Jahresrückblick-Seite, die Steam im Dezember veröffentlicht - denn das Ansehen ist es, was das Replay-Abzeichen gibt. Zum Beispiel öffnet es im Dezember 2026 die Replay 2026 einmal; ein Jahr, das Steam noch nicht veröffentlicht hat, wird am nächsten Tag wieder angesehen, und ein bereits abgeholtes Jahr nie wieder. Es öffnet immer nur die neueste Replay, etwa einmal am Tag. Aus: es öffnet sie nie."
     },
     "DiscoveryQueue": {
       "label": "Entdeckungsliste durchgehen",

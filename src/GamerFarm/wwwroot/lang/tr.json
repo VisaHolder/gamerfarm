@@ -2738,6 +2738,7 @@
     "Gems only: nothing is sold": "Yalnızca mücevher: hiçbir şey satılmaz",
     "Sittings and breaks": "Oturumlar ve molalar",
     "Counting users": "Kullanıcı sayımı",
+    "Steam Replay": "Steam Replay",
     "Steam Awards": "Steam Ödülleri",
     "Overnight": "Gece boyunca",
     "Never touch": "Asla dokunma",
@@ -3603,7 +3604,30 @@
     "Drop the new price?": "Yeni fiyat bırakılsın mı?",
     "The new price waiting on {0} is dropped. It stays on the market at {1}.": "{0} için bekleyen yeni fiyat bırakılır. Pazarda {1} olarak kalır.",
     "Drop it": "Bırak",
-    "Market": "Pazar"
+    "Market": "Pazar",
+    "Steam Replay: {0} badge claimed ({1})": "Steam Replay: {0} rozeti alındı ({1})",
+    "Steam Replay: {0} badge claimed": "Steam Replay: {0} rozeti alındı",
+    "Steam Replay: {0} not looked yet - it looks a few minutes after signing in": "Steam Replay: {0} henüz bakılmadı - girişten birkaç dakika sonra bakar",
+    "Steam Replay: {0} not out yet - next look {1}": "Steam Replay: {0} henüz çıkmadı - sonraki bakış {1}",
+    "Steam Replay: {0} not earned yet - next look {1}": "Steam Replay: {0} henüz kazanılmadı - sonraki bakış {1}",
+    "Steam Replay: {0} - Steam showed the sign-in page; next look {1}": "Steam Replay: {0} - Steam giriş sayfasını gösterdi; sonraki bakış {1}",
+    "Steam Replay: {0} - couldn't look; next look {1}": "Steam Replay: {0} - bakılamadı; sonraki bakış {1}",
+    "Steam Replay: {0} - waiting for the account": "Steam Replay: {0} - hesabı bekliyor",
+    "Steam Replay: {0} - next look {1}": "Steam Replay: {0} - sonraki bakış {1}",
+    "Steam Replay {0}: not out yet": "Steam Replay {0}: henüz çıkmadı",
+    "Steam Replay {0}: badge not earned yet": "Steam Replay {0}: rozet henüz kazanılmadı",
+    "Steam Replay {0}: sign-in needed": "Steam Replay {0}: giriş gerekli",
+    "Steam Replay {0}: couldn't look": "Steam Replay {0}: bakılamadı",
+    "couldn't check the Steam Replay: {0}": "Steam Replay kontrol edilemedi: {0}",
+    "claimed the Steam Replay {0} badge": "Steam Replay {0} rozeti alındı",
+    "Steam Replay {0} isn't out yet - it looks again later": "Steam Replay {0} henüz çıkmadı - daha sonra tekrar bakar",
+    "Steam Replay {0} was opened, but its badge doesn't show yet - it looks again later": "Steam Replay {0} açıldı ama rozeti henüz görünmüyor - daha sonra tekrar bakar",
+    "Steam Replay {0}: the page was the sign-in page - the web session isn't signed in; it tries again later": "Steam Replay {0}: sayfa giriş sayfasıydı - web oturumu giriş yapmamış; daha sonra tekrar dener",
+    "couldn't look at Steam Replay {0} - it tries again later": "Steam Replay {0} açılamadı - daha sonra tekrar dener",
+    "Steam Replay: off (Sale events → Claim the Steam Replay badge)": "Steam Replay: kapalı (İndirim etkinlikleri → Steam Replay rozetini al)",
+    "Steam Replay {0}: badge claimed": "Steam Replay {0}: rozet alındı",
+    "Steam Replay {0}: already claimed": "Steam Replay {0}: zaten alındı",
+    "Steam Replay {0}: Steam showed the sign-in page": "Steam Replay {0}: Steam giriş sayfasını gösterdi"
   },
   "settings": {
     "BackupToTelegram": {
@@ -4232,6 +4256,10 @@
     "ClaimEventItems": {
       "label": "Ücretsiz etkinlik eşyalarını al",
       "tip": "Steam indirimlerinde günlük ücretsiz çıkartmayı ve Puan Dükkânı'nda 0 puana mal olan her şeyi alır. Örneğin 14 günlük bir indirim 14 çıkartmaya kadar verir. Kapalı: hiçbir şey alınmaz."
+    },
+    "ClaimReplayBadge": {
+      "label": "Steam Replay rozetini al",
+      "tip": "Bu hesabın Steam Replay'ini açar - Steam'in aralıkta yayımladığı yıl özeti sayfası - çünkü onu görüntülemek Replay rozetini verir. Örneğin aralık 2026'da 2026 Replay'ini bir kez açar; Steam'in henüz yayımlamadığı bir yıl ertesi gün yeniden bakılır ve zaten alınmış bir yıl bir daha asla açılmaz. Yalnızca en yeni Replay'i açar, günde yaklaşık bir kez. Kapalı: hiç açmaz."
     },
     "DiscoveryQueue": {
       "label": "Keşif kuyruğuna göz at",

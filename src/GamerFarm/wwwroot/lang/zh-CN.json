@@ -2738,6 +2738,7 @@
     "Gems only: nothing is sold": "只分解成宝石：什么都不出售",
     "Sittings and breaks": "游戏时段和休息",
     "Counting users": "统计用户",
+    "Steam Replay": "Steam 回顾",
     "Steam Awards": "Steam 大奖",
     "Overnight": "夜间",
     "Never touch": "永不动",
@@ -3603,7 +3604,30 @@
     "Drop the new price?": "放弃新价格？",
     "The new price waiting on {0} is dropped. It stays on the market at {1}.": "放弃 {0} 等待中的新价格。它仍以 {1} 留在市场上。",
     "Drop it": "放弃",
-    "Market": "市场"
+    "Market": "市场",
+    "Steam Replay: {0} badge claimed ({1})": "Steam Replay：已领取 {0} 徽章（{1}）",
+    "Steam Replay: {0} badge claimed": "Steam Replay：已领取 {0} 徽章",
+    "Steam Replay: {0} not looked yet - it looks a few minutes after signing in": "Steam Replay：{0} 还没看过 - 登录几分钟后会去看",
+    "Steam Replay: {0} not out yet - next look {1}": "Steam Replay：{0} 还没推出 - 下次查看 {1}",
+    "Steam Replay: {0} not earned yet - next look {1}": "Steam Replay：{0} 还没获得 - 下次查看 {1}",
+    "Steam Replay: {0} - Steam showed the sign-in page; next look {1}": "Steam Replay：{0} - Steam 显示了登录页面；下次查看 {1}",
+    "Steam Replay: {0} - couldn't look; next look {1}": "Steam Replay：{0} - 无法查看；下次查看 {1}",
+    "Steam Replay: {0} - waiting for the account": "Steam Replay：{0} - 正在等待账户",
+    "Steam Replay: {0} - next look {1}": "Steam Replay：{0} - 下次查看 {1}",
+    "Steam Replay {0}: not out yet": "Steam Replay {0}：还没推出",
+    "Steam Replay {0}: badge not earned yet": "Steam Replay {0}：徽章还没获得",
+    "Steam Replay {0}: sign-in needed": "Steam Replay {0}：需要登录",
+    "Steam Replay {0}: couldn't look": "Steam Replay {0}：无法查看",
+    "couldn't check the Steam Replay: {0}": "无法检查 Steam Replay：{0}",
+    "claimed the Steam Replay {0} badge": "已领取 Steam Replay {0} 徽章",
+    "Steam Replay {0} isn't out yet - it looks again later": "Steam Replay {0} 还没推出 - 稍后再看",
+    "Steam Replay {0} was opened, but its badge doesn't show yet - it looks again later": "Steam Replay {0} 已打开，但徽章还没显示 - 稍后再看",
+    "Steam Replay {0}: the page was the sign-in page - the web session isn't signed in; it tries again later": "Steam Replay {0}：页面是登录页面 - 网页会话未登录；稍后再试",
+    "couldn't look at Steam Replay {0} - it tries again later": "无法查看 Steam Replay {0} - 稍后再试",
+    "Steam Replay: off (Sale events → Claim the Steam Replay badge)": "Steam Replay：关闭（促销活动 → 领取 Steam Replay 徽章）",
+    "Steam Replay {0}: badge claimed": "Steam Replay {0}：已领取徽章",
+    "Steam Replay {0}: already claimed": "Steam Replay {0}：已经领取过",
+    "Steam Replay {0}: Steam showed the sign-in page": "Steam Replay {0}：Steam 显示了登录页面"
   },
   "settings": {
     "BackupToTelegram": {
@@ -4232,6 +4256,10 @@
     "ClaimEventItems": {
       "label": "领取免费活动物品",
       "tip": "在 Steam 特卖期间领取每日免费贴纸，以及点数商店里 0 点的任何东西。例如，14 天的特卖最多能拿 14 张贴纸。关闭：什么都不领。"
+    },
+    "ClaimReplayBadge": {
+      "label": "领取 Steam 回顾徽章",
+      "tip": "打开此帐户的 Steam 回顾 - Steam 在十二月发布的年度总结页面 - 因为查看它就是获得回顾徽章的方式。例如，2026 年十二月它会打开一次 2026 回顾；Steam 尚未发布的年份会在第二天再看，已领取的年份则永远不会再打开。它只会打开最新的回顾，大约每天一次。关闭：从不打开。"
     },
     "DiscoveryQueue": {
       "label": "浏览探索队列",

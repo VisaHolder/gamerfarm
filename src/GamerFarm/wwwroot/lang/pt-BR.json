@@ -2738,6 +2738,7 @@
     "Gems only: nothing is sold": "Só gemas: nada é vendido",
     "Sittings and breaks": "Sessões e pausas",
     "Counting users": "Contagem de usuários",
+    "Steam Replay": "Steam Replay",
     "Steam Awards": "Steam Awards",
     "Overnight": "De madrugada",
     "Never touch": "Nunca mexer",
@@ -3603,7 +3604,30 @@
     "Drop the new price?": "Descartar o preço novo?",
     "The new price waiting on {0} is dropped. It stays on the market at {1}.": "O preço novo que espera em {0} é descartado. Continua no mercado a {1}.",
     "Drop it": "Descartar",
-    "Market": "Mercado"
+    "Market": "Mercado",
+    "Steam Replay: {0} badge claimed ({1})": "Steam Replay: insígnia {0} obtida ({1})",
+    "Steam Replay: {0} badge claimed": "Steam Replay: insígnia {0} obtida",
+    "Steam Replay: {0} not looked yet - it looks a few minutes after signing in": "Steam Replay: {0} ainda não olhado - olha alguns minutos depois de entrar",
+    "Steam Replay: {0} not out yet - next look {1}": "Steam Replay: {0} ainda não saiu - próxima olhada {1}",
+    "Steam Replay: {0} not earned yet - next look {1}": "Steam Replay: {0} ainda não ganha - próxima olhada {1}",
+    "Steam Replay: {0} - Steam showed the sign-in page; next look {1}": "Steam Replay: {0} - a Steam mostrou a página de login; próxima olhada {1}",
+    "Steam Replay: {0} - couldn't look; next look {1}": "Steam Replay: {0} - não deu para olhar; próxima olhada {1}",
+    "Steam Replay: {0} - waiting for the account": "Steam Replay: {0} - esperando a conta",
+    "Steam Replay: {0} - next look {1}": "Steam Replay: {0} - próxima olhada {1}",
+    "Steam Replay {0}: not out yet": "Steam Replay {0}: ainda não saiu",
+    "Steam Replay {0}: badge not earned yet": "Steam Replay {0}: insígnia ainda não ganha",
+    "Steam Replay {0}: sign-in needed": "Steam Replay {0}: precisa entrar",
+    "Steam Replay {0}: couldn't look": "Steam Replay {0}: não deu para olhar",
+    "couldn't check the Steam Replay: {0}": "não deu para verificar o Steam Replay: {0}",
+    "claimed the Steam Replay {0} badge": "obteve a insígnia Steam Replay {0}",
+    "Steam Replay {0} isn't out yet - it looks again later": "Steam Replay {0} ainda não saiu - olha de novo mais tarde",
+    "Steam Replay {0} was opened, but its badge doesn't show yet - it looks again later": "Steam Replay {0} foi aberto, mas a insígnia ainda não aparece - olha de novo mais tarde",
+    "Steam Replay {0}: the page was the sign-in page - the web session isn't signed in; it tries again later": "Steam Replay {0}: a página era a de login - a sessão web não está conectada; tenta de novo mais tarde",
+    "couldn't look at Steam Replay {0} - it tries again later": "não deu para olhar o Steam Replay {0} - tenta de novo mais tarde",
+    "Steam Replay: off (Sale events → Claim the Steam Replay badge)": "Steam Replay: desligado (Eventos de promoção → Obter a insígnia do Steam Replay)",
+    "Steam Replay {0}: badge claimed": "Steam Replay {0}: insígnia obtida",
+    "Steam Replay {0}: already claimed": "Steam Replay {0}: já obtida",
+    "Steam Replay {0}: Steam showed the sign-in page": "Steam Replay {0}: a Steam mostrou a página de login"
   },
   "settings": {
     "BackupToTelegram": {
@@ -4232,6 +4256,10 @@
     "ClaimEventItems": {
       "label": "Resgatar itens grátis de eventos",
       "tip": "Pega o adesivo diário grátis durante as promoções da Steam e tudo o que custa 0 pontos na Loja de Pontos. Por exemplo, uma promoção de 14 dias dá até 14 adesivos. Desligado: nada é resgatado."
+    },
+    "ClaimReplayBadge": {
+      "label": "Resgatar a insígnia do Steam Replay",
+      "tip": "Abre o Steam Replay desta conta - a página de retrospectiva do ano que a Steam publica em dezembro - porque vê-la é o que dá a insígnia do Replay. Por exemplo, em dezembro de 2026 ele abre o Replay 2026 uma vez; um ano que a Steam ainda não publicou é visto de novo no dia seguinte, e um ano já resgatado nunca é aberto outra vez. Só abre o Replay mais recente, mais ou menos uma vez por dia. Desligado: nunca abre."
     },
     "DiscoveryQueue": {
       "label": "Ver a lista de descobrimento",

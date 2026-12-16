@@ -2738,6 +2738,7 @@
     "Gems only: nothing is sold": "Только самоцветы: ничего не продаётся",
     "Sittings and breaks": "Сеансы и перерывы",
     "Counting users": "Подсчёт пользователей",
+    "Steam Replay": "Steam Replay",
     "Steam Awards": "Steam Awards",
     "Overnight": "Ночью",
     "Never touch": "Никогда не трогать",
@@ -3603,7 +3604,30 @@
     "Drop the new price?": "Отменить новую цену?",
     "The new price waiting on {0} is dropped. It stays on the market at {1}.": "Новая цена, ждущая подтверждения у {0}, будет отменена. Лот останется на торговой площадке за {1}.",
     "Drop it": "Отменить её",
-    "Market": "Торговая площадка"
+    "Market": "Торговая площадка",
+    "Steam Replay: {0} badge claimed ({1})": "Steam Replay: значок {0} получен ({1})",
+    "Steam Replay: {0} badge claimed": "Steam Replay: значок {0} получен",
+    "Steam Replay: {0} not looked yet - it looks a few minutes after signing in": "Steam Replay: {0} ещё не проверен - проверит через несколько минут после входа",
+    "Steam Replay: {0} not out yet - next look {1}": "Steam Replay: {0} ещё не вышел - следующая проверка {1}",
+    "Steam Replay: {0} not earned yet - next look {1}": "Steam Replay: {0} ещё не заработан - следующая проверка {1}",
+    "Steam Replay: {0} - Steam showed the sign-in page; next look {1}": "Steam Replay: {0} - Steam показал страницу входа; следующая проверка {1}",
+    "Steam Replay: {0} - couldn't look; next look {1}": "Steam Replay: {0} - не удалось проверить; следующая проверка {1}",
+    "Steam Replay: {0} - waiting for the account": "Steam Replay: {0} - ждёт аккаунт",
+    "Steam Replay: {0} - next look {1}": "Steam Replay: {0} - следующая проверка {1}",
+    "Steam Replay {0}: not out yet": "Steam Replay {0}: ещё не вышел",
+    "Steam Replay {0}: badge not earned yet": "Steam Replay {0}: значок ещё не заработан",
+    "Steam Replay {0}: sign-in needed": "Steam Replay {0}: нужен вход",
+    "Steam Replay {0}: couldn't look": "Steam Replay {0}: не удалось проверить",
+    "couldn't check the Steam Replay: {0}": "не удалось проверить Steam Replay: {0}",
+    "claimed the Steam Replay {0} badge": "получен значок Steam Replay {0}",
+    "Steam Replay {0} isn't out yet - it looks again later": "Steam Replay {0} ещё не вышел - проверит позже",
+    "Steam Replay {0} was opened, but its badge doesn't show yet - it looks again later": "Steam Replay {0} открыт, но значок пока не виден - проверит позже",
+    "Steam Replay {0}: the page was the sign-in page - the web session isn't signed in; it tries again later": "Steam Replay {0}: страница оказалась страницей входа - веб-сессия не вошла; попробует позже",
+    "couldn't look at Steam Replay {0} - it tries again later": "не удалось открыть Steam Replay {0} - попробует позже",
+    "Steam Replay: off (Sale events → Claim the Steam Replay badge)": "Steam Replay: выкл. (События распродаж → Получать значок Steam Replay)",
+    "Steam Replay {0}: badge claimed": "Steam Replay {0}: значок получен",
+    "Steam Replay {0}: already claimed": "Steam Replay {0}: уже получен",
+    "Steam Replay {0}: Steam showed the sign-in page": "Steam Replay {0}: Steam показал страницу входа"
   },
   "settings": {
     "BackupToTelegram": {
@@ -4232,6 +4256,10 @@
     "ClaimEventItems": {
       "label": "Забирать бесплатные предметы событий",
       "tip": "Забирает бесплатный ежедневный стикер во время распродаж Steam и всё, что стоит 0 очков в магазине очков. Например, 14-дневная распродажа даёт до 14 стикеров. Выключено: ничего не забирается."
+    },
+    "ClaimReplayBadge": {
+      "label": "Получать значок Steam Replay",
+      "tip": "Открывает Steam Replay этого аккаунта - страницу итогов года, которую Steam публикует в декабре - потому что просмотр и даёт значок Replay. Например, в декабре 2026 он один раз открывает Replay 2026; год, который Steam ещё не опубликовал, проверяется снова на следующий день, а уже полученный год больше никогда не открывается. Открывается только самый свежий Replay, примерно раз в день. Выключено: никогда не открывает."
     },
     "DiscoveryQueue": {
       "label": "Просматривать список рекомендаций",

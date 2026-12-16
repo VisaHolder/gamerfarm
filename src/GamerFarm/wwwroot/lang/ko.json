@@ -2738,6 +2738,7 @@
     "Gems only: nothing is sold": "보석만: 아무것도 팔지 않음",
     "Sittings and breaks": "플레이와 휴식",
     "Counting users": "사용자 집계",
+    "Steam Replay": "Steam 돌아보기",
     "Steam Awards": "Steam 어워드",
     "Overnight": "밤사이",
     "Never touch": "건드리지 않을 것",
@@ -3603,7 +3604,30 @@
     "Drop the new price?": "새 가격을 취소할까요?",
     "The new price waiting on {0} is dropped. It stays on the market at {1}.": "{0}에 대기 중인 새 가격을 취소합니다. {1}에 그대로 장터에 남습니다.",
     "Drop it": "취소하기",
-    "Market": "장터"
+    "Market": "장터",
+    "Steam Replay: {0} badge claimed ({1})": "Steam Replay: {0} 배지 획득함 ({1})",
+    "Steam Replay: {0} badge claimed": "Steam Replay: {0} 배지 획득함",
+    "Steam Replay: {0} not looked yet - it looks a few minutes after signing in": "Steam Replay: {0} 아직 확인 안 함 - 로그인 몇 분 뒤에 확인합니다",
+    "Steam Replay: {0} not out yet - next look {1}": "Steam Replay: {0} 아직 나오지 않음 - 다음 확인 {1}",
+    "Steam Replay: {0} not earned yet - next look {1}": "Steam Replay: {0} 아직 획득 안 됨 - 다음 확인 {1}",
+    "Steam Replay: {0} - Steam showed the sign-in page; next look {1}": "Steam Replay: {0} - Steam이 로그인 페이지를 보여줌; 다음 확인 {1}",
+    "Steam Replay: {0} - couldn't look; next look {1}": "Steam Replay: {0} - 확인하지 못함; 다음 확인 {1}",
+    "Steam Replay: {0} - waiting for the account": "Steam Replay: {0} - 계정을 기다리는 중",
+    "Steam Replay: {0} - next look {1}": "Steam Replay: {0} - 다음 확인 {1}",
+    "Steam Replay {0}: not out yet": "Steam Replay {0}: 아직 나오지 않음",
+    "Steam Replay {0}: badge not earned yet": "Steam Replay {0}: 배지 아직 획득 안 됨",
+    "Steam Replay {0}: sign-in needed": "Steam Replay {0}: 로그인 필요",
+    "Steam Replay {0}: couldn't look": "Steam Replay {0}: 확인하지 못함",
+    "couldn't check the Steam Replay: {0}": "Steam Replay를 확인하지 못했습니다: {0}",
+    "claimed the Steam Replay {0} badge": "Steam Replay {0} 배지를 획득했습니다",
+    "Steam Replay {0} isn't out yet - it looks again later": "Steam Replay {0}이(가) 아직 나오지 않았습니다 - 나중에 다시 확인합니다",
+    "Steam Replay {0} was opened, but its badge doesn't show yet - it looks again later": "Steam Replay {0}을(를) 열었지만 배지가 아직 보이지 않습니다 - 나중에 다시 확인합니다",
+    "Steam Replay {0}: the page was the sign-in page - the web session isn't signed in; it tries again later": "Steam Replay {0}: 페이지가 로그인 페이지였습니다 - 웹 세션이 로그인되어 있지 않습니다; 나중에 다시 시도합니다",
+    "couldn't look at Steam Replay {0} - it tries again later": "Steam Replay {0}을(를) 확인하지 못했습니다 - 나중에 다시 시도합니다",
+    "Steam Replay: off (Sale events → Claim the Steam Replay badge)": "Steam Replay: 꺼짐 (할인 이벤트 → Steam Replay 배지 받기)",
+    "Steam Replay {0}: badge claimed": "Steam Replay {0}: 배지 획득함",
+    "Steam Replay {0}: already claimed": "Steam Replay {0}: 이미 획득함",
+    "Steam Replay {0}: Steam showed the sign-in page": "Steam Replay {0}: Steam이 로그인 페이지를 보여줌"
   },
   "settings": {
     "BackupToTelegram": {
@@ -4232,6 +4256,10 @@
     "ClaimEventItems": {
       "label": "무료 이벤트 아이템 받기",
       "tip": "Steam 할인 동안 무료 일일 스티커를 받고, 포인트 상점에서 0포인트인 것도 모두 받습니다. 예: 14일짜리 할인이면 스티커를 최대 14개 받습니다. 꺼짐: 아무것도 받지 않습니다."
+    },
+    "ClaimReplayBadge": {
+      "label": "Steam 돌아보기 배지 받기",
+      "tip": "이 계정의 Steam 돌아보기 - Steam이 12월에 공개하는 한 해 정리 페이지 - 를 엽니다. 보는 것이 곧 돌아보기 배지를 받는 일이기 때문입니다. 예를 들어 2026년 12월에는 2026년 돌아보기를 한 번 엽니다. Steam이 아직 공개하지 않은 해는 다음 날 다시 보러 가고, 이미 받은 해는 다시 열지 않습니다. 항상 최신 돌아보기만, 하루에 한 번 정도 엽니다. 끄기: 절대 열지 않습니다."
     },
     "DiscoveryQueue": {
       "label": "탐색 대기열 둘러보기",

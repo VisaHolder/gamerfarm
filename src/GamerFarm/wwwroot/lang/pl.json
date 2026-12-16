@@ -2738,6 +2738,7 @@
     "Gems only: nothing is sold": "Tylko klejnoty: nic nie jest sprzedawane",
     "Sittings and breaks": "Sesje i przerwy",
     "Counting users": "Liczenie użytkowników",
+    "Steam Replay": "Steam Replay",
     "Steam Awards": "Steam Awards",
     "Overnight": "W nocy",
     "Never touch": "Nigdy nie ruszaj",
@@ -3603,7 +3604,30 @@
     "Drop the new price?": "Odrzucić nową cenę?",
     "The new price waiting on {0} is dropped. It stays on the market at {1}.": "Nowa cena czekająca na {0} zostanie odrzucona. Oferta zostaje na rynku za {1}.",
     "Drop it": "Odrzuć",
-    "Market": "Rynek"
+    "Market": "Rynek",
+    "Steam Replay: {0} badge claimed ({1})": "Steam Replay: odznaka {0} zdobyta ({1})",
+    "Steam Replay: {0} badge claimed": "Steam Replay: odznaka {0} zdobyta",
+    "Steam Replay: {0} not looked yet - it looks a few minutes after signing in": "Steam Replay: {0} jeszcze nie sprawdzone - sprawdzi kilka minut po zalogowaniu",
+    "Steam Replay: {0} not out yet - next look {1}": "Steam Replay: {0} jeszcze nie wyszło - następne sprawdzenie {1}",
+    "Steam Replay: {0} not earned yet - next look {1}": "Steam Replay: {0} jeszcze nie zdobyte - następne sprawdzenie {1}",
+    "Steam Replay: {0} - Steam showed the sign-in page; next look {1}": "Steam Replay: {0} - Steam pokazał stronę logowania; następne sprawdzenie {1}",
+    "Steam Replay: {0} - couldn't look; next look {1}": "Steam Replay: {0} - nie udało się sprawdzić; następne sprawdzenie {1}",
+    "Steam Replay: {0} - waiting for the account": "Steam Replay: {0} - czeka na konto",
+    "Steam Replay: {0} - next look {1}": "Steam Replay: {0} - następne sprawdzenie {1}",
+    "Steam Replay {0}: not out yet": "Steam Replay {0}: jeszcze nie wyszło",
+    "Steam Replay {0}: badge not earned yet": "Steam Replay {0}: odznaka jeszcze nie zdobyta",
+    "Steam Replay {0}: sign-in needed": "Steam Replay {0}: potrzebne logowanie",
+    "Steam Replay {0}: couldn't look": "Steam Replay {0}: nie udało się sprawdzić",
+    "couldn't check the Steam Replay: {0}": "nie udało się sprawdzić Steam Replay: {0}",
+    "claimed the Steam Replay {0} badge": "zdobyto odznakę Steam Replay {0}",
+    "Steam Replay {0} isn't out yet - it looks again later": "Steam Replay {0} jeszcze nie wyszło - sprawdzi później",
+    "Steam Replay {0} was opened, but its badge doesn't show yet - it looks again later": "Steam Replay {0} otwarto, ale odznaka jeszcze się nie pokazuje - sprawdzi później",
+    "Steam Replay {0}: the page was the sign-in page - the web session isn't signed in; it tries again later": "Steam Replay {0}: strona była stroną logowania - sesja web nie jest zalogowana; spróbuje później",
+    "couldn't look at Steam Replay {0} - it tries again later": "nie udało się obejrzeć Steam Replay {0} - spróbuje później",
+    "Steam Replay: off (Sale events → Claim the Steam Replay badge)": "Steam Replay: wyłączone (Wydarzenia wyprzedaży → Zdobądź odznakę Steam Replay)",
+    "Steam Replay {0}: badge claimed": "Steam Replay {0}: odznaka zdobyta",
+    "Steam Replay {0}: already claimed": "Steam Replay {0}: już zdobyta",
+    "Steam Replay {0}: Steam showed the sign-in page": "Steam Replay {0}: Steam pokazał stronę logowania"
   },
   "settings": {
     "BackupToTelegram": {
@@ -4232,6 +4256,10 @@
     "ClaimEventItems": {
       "label": "Odbieraj darmowe przedmioty z wydarzeń",
       "tip": "Odbiera darmową dzienną naklejkę podczas wyprzedaży Steam i wszystko, co kosztuje 0 punktów w Sklepie z punktami. Na przykład 14-dniowa wyprzedaż daje do 14 naklejek. Wyłączone: nic nie jest odbierane."
+    },
+    "ClaimReplayBadge": {
+      "label": "Odbieraj odznakę Steam Replay",
+      "tip": "Otwiera Steam Replay tego konta - stronę podsumowania roku, którą Steam publikuje w grudniu - bo obejrzenie jej daje odznakę Replay. Na przykład w grudniu 2026 otwiera raz Replay 2026; rok, którego Steam jeszcze nie opublikował, jest oglądany ponownie następnego dnia, a roku już odebranego nigdy nie otwiera. Otwiera zawsze najnowszy Replay, mniej więcej raz dziennie. Wyłączone: nigdy go nie otwiera."
     },
     "DiscoveryQueue": {
       "label": "Przeglądaj kolejkę odkryć",

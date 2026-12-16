@@ -2738,6 +2738,7 @@
     "Gems only: nothing is sold": "ジェムのみ: 何も売りません",
     "Sittings and breaks": "セッションと休憩",
     "Counting users": "ユーザー数のカウント",
+    "Steam Replay": "Steam リプレイ",
     "Steam Awards": "Steamアワード",
     "Overnight": "夜間",
     "Never touch": "触れないもの",
@@ -3603,7 +3604,30 @@
     "Drop the new price?": "新しい価格を取り消しますか?",
     "The new price waiting on {0} is dropped. It stays on the market at {1}.": "{0} の確認待ちの新しい価格を取り消します。{1} のままマーケットに残ります。",
     "Drop it": "取り消す",
-    "Market": "マーケット"
+    "Market": "マーケット",
+    "Steam Replay: {0} badge claimed ({1})": "Steam Replay: {0} のバッジを獲得済み ({1})",
+    "Steam Replay: {0} badge claimed": "Steam Replay: {0} のバッジを獲得済み",
+    "Steam Replay: {0} not looked yet - it looks a few minutes after signing in": "Steam Replay: {0} はまだ確認していません - サインインの数分後に確認します",
+    "Steam Replay: {0} not out yet - next look {1}": "Steam Replay: {0} はまだ公開されていません - 次の確認 {1}",
+    "Steam Replay: {0} not earned yet - next look {1}": "Steam Replay: {0} はまだ獲得していません - 次の確認 {1}",
+    "Steam Replay: {0} - Steam showed the sign-in page; next look {1}": "Steam Replay: {0} - Steam がサインインページを表示しました。次の確認 {1}",
+    "Steam Replay: {0} - couldn't look; next look {1}": "Steam Replay: {0} - 確認できませんでした。次の確認 {1}",
+    "Steam Replay: {0} - waiting for the account": "Steam Replay: {0} - アカウントを待っています",
+    "Steam Replay: {0} - next look {1}": "Steam Replay: {0} - 次の確認 {1}",
+    "Steam Replay {0}: not out yet": "Steam Replay {0}: まだ公開されていません",
+    "Steam Replay {0}: badge not earned yet": "Steam Replay {0}: バッジはまだ獲得していません",
+    "Steam Replay {0}: sign-in needed": "Steam Replay {0}: サインインが必要です",
+    "Steam Replay {0}: couldn't look": "Steam Replay {0}: 確認できませんでした",
+    "couldn't check the Steam Replay: {0}": "Steam Replay を確認できませんでした: {0}",
+    "claimed the Steam Replay {0} badge": "Steam Replay {0} のバッジを獲得しました",
+    "Steam Replay {0} isn't out yet - it looks again later": "Steam Replay {0} はまだ公開されていません - 後でもう一度確認します",
+    "Steam Replay {0} was opened, but its badge doesn't show yet - it looks again later": "Steam Replay {0} を開きましたが、バッジはまだ表示されません - 後でもう一度確認します",
+    "Steam Replay {0}: the page was the sign-in page - the web session isn't signed in; it tries again later": "Steam Replay {0}: ページがサインインページでした - Web セッションがサインインしていません。後でもう一度試します",
+    "couldn't look at Steam Replay {0} - it tries again later": "Steam Replay {0} を確認できませんでした - 後でもう一度試します",
+    "Steam Replay: off (Sale events → Claim the Steam Replay badge)": "Steam Replay: オフ (セールイベント → Steam Replay のバッジを獲得)",
+    "Steam Replay {0}: badge claimed": "Steam Replay {0}: バッジを獲得しました",
+    "Steam Replay {0}: already claimed": "Steam Replay {0}: 獲得済みです",
+    "Steam Replay {0}: Steam showed the sign-in page": "Steam Replay {0}: Steam がサインインページを表示しました"
   },
   "settings": {
     "BackupToTelegram": {
@@ -4232,6 +4256,10 @@
     "ClaimEventItems": {
       "label": "無料イベントアイテムを受け取る",
       "tip": "Steam のセール中の毎日の無料ステッカーと、ポイントショップで 0 ポイントのものを受け取ります。例: 14 日間のセールで最大 14 枚のステッカー。オフ: 何も受け取りません。"
+    },
+    "ClaimReplayBadge": {
+      "label": "Steam リプレイのバッジを受け取る",
+      "tip": "このアカウントの Steam リプレイ - Steam が12月に公開する年間まとめのページ - を開きます。見ることがリプレイバッジを受け取る条件だからです。たとえば2026年12月には2026年のリプレイを一度開きます。Steam がまだ公開していない年は翌日また見に行き、受け取り済みの年は二度と開きません。開くのはいつも最新のリプレイで、1日おおよそ1回です。オフ: 一度も開きません。"
     },
     "DiscoveryQueue": {
       "label": "ディスカバリーキューを見る",

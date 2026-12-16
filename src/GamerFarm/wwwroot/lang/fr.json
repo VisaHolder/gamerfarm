@@ -2738,6 +2738,7 @@
     "Gems only: nothing is sold": "Gemmes seulement : rien n'est vendu",
     "Sittings and breaks": "Séances et pauses",
     "Counting users": "Compter les utilisateurs",
+    "Steam Replay": "Steam Replay",
     "Steam Awards": "Steam Awards",
     "Overnight": "La nuit",
     "Never touch": "Ne jamais toucher",
@@ -3603,7 +3604,30 @@
     "Drop the new price?": "Abandonner le nouveau prix ?",
     "The new price waiting on {0} is dropped. It stays on the market at {1}.": "Le nouveau prix en attente sur {0} est abandonné. L'annonce reste sur le marché à {1}.",
     "Drop it": "Abandonner",
-    "Market": "Marché"
+    "Market": "Marché",
+    "Steam Replay: {0} badge claimed ({1})": "Steam Replay : badge {0} obtenu ({1})",
+    "Steam Replay: {0} badge claimed": "Steam Replay : badge {0} obtenu",
+    "Steam Replay: {0} not looked yet - it looks a few minutes after signing in": "Steam Replay : {0} pas encore regardé - il regarde quelques minutes après la connexion",
+    "Steam Replay: {0} not out yet - next look {1}": "Steam Replay : {0} pas encore sorti - prochain coup d'œil {1}",
+    "Steam Replay: {0} not earned yet - next look {1}": "Steam Replay : {0} pas encore gagné - prochain coup d'œil {1}",
+    "Steam Replay: {0} - Steam showed the sign-in page; next look {1}": "Steam Replay : {0} - Steam a affiché la page de connexion ; prochain coup d'œil {1}",
+    "Steam Replay: {0} - couldn't look; next look {1}": "Steam Replay : {0} - impossible de regarder ; prochain coup d'œil {1}",
+    "Steam Replay: {0} - waiting for the account": "Steam Replay : {0} - attend le compte",
+    "Steam Replay: {0} - next look {1}": "Steam Replay : {0} - prochain coup d'œil {1}",
+    "Steam Replay {0}: not out yet": "Steam Replay {0} : pas encore sorti",
+    "Steam Replay {0}: badge not earned yet": "Steam Replay {0} : badge pas encore gagné",
+    "Steam Replay {0}: sign-in needed": "Steam Replay {0} : connexion nécessaire",
+    "Steam Replay {0}: couldn't look": "Steam Replay {0} : impossible de regarder",
+    "couldn't check the Steam Replay: {0}": "impossible de vérifier le Steam Replay : {0}",
+    "claimed the Steam Replay {0} badge": "badge Steam Replay {0} obtenu",
+    "Steam Replay {0} isn't out yet - it looks again later": "Steam Replay {0} n'est pas encore sorti - il regardera plus tard",
+    "Steam Replay {0} was opened, but its badge doesn't show yet - it looks again later": "Steam Replay {0} a été ouvert, mais son badge n'apparaît pas encore - il regardera plus tard",
+    "Steam Replay {0}: the page was the sign-in page - the web session isn't signed in; it tries again later": "Steam Replay {0} : la page était celle de connexion - la session web n'est pas connectée ; il réessaiera plus tard",
+    "couldn't look at Steam Replay {0} - it tries again later": "impossible de regarder Steam Replay {0} - il réessaiera plus tard",
+    "Steam Replay: off (Sale events → Claim the Steam Replay badge)": "Steam Replay : désactivé (Événements de soldes → Obtenir le badge Steam Replay)",
+    "Steam Replay {0}: badge claimed": "Steam Replay {0} : badge obtenu",
+    "Steam Replay {0}: already claimed": "Steam Replay {0} : déjà obtenu",
+    "Steam Replay {0}: Steam showed the sign-in page": "Steam Replay {0} : Steam a affiché la page de connexion"
   },
   "settings": {
     "BackupToTelegram": {
@@ -4232,6 +4256,10 @@
     "ClaimEventItems": {
       "label": "Récupérer les objets d'événement gratuits",
       "tip": "Récupère l'autocollant gratuit du jour pendant les soldes Steam et tout ce qui coûte 0 point dans la boutique des points. Par exemple, 14 jours de soldes donnent jusqu'à 14 autocollants. Désactivé : rien n'est récupéré."
+    },
+    "ClaimReplayBadge": {
+      "label": "Obtenir le badge Steam Replay",
+      "tip": "Ouvre le Steam Replay de ce compte - la page de rétrospective de l'année que Steam publie en décembre - car la consulter est ce qui donne le badge Replay. Par exemple, en décembre 2026, il ouvre une fois le Replay 2026 ; une année que Steam n'a pas encore publiée est revue le lendemain, et une année déjà obtenue n'est plus jamais ouverte. Il n'ouvre que le Replay le plus récent, environ une fois par jour. Désactivé : il ne l'ouvre jamais."
     },
     "DiscoveryQueue": {
       "label": "Parcourir la liste de découvertes",

@@ -101,6 +101,7 @@ human mode off.
 | Wallet gift cards and guest passes | *Accept gifts and guest passes* | on |
 | Games friends gift the account | *Accept gifted games* | on |
 | Daily sale sticker, 0-point Points Shop items | *Claim free event items* (in *Sale events*) | on |
+| Steam Replay badge | *Claim the Steam Replay badge* (in *Sale events*) | on |
 | Discovery queue (earns sale items) | *Go through the discovery queue* (in *Sale events*): off / during sales / every day | during sales |
 | Paid games given away free-to-keep, and paid DLC marked down to free | *Claim free games*: off / games / games and DLC | off |
 
@@ -114,7 +115,7 @@ the game; if the game is missing but free right now, it claims the game first an
 
 `freegames [account|all]` looks for free games now and says what it claimed, or what was free but couldn't be
 claimed and why. It keeps to the same limits, and on an account with *Claim free games* off it takes games only.
-`freeitems [account|all]` looks for event items now, and `queue [account|all]` does the discovery queue now.
+`freeitems [account|all]` looks for event items now (the daily sticker, free Points Shop items and the Steam Replay badge), and `queue [account|all]` does the discovery queue now.
 `addlicense myaccount <subID>` adds a free licence by hand (`a/<appID>` for a free app); Steam refuses paid ones.
 
 ## Sale events
@@ -126,6 +127,11 @@ During Steam's events it picks up what's free, by itself:
   winter sale it votes once in each category (each vote gives a sticker).
 - **Steam Next Fest**: its free item, if it has one. Steam hasn't given one at recent Next Fests, so this is ready in
   case it comes back.
+- **Steam Replay**: opens each account's Replay once - viewing it is what gives that year's Replay badge. It asks for
+  the year's data and share image the way the Replay page does, then checks the badge on the account's badges page, and
+  only counts the year done when the badge is really there. It only opens the latest Replay (last year's before December,
+  and a year never claimed can still be opened any time of year), about once a day - the next look is 20 to 28 hours
+  later: a year Steam hasn't put out yet is tried again later, and a year already claimed is never opened again.
 
 Outside an event it only looks now and then (every 6 hours), so nothing happens most of the year. It reads the event's
 own Steam pages to tell whether something is on, and does nothing when it isn't.
@@ -138,9 +144,9 @@ tries again at the next look rather than over and over.
 
 **Farm accounts** do it all straight away, a few seconds apart. **Human-mode accounts** take part too (*Human-mode accounts
 too*, on by default), but one step at a time, inside the account's day, 5 to 30 minutes apart. Turn it off and a
-human-mode account leaves the awards, the queue item and Next Fest alone. The daily sticker and the discovery queue keep their own switches, as before.
+human-mode account leaves the awards, the queue item and Next Fest alone. The daily sticker, the discovery queue and the Steam Replay keep their own switches, as before.
 
-`events [account]` shows what's on (a sale, nominations, votes, Next Fest) and what each account has done.
+`events [account]` shows what's on (a sale, nominations, votes, Next Fest, the Steam Replay) and what each account has done.
 
 What each setting does (*Account settings → Sale events*):
 
@@ -151,6 +157,7 @@ What each setting does (*Account settings → Sale events*):
 | *Nominate in the Steam Awards* | A game in each category, late November. | on |
 | *Vote in the Steam Awards* | Once in each category, in the winter sale. | on |
 | *Claim free event items* | The daily sale sticker and anything at 0 points in the Points Shop. | on |
+| *Claim the Steam Replay badge* | Opens the latest Steam Replay once it's out, once a year - viewing it gives the badge. | on |
 | *Go through the discovery queue* | Off, during sales, or every day. | during sales |
 | *Claim the sale's queue item* (advanced) | Picks up the queue's item as soon as the queue is done. | on |
 | *Next Fest items* (advanced) | Next Fest's free item, when there is one. | on |
