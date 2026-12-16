@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Net;
 using System.Text.Json;
 using System.Text.RegularExpressions;
@@ -7,20 +8,21 @@ using GamerFarm.Core;
 namespace GamerFarm.Modules;
 
 /// <summary>
-/// The Steam Replay pages. Pure - no network, no clock of its own - so the checks can feed it saved pages.
+/// Reading Steam's Replay (year in review) answers. Pure - no network, no clock of its own - so the checks can feed it
+/// saved pages and answers.
 /// </summary>
 /// <remarks>
-/// Viewing this account's Replay for a year is what grants that year's Replay badge. The page is
-/// <c>/replay/my/{year}</c> on the store - asked for in English, like the other Steam pages the app reads - and a session
-/// that isn't signed in is sent to the sign-in page instead. Steam puts the Replay out in December; before December the
-/// latest one is the previous year's.
+/// The Replay page is a script app: a plain GET of it proves nothing, and its title is only what the shell says. The
+/// year's data comes from <c>ISaleFeatureService/GetUserYearInReview</c>, the share image from
+/// <c>GetUserYearInReviewShareImage</c>, and the badge itself shows on the account's badges page - which is the only
+/// proof taken. Viewing the Replay is what awards the badge, so the module opens the page, asks for both, then looks.
 /// </remarks>
 public static class ReplayPages {
+	/// <summary>The Replay page, as the site's own menu opens it.</summary>
+	public const string PagePath = "/yearinreview/";
+
 	/// <summary>The first Replay Steam made - no year before it can be a record's.</summary>
 	public const int FirstYear = 2022;
-
-	/// <summary>The path of a year's Replay page, in English (Steam's title is localized otherwise).</summary>
-	public static string PathFor(int year) => $"/replay/my/{year}?l=english";
 
 	/// <summary>
 	/// The latest Replay: this year's from December on, last year's before that. Only the latest is ever looked at - an
@@ -44,45 +46,62 @@ public static class ReplayPages {
 	}
 
 	/// <summary>
-	/// Whether the page is that year's Replay - the page that gives the badge. Three things together: the English title,
-	/// with the year at its end ("&lt;name&gt;'s STEAM REPLAY {year}"), a Replay payload or route marker, and not one of
-	/// Steam's "no Replay for this year" pages. Any one alone could be an error page that happens to name the year.
+	/// Whether GetUserYearInReview answered with that year's stats. No stats is the year not being out yet (Steam
+	/// answers an empty response); stats for another year are an older Replay, not this one.
 	/// </summary>
-	public static bool HasReplay(string? html, int year) {
-		if (string.IsNullOrEmpty(html) || IsLogin(html) || NotAvailable(html)) {
+	public static bool ReviewData(string? json, int year) {
+		if (Response(json) is not { } response) {
 			return false;
 		}
 
-		return Regex.IsMatch(Title(html), $@"STEAM\s+REPLAY\s+{year}\s*$", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)
-			&& (ReplayUrl(html, year) || ReplayRoute(html));
+		if (!response.TryGetProperty("stats", out JsonElement stats) || (stats.ValueKind != JsonValueKind.Object)) {
+			return false;
+		}
+
+		return !stats.TryGetProperty("year", out JsonElement said) || (said.ValueKind != JsonValueKind.Number) || (said.GetInt32() == year);
 	}
 
-	/// <summary>The page's title as it came, decoded - for the debug line that says what a mismatched page was.</summary>
-	public static string TitleOf(string? html) => string.IsNullOrEmpty(html) ? "" : Title(html!);
+	/// <summary>Whether GetUserYearInReviewShareImage answered with an image - what the Replay page renders.</summary>
+	public static bool ShareImage(string? json) {
+		if (Response(json) is not { } response || !response.TryGetProperty("images", out JsonElement images) || (images.ValueKind != JsonValueKind.Array)) {
+			return false;
+		}
 
-	/// <summary>
-	/// Steam's "no Replay for this year" state: the words in its title marker, the error element it renders, or - English
-	/// being pinned - its sentence in the body. The words are looked for in the marker after the display name, so an
-	/// account called "Error" isn't taken for an error page.
-	/// </summary>
-	private static bool NotAvailable(string html) {
-		Match marker = Regex.Match(Title(html), @"STEAM\s+REPLAY\b.*$", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
-
-		return (marker.Success && Regex.IsMatch(marker.Value, @"\b(?:not\s+available|unavailable|no\s+replay|sorry|error)\b", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant))
-			|| Regex.IsMatch(html, @"(?i)steam\s+replay[^<>]{0,80}(?:not\s+available|isn'?t\s+available|unavailable)", RegexOptions.CultureInvariant)
-			|| Regex.IsMatch(html, "(?i)(?:id|class)=\"[^\"]*replay[_-]?(?:error|unavailable|notfound)[^\"]*\"", RegexOptions.CultureInvariant);
+		return images.EnumerateArray().Any(static i => i.ValueKind == JsonValueKind.Object
+			&& i.TryGetProperty("url_path", out JsonElement path) && (path.ValueKind == JsonValueKind.String) && !string.IsNullOrWhiteSpace(path.GetString()));
 	}
 
 	/// <summary>
-	/// A link to a Replay page of that year in the page's own metadata (og:url, canonical) - the payload marker, and
-	/// language-independent. The hub link every store page has ("/replay") carries no year.
+	/// Whether the badges page shows the Steam Replay badge for that year - the only proof the badge was given. The
+	/// page's badge row reads "Steam Replay {year}"; the year matters, since an older Replay's badge is not this one's.
 	/// </summary>
-	private static bool ReplayUrl(string html, int year) =>
-		Regex.Matches(html, @"https?://[^""'<>\s]+/replay/[^""'<>\s]*", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)
-			.Any(m => Regex.IsMatch(m.Value, $@"\b{year}\b", RegexOptions.CultureInvariant));
+	public static bool BadgeShown(string? html, int year) {
+		if (string.IsNullOrEmpty(html) || IsLogin(html)) {
+			return false;
+		}
 
-	/// <summary>The React route of a Replay page, where the page carries one.</summary>
-	private static bool ReplayRoute(string html) => html.Contains("\"route\":\"/replay", StringComparison.OrdinalIgnoreCase);
+		// The badge's name is split over markup (a title, then the details), so the tags become spaces and the text is
+		// read as one line: "Steam Replay 2026 View details".
+		string text = WebUtility.HtmlDecode(Regex.Replace(html, "<[^>]*>", " ", RegexOptions.CultureInvariant));
+
+		return Regex.IsMatch(text, $@"\bSteam\s+Replay\s+{year}\b", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
+	}
+
+	/// <summary>The "response" object of a Steam Web API answer, or null when it isn't one.</summary>
+	private static JsonElement? Response(string? json) {
+		if (string.IsNullOrWhiteSpace(json)) {
+			return null;
+		}
+
+		try {
+			using JsonDocument doc = JsonDocument.Parse(json);
+
+			return (doc.RootElement.ValueKind == JsonValueKind.Object) && doc.RootElement.TryGetProperty("response", out JsonElement response)
+				&& (response.ValueKind == JsonValueKind.Object) ? response.Clone() : null;
+		} catch (JsonException) {
+			return null;
+		}
+	}
 
 	/// <summary>The page's title, decoded, or empty.</summary>
 	private static string Title(string html) {
@@ -92,13 +111,22 @@ public static class ReplayPages {
 	}
 }
 
-/// <summary>What the Replay claim needs from Steam - one store page and its status. The module's comes from the account; the checks' is a fake.</summary>
+/// <summary>
+/// What the Replay claim needs from Steam: the store page, the community badges page, and the Web API. The module's
+/// comes from the account; the checks' is a fake.
+/// </summary>
 public interface IReplayWeb {
 	/// <summary>
-	/// A store page by its path, e.g. "/replay/my/2026?l=english", with Steam's HTTP status (0 when no answer came at
-	/// all). A null body means it didn't load - a 404 is no page, not a failure.
+	/// A store page by its path, e.g. "/yearinreview/", with Steam's HTTP status (0 when no answer came at all). A null
+	/// body means it didn't load - a 404 is no page, not a failure.
 	/// </summary>
 	Task<(string? Body, int Status)> ReadAsync(string path, CancellationToken ct);
+
+	/// <summary>A community page by its path, e.g. "/profiles/&lt;id&gt;/badges/?l=english". Null when it didn't load.</summary>
+	Task<string?> CommunityAsync(string path, CancellationToken ct);
+
+	/// <summary>A Steam Web API GET, as the account's own session - the same shape as ISaleWeb's.</summary>
+	Task<string?> ApiGetAsync(string service, string method, Dictionary<string, string>? args, CancellationToken ct);
 }
 
 /// <summary>The account's own web session.</summary>
@@ -108,6 +136,10 @@ internal sealed class BotReplayWeb(Bot bot) : IReplayWeb {
 
 		return (body, (int) status);
 	}
+
+	public Task<string?> CommunityAsync(string path, CancellationToken ct) => bot.Web.GetAsync(new Uri(WebSession.Community, path), ct);
+
+	public Task<string?> ApiGetAsync(string service, string method, Dictionary<string, string>? args, CancellationToken ct) => bot.Web.ApiGetAsync(service, method, args, ct);
 }
 
 /// <summary>
@@ -126,10 +158,12 @@ public enum ReplayOutcome {
 	Waiting,
 	/// <summary>This year's badge is already claimed - nothing was asked.</summary>
 	Done,
-	/// <summary>The Replay page was there: the badge is claimed.</summary>
+	/// <summary>The Replay was there and its badge now shows: the year is claimed.</summary>
 	Claimed,
-	/// <summary>The page had no Replay for the year yet - not out, looked at again later.</summary>
+	/// <summary>Steam has no Replay for the year yet - not out, looked at again later.</summary>
 	NotOut,
+	/// <summary>The Replay answered but its badge doesn't show yet - looked at again later, never hammered.</summary>
+	NotEarned,
 	/// <summary>Steam showed the sign-in page: the web session isn't signed in. Not marked done; tried again later.</summary>
 	SignIn,
 	/// <summary>Steam didn't answer, or the claim couldn't be saved: tried again later.</summary>
@@ -221,10 +255,10 @@ public sealed class ReplayLedger(string path) {
 }
 
 /// <summary>
-/// The Steam Replay claim for one account: about one look a day at the latest Replay's page, the year kept once claimed.
-/// Everything it decides goes through here; the module only adds the log lines.
+/// The Steam Replay claim for one account: about one look a day at the latest Replay, the year kept once its badge
+/// shows. Everything it decides goes through here; the module only adds the log lines.
 /// </summary>
-public sealed class ReplayEngine(IReplayWeb web, Func<BotConfig> cfg, ReplayLedger ledger) {
+public sealed class ReplayEngine(IReplayWeb web, Func<BotConfig> cfg, Func<ulong> steamId, ReplayLedger ledger) {
 	/// <summary>The year the last look was about.</summary>
 	public int LookedYear { get; private set; }
 
@@ -240,9 +274,6 @@ public sealed class ReplayEngine(IReplayWeb web, Func<BotConfig> cfg, ReplayLedg
 	/// <summary>What the last look came to.</summary>
 	public ReplayOutcome Last { get; private set; }
 
-	/// <summary>The title of the last page read, or null - what a page that wasn't the Replay is said by.</summary>
-	public string? LastTitle { get; private set; }
-
 	/// <summary>The year whose badge is claimed, or null.</summary>
 	public int? DoneYear => ledger.Year;
 
@@ -251,7 +282,7 @@ public sealed class ReplayEngine(IReplayWeb web, Func<BotConfig> cfg, ReplayLedg
 
 	/// <summary>
 	/// One look: off when the switches are, done when the year is already claimed, waiting when the account isn't ready,
-	/// otherwise the year's Replay page is read and the year kept when it was the Replay.
+	/// otherwise the Replay is opened and its badge looked for.
 	/// </summary>
 	public async Task<ReplayOutcome> LookAsync(DateTime nowUtc, ReplayConditions conditions, CancellationToken ct) {
 		BotConfig c = cfg();
@@ -287,45 +318,108 @@ public sealed class ReplayEngine(IReplayWeb web, Func<BotConfig> cfg, ReplayLedg
 		return Last = ledger.Year >= year ? ReplayOutcome.Done : await ClaimAsync(year, nowUtc, ct).ConfigureAwait(false);
 	}
 
+	/// <summary>
+	/// The flow the Replay page itself runs: open the page, ask for the year's data and its share image, then read the
+	/// badges page. Only a badge that shows there counts the year done.
+	/// </summary>
 	private async Task<ReplayOutcome> ClaimAsync(int year, DateTime nowUtc, CancellationToken ct) {
-		string? page;
-		int status = 0;
+		ulong id = steamId();
+		string idText = id.ToString(CultureInfo.InvariantCulture), yearText = year.ToString(CultureInfo.InvariantCulture);
+		(string? page, int status) = (null, 0);
 
 		try {
-			(page, status) = await web.ReadAsync(ReplayPages.PathFor(year), ct).ConfigureAwait(false);
+			(page, status) = await web.ReadAsync(ReplayPages.PagePath, ct).ConfigureAwait(false);
 		} catch (OperationCanceledException) when (ct.IsCancellationRequested) {
 			throw;
 		} catch (Exception) {
-			page = null;
+			// a failed read is handled below, like no page
 		}
 
-		LastTitle = page == null ? null : ReplayPages.TitleOf(page);
+		if (page == null) {
+			return Keep(year, nowUtc, status == 404 ? ReplayOutcome.NotOut : ReplayOutcome.Failed);
+		}
 
-		ReplayOutcome outcome = page == null
-			? status == 404 ? ReplayOutcome.NotOut : ReplayOutcome.Failed   // no page: a 404 is "not out", anything else a failure
-			: ReplayPages.IsLogin(page) ? ReplayOutcome.SignIn
-			: !ReplayPages.HasReplay(page, year) ? ReplayOutcome.NotOut
-			: ReplayOutcome.Claimed;
+		if (ReplayPages.IsLogin(page)) {
+			return Keep(year, nowUtc, ReplayOutcome.SignIn);
+		}
 
+		// What the page's script asks for: this account's year in review. No stats: the Replay isn't out yet.
+		string? review = await AskAsync("GetUserYearInReview", new Dictionary<string, string> { ["steamid"] = idText, ["year"] = yearText }, ct).ConfigureAwait(false);
+
+		if (review == null) {
+			return Keep(year, nowUtc, ReplayOutcome.Failed);
+		}
+
+		if (!ReplayPages.ReviewData(review, year)) {
+			return Keep(year, nowUtc, ReplayOutcome.NotOut);
+		}
+
+		// The share image the page renders - asked the way the page asks it. A refusal is retried, never taken for a claim.
+		string? share = await AskAsync("GetUserYearInReviewShareImage", new Dictionary<string, string> {
+			["steamid"] = idText,
+			["year"] = yearText,
+			["language"] = "english"
+		}, ct).ConfigureAwait(false);
+
+		if ((share == null) || !ReplayPages.ShareImage(share)) {
+			return Keep(year, nowUtc, ReplayOutcome.Failed);
+		}
+
+		// The badge itself, on the account's badges page - the only proof taken.
+		string? badges = await CommunityAsync($"/profiles/{idText}/badges/?l=english", ct).ConfigureAwait(false);
+
+		if (badges == null) {
+			return Keep(year, nowUtc, ReplayOutcome.Failed);
+		}
+
+		if (ReplayPages.IsLogin(badges)) {
+			return Keep(year, nowUtc, ReplayOutcome.SignIn);
+		}
+
+		return Keep(year, nowUtc, ReplayPages.BadgeShown(badges, year) ? ReplayOutcome.Claimed : ReplayOutcome.NotEarned);
+	}
+
+	private async Task<string?> AskAsync(string method, Dictionary<string, string> args, CancellationToken ct) {
+		try {
+			return await web.ApiGetAsync("ISaleFeatureService", method, args, ct).ConfigureAwait(false);
+		} catch (OperationCanceledException) when (ct.IsCancellationRequested) {
+			throw;
+		} catch (Exception) {
+			return null;
+		}
+	}
+
+	private async Task<string?> CommunityAsync(string path, CancellationToken ct) {
+		try {
+			return await web.CommunityAsync(path, ct).ConfigureAwait(false);
+		} catch (OperationCanceledException) when (ct.IsCancellationRequested) {
+			throw;
+		} catch (Exception) {
+			return null;
+		}
+	}
+
+	/// <summary>Keeps what the look came to (the year too, when the badge showed) and sets the next one.</summary>
+	private ReplayOutcome Keep(int year, DateTime nowUtc, ReplayOutcome outcome) {
 		DateTime next = nowUtc + WaitAfter(outcome);
+
+		NextLook = next;
 
 		if (outcome == ReplayOutcome.Claimed) {
 			if (!ledger.Mark(year, nowUtc, next)) {
 				outcome = ReplayOutcome.Failed;
-				next = nowUtc + WaitAfter(outcome);
+				NextLook = nowUtc + WaitAfter(outcome);
 			}
 		} else {
 			ledger.NoteLook(nowUtc, next);
 		}
-
-		NextLook = next;
 
 		return outcome;
 	}
 
 	/// <summary>How long until the next look: a day after a page was read, a few hours after a failure.</summary>
 	private static TimeSpan WaitAfter(ReplayOutcome outcome) => outcome switch {
-		ReplayOutcome.Claimed or ReplayOutcome.Done or ReplayOutcome.NotOut => TimeSpan.FromHours(20) + Rng.HumanMinutes(0, 480),
+		ReplayOutcome.Claimed or ReplayOutcome.Done or ReplayOutcome.NotOut or ReplayOutcome.NotEarned => TimeSpan.FromHours(20) + Rng.HumanMinutes(0, 480),
 		_ => TimeSpan.FromHours(2) + Rng.HumanMinutes(0, 240)
 	};
 
@@ -358,6 +452,7 @@ public static class ReplayReport {
 
 		return last switch {
 			ReplayOutcome.NotOut => new Said("Steam Replay: {0} not out yet - next look {1}", year, next),
+			ReplayOutcome.NotEarned => new Said("Steam Replay: {0} not earned yet - next look {1}", year, next),
 			ReplayOutcome.SignIn => new Said("Steam Replay: {0} - Steam showed the sign-in page; next look {1}", year, next),
 			ReplayOutcome.Failed => new Said("Steam Replay: {0} - couldn't look; next look {1}", year, next),
 			ReplayOutcome.Waiting => new Said("Steam Replay: {0} - waiting for the account", year),
@@ -373,6 +468,7 @@ public static class ReplayReport {
 
 		return last switch {
 			ReplayOutcome.NotOut => new Said("Steam Replay {0}: not out yet", year),
+			ReplayOutcome.NotEarned => new Said("Steam Replay {0}: badge not earned yet", year),
 			ReplayOutcome.SignIn => new Said("Steam Replay {0}: sign-in needed", year),
 			ReplayOutcome.Failed => new Said("Steam Replay {0}: couldn't look", year),
 			_ => default
@@ -381,8 +477,9 @@ public static class ReplayReport {
 }
 
 /// <summary>
-/// The Steam Replay badge for one account: once the year's Replay is out, views its page - which is what Steam gives the
-/// badge for - about once a day, and keeps the year in state/replay-&lt;account&gt;.json so it never happens twice.
+/// The Steam Replay badge for one account: once the year's Replay is out, opens it - which is what Steam gives the badge
+/// for - about once a day, keeps the year in state/replay-&lt;account&gt;.json once the badge shows, so it never happens
+/// twice.
 /// </summary>
 /// <remarks>
 /// Under the "Sale events" settings, like the sticker and the queue: it is one of the free things Steam hands out
@@ -411,7 +508,7 @@ public sealed class ReplayBadge : BotModule {
 
 	public ReplayBadge(Bot bot) : base(bot) {
 		_ledger = ReplayLedger.Load(Path.Combine(ConfigStore.ConfigDir, "state", $"replay-{bot.Name}.json"));
-		_engine = new ReplayEngine(new BotReplayWeb(bot), () => bot.Cfg, _ledger);
+		_engine = new ReplayEngine(new BotReplayWeb(bot), () => bot.Cfg, () => bot.SteamId, _ledger);
 		_look = Snapshot();
 	}
 
@@ -501,15 +598,12 @@ public sealed class ReplayBadge : BotModule {
 				Log.Reward(new Said("claimed the Steam Replay {0} badge", year), Bot.Name, topic: Topic.FreeStuff);
 
 				break;
-			case ReplayOutcome.NotOut when _engine.LastTitle is { Length: > 0 } title:
-				// Once an hour at most, and only when the page changes: a page that isn't the Replay says what it was, for
-				// working out why (a changed title, an error state), without a line every look.
-				Log.DebugOnChange($"replay:{Bot.Name}", new Said("Steam Replay {0}: the page had no Replay (title \"{1}\") - it looks again later",
-					year, Log.Scrub(title.Length > 120 ? title[..120] : title)), Bot.Name);
-
-				break;
 			case ReplayOutcome.NotOut:
 				Log.Debug(new Said("Steam Replay {0} isn't out yet - it looks again later", year), Bot.Name);
+
+				break;
+			case ReplayOutcome.NotEarned:
+				Log.Debug(new Said("Steam Replay {0} was opened, but its badge doesn't show yet - it looks again later", year), Bot.Name);
 
 				break;
 			case ReplayOutcome.SignIn:
@@ -556,6 +650,7 @@ public sealed class ReplayBadge : BotModule {
 			ReplayOutcome.Claimed => new Said("Steam Replay {0}: badge claimed", year),
 			ReplayOutcome.Done => new Said("Steam Replay {0}: already claimed", year),
 			ReplayOutcome.NotOut => new Said("Steam Replay {0}: not out yet", year),
+			ReplayOutcome.NotEarned => new Said("Steam Replay {0}: badge not earned yet", year),
 			ReplayOutcome.SignIn => new Said("Steam Replay {0}: Steam showed the sign-in page", year),
 			_ => new Said("Steam Replay {0}: couldn't look", year)
 		};
