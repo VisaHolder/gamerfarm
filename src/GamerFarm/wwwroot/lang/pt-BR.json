@@ -4231,6 +4231,10 @@
       "label": "Resgatar itens grátis de eventos",
       "tip": "Pega o adesivo diário grátis durante as promoções da Steam e tudo o que custa 0 pontos na Loja de Pontos. Por exemplo, uma promoção de 14 dias dá até 14 adesivos. Desligado: nada é resgatado."
     },
+    "ClaimReplayBadge": {
+      "label": "Resgatar a insígnia do Steam Replay",
+      "tip": "Abre o Steam Replay desta conta - a página de retrospectiva do ano que a Steam publica em dezembro - porque vê-la é o que dá a insígnia do Replay. Por exemplo, em dezembro de 2026 ele abre o Replay 2026 uma vez; um ano que a Steam ainda não publicou é visto de novo no dia seguinte, e um ano já resgatado nunca é aberto outra vez. Só abre o Replay mais recente, mais ou menos uma vez por dia. Desligado: nunca abre."
+    },
     "DiscoveryQueue": {
       "label": "Ver a lista de descobrimento",
       "tip": "Passa pela lista de descobrimento da loja uma vez por dia, um jogo de cada vez, como uma pessoa faria. Nas promoções, isso rende itens de evento e progresso de insígnia - por exemplo, um item por dia numa promoção que dá um. Desligado: nunca. Durante promoções: só enquanto houver uma promoção. Todo dia: todo dia, com promoção ou não.",

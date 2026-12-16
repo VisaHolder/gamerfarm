@@ -4231,6 +4231,10 @@
       "label": "Kostenlose Event-Gegenstände abholen",
       "tip": "Holt während Steam-Sales den kostenlosen täglichen Sticker ab und alles, was im Punkteshop 0 Punkte kostet. Ein 14-tägiger Sale bringt zum Beispiel bis zu 14 Sticker. Aus: nichts wird abgeholt."
     },
+    "ClaimReplayBadge": {
+      "label": "Steam-Replay-Abzeichen abholen",
+      "tip": "Öffnet die Steam Replay dieses Kontos - die Jahresrückblick-Seite, die Steam im Dezember veröffentlicht - denn das Ansehen ist es, was das Replay-Abzeichen gibt. Zum Beispiel öffnet es im Dezember 2026 die Replay 2026 einmal; ein Jahr, das Steam noch nicht veröffentlicht hat, wird am nächsten Tag wieder angesehen, und ein bereits abgeholtes Jahr nie wieder. Es öffnet immer nur die neueste Replay, etwa einmal am Tag. Aus: es öffnet sie nie."
+    },
     "DiscoveryQueue": {
       "label": "Entdeckungsliste durchgehen",
       "tip": "Klickt einmal am Tag durch die Entdeckungsliste des Shops, ein Spiel nach dem anderen, wie ein Mensch. Während Sales bringt das Event-Gegenstände und Abzeichen-Fortschritt - zum Beispiel einen Gegenstand pro Tag in einem Sale, der einen gibt. Aus: nie. Während Sales: nur solange ein Sale läuft. Jeden Tag: jeden Tag, ob Sale oder nicht.",

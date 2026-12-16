@@ -4231,6 +4231,10 @@
       "label": "Odbieraj darmowe przedmioty z wydarzeń",
       "tip": "Odbiera darmową dzienną naklejkę podczas wyprzedaży Steam i wszystko, co kosztuje 0 punktów w Sklepie z punktami. Na przykład 14-dniowa wyprzedaż daje do 14 naklejek. Wyłączone: nic nie jest odbierane."
     },
+    "ClaimReplayBadge": {
+      "label": "Odbieraj odznakę Steam Replay",
+      "tip": "Otwiera Steam Replay tego konta - stronę podsumowania roku, którą Steam publikuje w grudniu - bo obejrzenie jej daje odznakę Replay. Na przykład w grudniu 2026 otwiera raz Replay 2026; rok, którego Steam jeszcze nie opublikował, jest oglądany ponownie następnego dnia, a roku już odebranego nigdy nie otwiera. Otwiera zawsze najnowszy Replay, mniej więcej raz dziennie. Wyłączone: nigdy go nie otwiera."
+    },
     "DiscoveryQueue": {
       "label": "Przeglądaj kolejkę odkryć",
       "tip": "Raz dziennie przeklikuje kolejkę odkryć w sklepie, gra po grze, jak zrobiłby to człowiek. Podczas wyprzedaży daje to przedmioty z wydarzeń i postęp odznak - na przykład jeden przedmiot dziennie w wyprzedaży, która go daje. Wył.: nigdy. Podczas wyprzedaży: tylko gdy trwa wyprzedaż. Codziennie: każdego dnia, z wyprzedażą czy bez.",

@@ -4231,6 +4231,10 @@
       "label": "Récupérer les objets d'événement gratuits",
       "tip": "Récupère l'autocollant gratuit du jour pendant les soldes Steam et tout ce qui coûte 0 point dans la boutique des points. Par exemple, 14 jours de soldes donnent jusqu'à 14 autocollants. Désactivé : rien n'est récupéré."
     },
+    "ClaimReplayBadge": {
+      "label": "Obtenir le badge Steam Replay",
+      "tip": "Ouvre le Steam Replay de ce compte - la page de rétrospective de l'année que Steam publie en décembre - car la consulter est ce qui donne le badge Replay. Par exemple, en décembre 2026, il ouvre une fois le Replay 2026 ; une année que Steam n'a pas encore publiée est revue le lendemain, et une année déjà obtenue n'est plus jamais ouverte. Il n'ouvre que le Replay le plus récent, environ une fois par jour. Désactivé : il ne l'ouvre jamais."
+    },
     "DiscoveryQueue": {
       "label": "Parcourir la liste de découvertes",
       "tip": "Parcourt la liste de découvertes de la boutique une fois par jour, un jeu à la fois, comme le ferait une personne. Pendant les soldes, ça rapporte des objets d'événement et fait progresser les badges - par exemple un objet par jour pendant des soldes qui en donnent un. Désactivé : jamais. Pendant les soldes : seulement quand des soldes sont en cours. Tous les jours : chaque jour, soldes ou pas.",

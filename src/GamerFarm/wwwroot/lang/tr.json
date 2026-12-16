@@ -4231,6 +4231,10 @@
       "label": "Ücretsiz etkinlik eşyalarını al",
       "tip": "Steam indirimlerinde günlük ücretsiz çıkartmayı ve Puan Dükkânı'nda 0 puana mal olan her şeyi alır. Örneğin 14 günlük bir indirim 14 çıkartmaya kadar verir. Kapalı: hiçbir şey alınmaz."
     },
+    "ClaimReplayBadge": {
+      "label": "Steam Replay rozetini al",
+      "tip": "Bu hesabın Steam Replay'ini açar - Steam'in aralıkta yayımladığı yıl özeti sayfası - çünkü onu görüntülemek Replay rozetini verir. Örneğin aralık 2026'da 2026 Replay'ini bir kez açar; Steam'in henüz yayımlamadığı bir yıl ertesi gün yeniden bakılır ve zaten alınmış bir yıl bir daha asla açılmaz. Yalnızca en yeni Replay'i açar, günde yaklaşık bir kez. Kapalı: hiç açmaz."
+    },
     "DiscoveryQueue": {
       "label": "Keşif kuyruğuna göz at",
       "tip": "Mağazanın keşif kuyruğunu günde bir kez, bir insan gibi oyun oyun gezer. İndirimlerde bu, etkinlik eşyaları ve rozet ilerlemesi kazandırır - örneğin günde bir eşya veren bir indirimde günde bir eşya. Kapalı: asla. İndirimlerde: yalnızca bir indirim sürerken. Her gün: indirim olsun olmasın her gün.",

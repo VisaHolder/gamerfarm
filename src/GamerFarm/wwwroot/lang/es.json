@@ -4231,6 +4231,10 @@
       "label": "Reclamar objetos gratis de eventos",
       "tip": "Recoge el sticker diario gratis durante las rebajas de Steam y todo lo que cueste 0 puntos en la tienda de puntos. Por ejemplo, unas rebajas de 14 días dan hasta 14 stickers. Desactivado: no se recoge nada."
     },
+    "ClaimReplayBadge": {
+      "label": "Reclamar la insignia de Steam Replay",
+      "tip": "Abre el Steam Replay de esta cuenta - la página del resumen del año que Steam publica en diciembre - porque verla es lo que da la insignia de Replay. Por ejemplo, en diciembre de 2026 abre el Replay 2026 una vez; un año que Steam aún no ha publicado se vuelve a mirar al día siguiente, y un año ya reclamado no se abre nunca más. Solo abre el Replay más reciente, aproximadamente una vez al día. Desactivado: nunca lo abre."
+    },
     "DiscoveryQueue": {
       "label": "Revisar la lista de descubrimientos",
       "tip": "Recorre la lista de descubrimientos de la tienda una vez al día, un juego cada vez, como lo haría una persona. Durante las rebajas esto da objetos de evento y progreso de insignias - por ejemplo un objeto al día en unas rebajas que lo den. Desactivado: nunca. Durante rebajas: solo mientras haya rebajas. Todos los días: todos los días, haya rebajas o no.",

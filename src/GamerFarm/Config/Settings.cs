@@ -1446,7 +1446,7 @@ public static partial class Settings {
 			"While Steam Next Fest is on, claims its free item when it has one - for example a profile sticker. Steam hasn't given one at recent Next Fests, so usually nothing happens - this is ready if it comes back. Off: it never looks.",
 			Advanced: true, ShowWhen: "SaleEvents=true", Group: "Next Fest", Hidden: true, Part: SecSaleEvents),
 		new("ClaimReplayBadge", "Claim the Steam Replay badge", SecExtras, SettingKind.Bool,
-			"Views this account's Steam Replay - the year-in-review page Steam puts out in December - because viewing it is what gives the Replay badge. For example, in December 2026 it opens the 2026 Replay once; a year Steam hasn't put out yet is looked at again the next day, and a year already claimed is never opened again. It only ever opens the latest Replay, once a day at most. Off: it never opens it.",
+			"Views this account's Steam Replay - the year-in-review page Steam puts out in December - because viewing it is what gives the Replay badge. For example, in December 2026 it opens the 2026 Replay once; a year Steam hasn't put out yet is looked at again the next day, and a year already claimed is never opened again. It only ever opens the latest Replay, about once a day. Off: it never opens it.",
 			Advanced: true, ShowWhen: "SaleEvents=true", Group: "Steam Replay", Part: SecSaleEvents),
 		new("SaleGapMinSeconds", "Shortest wait between steps", SecExtras, SettingKind.Int,
 			"Seconds between two nominations or votes on a robot account, the shortest wait - for example 5. With the longest at 20, each wait is a random 5 to 20 seconds.",
