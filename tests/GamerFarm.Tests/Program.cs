@@ -22246,6 +22246,9 @@ if (GamerFarm.Core.SelfUpdate.Supported) {
 		&& !GamerFarm.Modules.ReplayPages.ReviewData(ReviewEmpty, 2026)
 		&& !GamerFarm.Modules.ReplayPages.ReviewData("""{"response":{"stats":{"year":2025}}}""", 2026)
 		&& !GamerFarm.Modules.ReplayPages.ReviewData("<html>", 2026) && !GamerFarm.Modules.ReplayPages.ReviewData(null, 2026));
+	Check("replay: a malformed stats year neither throws nor rules the year out - the badge page is the proof",
+		GamerFarm.Modules.ReplayPages.ReviewData("""{"response":{"stats":{"year":99999999999999}}}""", 2026)
+		&& GamerFarm.Modules.ReplayPages.ReviewData("""{"response":{"stats":{"year":"2026"}}}""", 2026));
 	Check("replay: the share image is read only when Steam answers with an image",
 		GamerFarm.Modules.ReplayPages.ShareImage(ShareOk) && !GamerFarm.Modules.ReplayPages.ShareImage(ShareEmpty)
 		&& !GamerFarm.Modules.ReplayPages.ShareImage(ReviewEmpty) && !GamerFarm.Modules.ReplayPages.ShareImage(null));
@@ -22305,12 +22308,21 @@ if (GamerFarm.Core.SelfUpdate.Supported) {
 	Check("replay: ...a day later, not in a few minutes",
 		(rpEngine3.NextLook - rpDec2026.AddDays(1) >= TimeSpan.FromHours(20)) && (rpEngine3.NextLook - rpDec2026.AddDays(1) <= TimeSpan.FromHours(28)));
 
-	// The share image refused: a retryable failure, and the badge page isn't read.
-	FakeSaleWeb rpWeb4 = RpWeb(share: ShareEmpty);
+	// The share image refused: a retryable failure, but the badge page is still read, since the badge is the proof.
+	FakeSaleWeb rpWeb4 = RpWeb(share: ShareEmpty, badges: BadgesWith2025);
 	GamerFarm.Modules.ReplayLedger rpLedger4 = RpLoad("4");
 	GamerFarm.Modules.ReplayOutcome rpShare4 = await RpEngine(rpWeb4, rpLedger4).LookAsync(rpDec2026, rpReady, CancellationToken.None);
-	Check("replay: a share image Steam refuses is a retryable failure - the year isn't marked, and the badge page isn't read",
-		(rpShare4 == GamerFarm.Modules.ReplayOutcome.Failed) && (rpLedger4.Year == null) && !rpWeb4.Asked.Any(static a => a.StartsWith("COMMUNITY", StringComparison.Ordinal)));
+	Check("replay: a share image Steam refuses with no badge is a retryable failure - the year isn't marked",
+		(rpShare4 == GamerFarm.Modules.ReplayOutcome.Failed) && (rpLedger4.Year == null)
+		&& rpWeb4.Asked.Any(static a => a.StartsWith("COMMUNITY", StringComparison.Ordinal)));
+
+	// The share image refused but the badge is already on the page: the badge is the proof, so it's claimed.
+	FakeSaleWeb rpWeb4b = RpWeb(share: ShareEmpty, badges: BadgesWith2026);
+	GamerFarm.Modules.ReplayLedger rpLedger4b = RpLoad("41");
+	GamerFarm.Modules.ReplayOutcome rpShareBadge4b = await RpEngine(rpWeb4b, rpLedger4b).LookAsync(rpDec2026, rpReady, CancellationToken.None);
+	Check("replay: a share image refused but the badge already shown is still a claim - the badge is the proof",
+		(rpShareBadge4b == GamerFarm.Modules.ReplayOutcome.Claimed) && (rpLedger4b.Year == 2026)
+		&& rpWeb4b.Asked.Any(static a => a.StartsWith("COMMUNITY", StringComparison.Ordinal)));
 
 	// The sign-in page instead of the Replay: a session problem, no API asked.
 	FakeSaleWeb rpWeb5 = new() { Pages = { [PagePath] = LoginPage } };
