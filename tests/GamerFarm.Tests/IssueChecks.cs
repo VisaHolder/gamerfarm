@@ -7,6 +7,21 @@ static class IssueChecks {
 		void Check(string name, bool ok, string detail = "") => check(name, ok, detail);
 		string SrcS(string rel) => File.ReadAllText(System.IO.Path.Combine(AppContext.BaseDirectory, "..", "..", "..", "..", "..", "src", "GamerFarm", rel)).Replace("\r\n", "\n");
 
+		// #20: a booster pack that can never be sold has no pack price - it's opened for its cards, unless opening is off.
+		DateTime now20 = new(2026, 12, 13, 12, 0, 0, DateTimeKind.Utc);
+		GamerFarm.Core.SpareItem unsellable = new(20, 2_000_000, GamerFarm.Core.SpareKind.BoosterPack, "x-Pack", "Pack", true, false);
+		GamerFarm.Core.SpareItem locked = new(21, 2_000_000, GamerFarm.Core.SpareKind.BoosterPack, "x-Pack", "Pack", false, false, TradableAfter: now20.AddDays(3));
+		GamerFarm.Core.SpareItem sellable = new(22, 2_000_000, GamerFarm.Core.SpareKind.BoosterPack, "x-Pack", "Pack", true, true);
+		List<GamerFarm.Core.Spare.PackDecision> Plan20(int choice, uint[]? never = null) => GamerFarm.Core.Spare.PlanPacks([unsellable, locked, sellable], choice, 0,
+			never ?? [], _ => now20.AddDays(-30), new HashSet<ulong>(), _ => null, 24, now20);
+		foreach (int choice in new[] { 1, GamerFarm.Core.Spare.WorstPull, GamerFarm.Core.Spare.EitherPull }) {
+			var d = Plan20(GamerFarm.Core.Spare.PackChoice(choice));
+			Check($"#20: a pack that can never be sold is opened with no prices at all (choice {choice})", d.Single(static x => x.Pack.AssetId == 20).Open);
+			Check($"#20: ...one only locked for now, or one that can be sold, still waits for prices (choice {choice})", !d.Single(static x => x.Pack.AssetId == 21).Open && !d.Single(static x => x.Pack.AssetId == 22).Open);
+		}
+		Check("#20: 'opening booster packs is off' still keeps it shut", !Plan20(0).Single(static x => x.Pack.AssetId == 20).Open);
+		Check("#20: the never-open list still keeps it shut", !Plan20(1, [2_000_000]).Single(static x => x.Pack.AssetId == 20).Open);
+
 		// Steam's server list has had websocket servers only since about 2026-12-08: "tcp only" must still connect.
 		Check("connect using: tcp only connects automatically (Steam lists no tcp servers)", GamerFarm.Core.Bot.Transport(2) == SteamKit2.ProtocolTypes.All, GamerFarm.Core.Bot.Transport(2).ToString());
 		Check("connect using: websocket only stays websocket, automatic stays all", (GamerFarm.Core.Bot.Transport(1) == SteamKit2.ProtocolTypes.WebSocket) && (GamerFarm.Core.Bot.Transport(0) == SteamKit2.ProtocolTypes.All));

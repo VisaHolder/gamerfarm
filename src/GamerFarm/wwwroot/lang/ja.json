@@ -3357,6 +3357,7 @@
     "Official add-ons": "公式アドオン",
     "Installed": "インストール済み",
     "set - type a new one to replace it": "設定済み - 置き換えるには新しいものを入力",
+    "can't be sold on the market - opened for its cards": "マーケットで売れないため、カードのために開封",
     "no card of it is priced yet - kept until there is": "まだどのカードにも価格がありません - 分かるまで残します",
     "even its 3 cheapest cards are worth about {0}, the pack {1}": "最も安い 3 枚でも約 {0}、パックは {1}",
     "worth more sealed: the pack {0}, its 3 cheapest cards about {1}": "未開封の方が価値があります：パック {0}、最も安い 3 枚約 {1}",

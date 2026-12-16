@@ -878,6 +878,15 @@ public static partial class Spare {
 				continue;
 			}
 
+			// Issue #20: a pack that can never go on the market (not a lock that ends) has no price to weigh against and no
+			// gem value, so waiting for one kept it shut for good. Its cards are worth more than a pack nothing can be done
+			// with - it's opened. "Off" and the never-open list (above) still keep it shut.
+			if (!pack.Sellable) {
+				found.Add(new PackDecision(pack, true, new Said("can't be sold on the market - opened for its cards")));
+
+				continue;
+			}
+
 			PackPrices? p = prices(pack.Game);
 
 			if ((p == null) || (now - p.At > TimeSpan.FromHours(maxAgeHours)) || (p.Pack is not { Cents: > 0 } packPrice) || (p.Cards.Count == 0) || p.Cards.Any(static c => c <= 0)) {
