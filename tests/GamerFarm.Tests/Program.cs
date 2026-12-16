@@ -22216,6 +22216,8 @@ if (GamerFarm.Core.SelfUpdate.Supported) {
 	const string LoginPageGerman = "<html><head><title>Anmelden</title></head><body><script>{\"route\":\"/login\"}</script></body></html>";
 	const string NoReplay = "<html><head><title>Steam</title></head><body>The specified URL was not found</body></html>";
 	const string NotAvailable = "<html><head><title>Someone's STEAM REPLAY 2026</title><meta property=\"og:url\" content=\"https://store.steampowered.com/replay/76560000000000001/2026\"></head><body><div class=\"replay_error\">Steam Replay isn't available for this year.</div></body></html>";
+	const string NotAvailableText = "<html><head><title>Someone's STEAM REPLAY 2026</title><meta property=\"og:url\" content=\"https://store.steampowered.com/replay/76560000000000001/2026\"></head><body><p>Steam Replay is not available for this year.</p></body></html>";
+	const string NamedError = "<html><head><title>Error's STEAM REPLAY 2026</title><meta property=\"og:url\" content=\"https://store.steampowered.com/replay/76560000000000002/2026\"></head><body>the year in review</body></html>";
 	const string NoMarker = "<html><head><title>Someone's STEAM REPLAY 2026</title></head><body>the year in review</body></html>";
 	const string RpPath = "/replay/my/2026?l=english";
 	DateTime rpDec2026 = new(2026, 12, 16, 12, 0, 0, DateTimeKind.Utc), rpNov2026 = new(2026, 11, 20, 12, 0, 0, DateTimeKind.Utc);
@@ -22236,9 +22238,11 @@ if (GamerFarm.Core.SelfUpdate.Supported) {
 	Check("replay: a localized title isn't guessed at as the English page",
 		!GamerFarm.Modules.ReplayPages.HasReplay(ReplayLocalizedJa, 2024) && !GamerFarm.Modules.ReplayPages.HasReplay(ReplayLocalizedKo, 2024)
 		&& !GamerFarm.Modules.ReplayPages.HasReplay(ReplayLocalizedZh, 2024));
-	Check("replay: an error page carrying the year, a page with no Replay marker, a 404 page and null are not a Replay",
-		!GamerFarm.Modules.ReplayPages.HasReplay(NotAvailable, 2026) && !GamerFarm.Modules.ReplayPages.HasReplay(NoMarker, 2026)
-		&& !GamerFarm.Modules.ReplayPages.HasReplay(NoReplay, 2026) && !GamerFarm.Modules.ReplayPages.HasReplay(null, 2026));
+	Check("replay: an error page carrying the year - its element or its body sentence - a page with no Replay marker, a 404 page and null are not a Replay",
+		!GamerFarm.Modules.ReplayPages.HasReplay(NotAvailable, 2026) && !GamerFarm.Modules.ReplayPages.HasReplay(NotAvailableText, 2026)
+		&& !GamerFarm.Modules.ReplayPages.HasReplay(NoMarker, 2026) && !GamerFarm.Modules.ReplayPages.HasReplay(NoReplay, 2026) && !GamerFarm.Modules.ReplayPages.HasReplay(null, 2026));
+	Check("replay: a display name that is an error word is a name, not an error page",
+		GamerFarm.Modules.ReplayPages.HasReplay(NamedError, 2026));
 	Check("replay: the sign-in page is found by its route even when its title isn't English - and a Replay page isn't one",
 		GamerFarm.Modules.ReplayPages.IsLogin(LoginPageGerman) && GamerFarm.Modules.ReplayPages.IsLogin(LoginPage)
 		&& !GamerFarm.Modules.ReplayPages.IsLogin(Replay2026) && !GamerFarm.Modules.ReplayPages.IsLogin(NoReplay));
@@ -22254,11 +22258,17 @@ if (GamerFarm.Core.SelfUpdate.Supported) {
 		(rpGot1 == GamerFarm.Modules.ReplayOutcome.Claimed) && (rpLedger1.Year == 2026) && rpWeb1.Asked.SequenceEqual(["PAGE " + RpPath]), string.Join(",", rpWeb1.Asked));
 	Check("replay: ...and the same year is never asked for again", (rpAgain1 == GamerFarm.Modules.ReplayOutcome.Done) && (rpWeb1.Asked.Count == 1));
 	Check("replay: the year is kept in the state file, so a restart doesn't ask again", RpLoad("1").Year == 2026);
-	Check("replay: pacing - about a day after a page was read (20 to 28 hours)",
-		(rpEngine1.NextLook - rpDec2026 >= TimeSpan.FromHours(20)) && (rpEngine1.NextLook - rpDec2026 <= TimeSpan.FromHours(28)));
-	Check("replay: ...and the next look is kept too, so a restart keeps the day's pacing",
-		(RpLoad("1").NextLook == rpKept1)
-		&& (new GamerFarm.Modules.ReplayEngine(new FakeSaleWeb(), () => new GamerFarm.Config.BotConfig(), RpLoad("1")).NextLook == rpKept1));
+	Check("replay: pacing - about a day after a page was read (20 to 28 hours), read right after the claim",
+		(rpKept1 - rpDec2026 >= TimeSpan.FromHours(20)) && (rpKept1 - rpDec2026 <= TimeSpan.FromHours(28)));
+	Check("replay: ...and the next look is kept too, so a restart keeps the day's pacing", RpLoad("1").NextLook == rpKept1);
+
+	// A next look from a bad clock is clamped; a sane one is kept.
+	DateTime rpSoon = DateTime.UtcNow.AddHours(10), rpFar = DateTime.UtcNow.AddDays(10);
+	File.WriteAllText(RpLedger("15"), $"{{\"Year\":2025,\"At\":\"2025-12-20T12:00:00Z\",\"LastLook\":\"2026-12-16T12:00:00Z\",\"NextLook\":\"{rpSoon:O}\"}}");
+	File.WriteAllText(RpLedger("16"), $"{{\"Year\":2025,\"At\":\"2025-12-20T12:00:00Z\",\"LastLook\":\"2026-12-16T12:00:00Z\",\"NextLook\":\"{rpFar:O}\"}}");
+	Check("replay: a next look from a bad clock is ignored - a sane one is kept",
+		(new GamerFarm.Modules.ReplayEngine(new FakeSaleWeb(), () => new GamerFarm.Config.BotConfig(), RpLoad("15")).NextLook == rpSoon)
+		&& (new GamerFarm.Modules.ReplayEngine(new FakeSaleWeb(), () => new GamerFarm.Config.BotConfig(), RpLoad("16")).NextLook == DateTime.MinValue));
 
 	// The sign-in page: a session problem, not a claim - tried again.
 	FakeSaleWeb rpWeb2 = new() { Pages = { [RpPath] = LoginPage } };
@@ -22437,6 +22447,12 @@ if (GamerFarm.Core.SelfUpdate.Supported) {
 	}
 
 	Check("replay: the new setting's name and explanation are in every language pack", rpUntranslated.Count == 0, string.Join(",", rpUntranslated));
+
+	// The report's copy is taken while the look still holds its turn - there is no snapshot outside it to mix two looks.
+	string rpSrc = File.ReadAllText(Path.Combine(rpRepo, "src", "GamerFarm", "Modules", "ReplayBadge.cs"));
+	Check("replay: the report's snapshot is taken inside the look's turn, not between two",
+		rpSrc.Contains("T result = await work().ConfigureAwait(false);", StringComparison.Ordinal)
+		&& rpSrc.Contains("Look look = Snapshot();", StringComparison.Ordinal) && !rpSrc.Contains("SaveLook", StringComparison.Ordinal));
 
 	// The module's own 'events' line, and that the setting is wired to it.
 	string rpRealRoot = GamerFarm.Config.ConfigStore.Root;

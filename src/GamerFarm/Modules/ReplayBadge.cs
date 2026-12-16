@@ -60,10 +60,18 @@ public static class ReplayPages {
 	/// <summary>The page's title as it came, decoded - for the debug line that says what a mismatched page was.</summary>
 	public static string TitleOf(string? html) => string.IsNullOrEmpty(html) ? "" : Title(html!);
 
-	/// <summary>Steam's "no Replay for this year" state: the words its title carries, or the element its error renders.</summary>
-	private static bool NotAvailable(string html) =>
-		Regex.IsMatch(Title(html), @"\b(?:not\s+available|unavailable|no\s+replay|sorry|error)\b", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)
-		|| Regex.IsMatch(html, "(?i)(?:id|class)=\"[^\"]*replay[_-]?(?:error|unavailable|notfound)[^\"]*\"", RegexOptions.CultureInvariant);
+	/// <summary>
+	/// Steam's "no Replay for this year" state: the words in its title marker, the error element it renders, or - English
+	/// being pinned - its sentence in the body. The words are looked for in the marker after the display name, so an
+	/// account called "Error" isn't taken for an error page.
+	/// </summary>
+	private static bool NotAvailable(string html) {
+		Match marker = Regex.Match(Title(html), @"STEAM\s+REPLAY\b.*$", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
+
+		return (marker.Success && Regex.IsMatch(marker.Value, @"\b(?:not\s+available|unavailable|no\s+replay|sorry|error)\b", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant))
+			|| Regex.IsMatch(html, @"(?i)steam\s+replay[^<>]{0,80}(?:not\s+available|isn'?t\s+available|unavailable)", RegexOptions.CultureInvariant)
+			|| Regex.IsMatch(html, "(?i)(?:id|class)=\"[^\"]*replay[_-]?(?:error|unavailable|notfound)[^\"]*\"", RegexOptions.CultureInvariant);
+	}
 
 	/// <summary>
 	/// A link to a Replay page of that year in the page's own metadata (og:url, canonical) - the payload marker, and
@@ -227,7 +235,7 @@ public sealed class ReplayEngine(IReplayWeb web, Func<BotConfig> cfg, ReplayLedg
 	public DateTime? LastLook => LookedAt != DateTime.MinValue ? LookedAt : ledger.LastLook;
 
 	/// <summary>When it looks next - kept across restarts too.</summary>
-	public DateTime NextLook { get; private set; } = ledger.NextLook ?? DateTime.MinValue;
+	public DateTime NextLook { get; private set; } = ClampNext(ledger.NextLook);
 
 	/// <summary>What the last look came to.</summary>
 	public ReplayOutcome Last { get; private set; }
@@ -320,6 +328,13 @@ public sealed class ReplayEngine(IReplayWeb web, Func<BotConfig> cfg, ReplayLedg
 		ReplayOutcome.Claimed or ReplayOutcome.Done or ReplayOutcome.NotOut => TimeSpan.FromHours(20) + Rng.HumanMinutes(0, 480),
 		_ => TimeSpan.FromHours(2) + Rng.HumanMinutes(0, 240)
 	};
+
+	/// <summary>
+	/// A next look more than two days ahead is a bad clock or a hand-edited file - taken as it is, it would park the
+	/// claim for years. One in the past is simply due.
+	/// </summary>
+	private static DateTime ClampNext(DateTime? next) =>
+		next is { } n && (n <= DateTime.UtcNow + TimeSpan.FromDays(2)) ? n : DateTime.MinValue;
 }
 
 /// <summary>
@@ -422,14 +437,6 @@ public sealed class ReplayBadge : BotModule {
 		}
 	}
 
-	private void SaveLook() {
-		Look look = Snapshot();
-
-		lock (_lookGate) {
-			_look = look;
-		}
-	}
-
 	/// <summary>The four checks around a look, as the loop sees them.</summary>
 	private ReplayConditions Conditions() => new(Bot.IsOnline, Bot.Web.Ready, Bot.Paused, _gate?.Open ?? false);
 
@@ -437,7 +444,17 @@ public sealed class ReplayBadge : BotModule {
 		await _busy.WaitAsync(ct).ConfigureAwait(false);
 
 		try {
-			return await work().ConfigureAwait(false);
+			T result = await work().ConfigureAwait(false);
+
+			// Taken while the turn is still held: the report's copy is one look's state, never half of this one and half
+			// of a look the command started meanwhile.
+			Look look = Snapshot();
+
+			lock (_lookGate) {
+				_look = look;
+			}
+
+			return result;
 		} finally {
 			_busy.Release();
 		}
@@ -456,7 +473,6 @@ public sealed class ReplayBadge : BotModule {
 				if (DateTime.UtcNow >= _engine.NextLook) {
 					ReplayOutcome outcome = await OneAtATimeAsync(() => _engine.LookAsync(DateTime.UtcNow, Conditions(), ct), ct).ConfigureAwait(false);
 
-					SaveLook();
 					Say(outcome);
 
 					// A claim shows on the account, so a human-mode account spaces what comes next after it.
@@ -533,8 +549,6 @@ public sealed class ReplayBadge : BotModule {
 	/// <summary>Looks for the badge now, as 'freeitems' asks - the same page, without waiting for the day's look.</summary>
 	public async Task<Said> TryNowAsync(CancellationToken ct) {
 		ReplayOutcome outcome = await OneAtATimeAsync(() => _engine.TryNowAsync(DateTime.UtcNow, ct), ct).ConfigureAwait(false);
-
-		SaveLook();
 
 		int year = _engine.LookedYear;
 
