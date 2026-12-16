@@ -562,6 +562,14 @@ public static partial class Spare {
 
 		SpareDecision d = Choose(item with { Tradable = true, Marketable = true }, input) with { Item = item };
 
+		// PR #21 (killerboyyy777): gems made while the lock runs are untradable and stay a stack of their own for good, even
+		// after the lock ends - made once it ends, they're tradable and join the rest. It's only days, so it waits.
+		if (d.Verdict == SpareVerdict.Gems) {
+			return new SpareDecision(item, SpareVerdict.Keep, item.TradableAfter == DateTime.MaxValue
+				? new Said("kept until it can be traded - its gems can be traded then")
+				: new Said("kept until {0} - its gems can be traded then", DateOnly.FromDateTime(item.TradableAfter!.Value).ToString("O", CultureInfo.InvariantCulture)), d.PriceCents, d.GemValue);
+		}
+
 		if (d.Verdict != SpareVerdict.Sell) {
 			return d;
 		}

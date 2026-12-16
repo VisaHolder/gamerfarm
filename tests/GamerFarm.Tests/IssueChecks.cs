@@ -7,6 +7,20 @@ static class IssueChecks {
 		void Check(string name, bool ok, string detail = "") => check(name, ok, detail);
 		string SrcS(string rel) => File.ReadAllText(System.IO.Path.Combine(AppContext.BaseDirectory, "..", "..", "..", "..", "..", "src", "GamerFarm", rel)).Replace("\r\n", "\n");
 
+		// 2.2.0: QueryMyHistory and QueryMyBuyOrders answer in the rebuilt market's shape too (rgItems + cTotal, no bMore) -
+		// seen on old's real answers 2026-12-15. Each entry is as before.
+		string Sold(string id) => $$$"""{"listing":{"listingid":"{{{id}}}","asset":{"appid":753,"contextid":"6","id":"{{{id}}}9","unowned_id":"{{{id}}}8"}},"description":{"market_hash_name":"440-Card"},"purchase":{"received_amount":"22","received_currencyid":"2020"},"event_type":3,"time_event":1765800000000}""";
+		var hist = GamerFarm.Core.Seller.ParseHistoryPage($$$"""{"data":{"eResult":1,"rgItems":[{{{Sold("11")}}},{{{Sold("12")}}}],"cTotal":436}}""", 0);
+		Check("history: the new shape (rgItems, cTotal) is read - sales and more pages", hist is { Unsure: null, Rows: 2, More: true, Sales.Count: 2 }, $"{hist?.Rows} {hist?.More} {hist?.Unsure}");
+		var histLast = GamerFarm.Core.Seller.ParseHistoryPage($$$"""{"data":{"eResult":1,"rgItems":[{{{Sold("13")}}}],"cTotal":436}}""", 435);
+		Check("history: ...the last page by the total is the last", histLast is { More: false, Rows: 1 });
+		Check("history: the old shape (rgEvents, bMore) still read", GamerFarm.Core.Seller.ParseHistoryPage($$$"""{"data":{"eResult":1,"bMore":true,"rgEvents":[{{{Sold("14")}}}]}}""") is { More: true, Sales.Count: 1 });
+		Check("history: an empty new-shape answer is no sales, not unreadable", GamerFarm.Core.Seller.ParseHistoryPage("""{"data":{"eResult":1,"rgItems":[],"cTotal":0}}""") is { Rows: 0, More: false, Unsure: null });
+		string Order(string id) => $$$"""{"order":{"buy_orderid":"{{{id}}}","price":"5","quantity":"1","quantity_remaining":"1"},"description":{"appid":753,"market_hash_name":"440-Card"}}""";
+		var orders = GamerFarm.Core.SteamCardMarket.ParseOpenOrders($$$"""{"data":{"eResult":1,"rgItems":[{{{Order("7")}}},{{{Order("8")}}}],"cTotal":3}}""", 0);
+		Check("buy orders: the new shape (rgItems, cTotal) is read - and paged by the total", orders is { Rows: 2, More: true } && orders.Value.Orders.Count == 2);
+		Check("buy orders: none is an empty list, not unreadable (old's real answer)", GamerFarm.Core.SteamCardMarket.ParseOpenOrders("""{"data":{"eResult":1,"rgItems":[],"cTotal":0}}""") is { Rows: 0, More: false });
+
 		// #20: a booster pack that can never be sold has no pack price - it's opened for its cards, unless opening is off.
 		DateTime now20 = new(2026, 12, 13, 12, 0, 0, DateTimeKind.Utc);
 		GamerFarm.Core.SpareItem unsellable = new(20, 2_000_000, GamerFarm.Core.SpareKind.BoosterPack, "x-Pack", "Pack", true, false);

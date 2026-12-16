@@ -2574,6 +2574,8 @@
     "a copy you keep": "残しておくコピー",
     "trade-locked": "トレード不可",
     "kept until {0} - selling pays more": "{0} まで残します - 売るほうが得です",
+    "kept until it can be traded - its gems can be traded then": "トレード可能になるまで保持 - そのときジェムもトレード可能になります",
+    "kept until {0} - its gems can be traded then": "{0} まで保持 - そのときジェムもトレード可能になります",
     "kept until it can be traded - selling pays more": "トレードできるようになるまで残します - 売るほうが得です",
     "{0} gems - it can never be traded or sold": "ジェム {0} 個 - トレードも売却も一切できません",
     "nobody sells it, so there's no price - kept": "誰も出品していないので価格がありません - 残します",

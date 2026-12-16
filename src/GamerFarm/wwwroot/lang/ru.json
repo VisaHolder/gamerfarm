@@ -2574,6 +2574,8 @@
     "a copy you keep": "копия, которую вы оставляете",
     "trade-locked": "заблокирован для обмена",
     "kept until {0} - selling pays more": "оставлено до {0} - продажа выгоднее",
+    "kept until it can be traded - its gems can be traded then": "оставлен, пока его нельзя обменять - тогда и его самоцветы можно будет обменять",
+    "kept until {0} - its gems can be traded then": "оставлен до {0} - тогда его самоцветы можно будет обменять",
     "kept until it can be traded - selling pays more": "оставлено, пока не станет доступно для обмена - продажа выгоднее",
     "{0} gems - it can never be traded or sold": "{0} самоцветов - его нельзя ни обменять, ни продать",
     "nobody sells it, so there's no price - kept": "никто не продаёт, значит цены нет - остаётся",

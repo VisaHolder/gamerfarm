@@ -2574,6 +2574,8 @@
     "a copy you keep": "你保留的一份",
     "trade-locked": "交易锁定",
     "kept until {0} - selling pays more": "保留到 {0} - 出售更划算",
+    "kept until it can be traded - its gems can be traded then": "保留到可以交易 - 届时其宝石也可交易",
+    "kept until {0} - its gems can be traded then": "保留到 {0} - 届时其宝石可以交易",
     "kept until it can be traded - selling pays more": "保留到可以交易时 - 出售更划算",
     "{0} gems - it can never be traded or sold": "{0} 个宝石 - 永远无法交易或出售",
     "nobody sells it, so there's no price - kept": "没人在卖，所以没有价格 —— 保留",

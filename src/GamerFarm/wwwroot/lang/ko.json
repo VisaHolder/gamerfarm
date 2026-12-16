@@ -2574,6 +2574,8 @@
     "a copy you keep": "보관하는 사본",
     "trade-locked": "거래 잠김",
     "kept until {0} - selling pays more": "{0}까지 보관 - 판매가 더 이득",
+    "kept until it can be traded - its gems can be traded then": "거래 가능해질 때까지 보관 - 그때 젬도 거래할 수 있습니다",
+    "kept until {0} - its gems can be traded then": "{0}까지 보관 - 그때 젬도 거래할 수 있습니다",
     "kept until it can be traded - selling pays more": "거래할 수 있을 때까지 보관 - 판매가 더 이득",
     "{0} gems - it can never be traded or sold": "보석 {0}개 - 거래나 판매가 절대 불가능",
     "nobody sells it, so there's no price - kept": "아무도 팔지 않아 가격이 없습니다 - 보관합니다",

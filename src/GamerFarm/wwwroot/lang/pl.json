@@ -2574,6 +2574,8 @@
     "a copy you keep": "kopia, którą zachowujesz",
     "trade-locked": "zablokowany do wymiany",
     "kept until {0} - selling pays more": "zatrzymany do {0} - sprzedaż daje więcej",
+    "kept until it can be traded - its gems can be traded then": "zatrzymany, aż będzie można nim handlować - wtedy jego klejnoty też będą wymienialne",
+    "kept until {0} - its gems can be traded then": "zatrzymany do {0} - wtedy jego klejnoty będą wymienialne",
     "kept until it can be traded - selling pays more": "zatrzymany, aż będzie można nim handlować - sprzedaż daje więcej",
     "{0} gems - it can never be traded or sold": "{0} klejnotów - nigdy nie da się go wymienić ani sprzedać",
     "nobody sells it, so there's no price - kept": "nikt tego nie sprzedaje, więc nie ma ceny - zostaje",

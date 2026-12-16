@@ -962,6 +962,7 @@ public static partial class Seller {
 		List<OurListings.Sale> sales = [];
 		long oldest = long.MaxValue;
 		bool more = false;
+		HashSet<OurListings.Sale> seen = [];
 
 		for (int page = 0; page < HistoryPages; page++) {
 			(string? json, System.Net.HttpStatusCode status) = await bot.Web.GetWithStatusAsync(HistoryUri(page * HistoryPage), ct).ConfigureAwait(false);
@@ -970,7 +971,7 @@ public static partial class Seller {
 				return (null, (page == 0) && (status is System.Net.HttpStatusCode.NotFound or System.Net.HttpStatusCode.BadRequest));
 			}
 
-			HistoryPageRead? read = ParseHistoryPage(json);
+			HistoryPageRead? read = ParseHistoryPage(json, page * HistoryPage);
 
 			if (read is not { Unsure: null }) {
 				Log.DebugOnChange($"history:unsure:{bot.Name}", read == null
@@ -980,7 +981,8 @@ public static partial class Seller {
 				return (null, false);
 			}
 
-			sales.AddRange(read.Sales);
+			// Paged by start: a sale that comes in meanwhile pushes the rest down one, so one can show on two pages - kept once.
+			sales.AddRange(read.Sales.Where(seen.Add));
 			oldest = Math.Min(oldest, read.Oldest);
 			more = read.More;
 
@@ -993,6 +995,22 @@ public static partial class Seller {
 
 		return (new OurListings.History(sales, covers), false);
 	}
+
+	/// <summary>
+	/// 2.2.0: whether there's another page. The rebuilt market's answers (QueryMyListings since about 2026-12-08, and
+	/// QueryMyHistory and QueryMyBuyOrders too) have no bMore - only cTotal: more while start + rows is short of it.
+	/// </summary>
+	internal static bool MorePages(JsonElement data, int start, int rows) {
+		if (data.TryGetProperty("bMore", out JsonElement m) && (m.ValueKind is JsonValueKind.True or JsonValueKind.False)) {
+			return m.ValueKind == JsonValueKind.True;
+		}
+
+		return int.TryParse(InventoryContents.Text(data, "cTotal"), NumberStyles.None, CultureInfo.InvariantCulture, out int total) && (rows > 0) && (start + rows < total);
+	}
+
+	/// <summary>2.2.0: the list in a rebuilt-market answer - its old name, or rgItems as they're all called now.</summary>
+	internal static bool ListOf(JsonElement data, string oldName, out JsonElement list) =>
+		(data.TryGetProperty(oldName, out list) || data.TryGetProperty("rgItems", out list)) && (list.ValueKind == JsonValueKind.Array);
 
 	/// <summary>
 	/// What one history event is, as Steam's market history numbers them (event_type: 1 listed, 2 taken down, 3 sold, 4 bought
@@ -1022,7 +1040,7 @@ public static partial class Seller {
 	/// a kind not known, a sale that can't be placed, or a sale whose purchase says it was paid (or a buy that says it was
 	/// received) makes the page <see cref="HistoryPageRead.Unsure"/>. Null when it isn't such an answer, or Steam said no.
 	/// </summary>
-	public static HistoryPageRead? ParseHistoryPage(string? json) {
+	public static HistoryPageRead? ParseHistoryPage(string? json, int start = 0) {
 		if (string.IsNullOrWhiteSpace(json) || !json.TrimStart().StartsWith('{')) {
 			return null;
 		}
@@ -1040,7 +1058,7 @@ public static partial class Seller {
 			JsonElement data = (root.ValueKind == JsonValueKind.Object) && root.TryGetProperty("data", out JsonElement d) ? d : root;
 
 			if ((data.ValueKind != JsonValueKind.Object) || (InventoryContents.Text(data, "eResult") != "1")
-				|| !data.TryGetProperty("rgEvents", out JsonElement events) || (events.ValueKind != JsonValueKind.Array)) {
+				|| !ListOf(data, "rgEvents", out JsonElement events)) {
 				return null;
 			}
 
@@ -1102,9 +1120,7 @@ public static partial class Seller {
 					listingId, (unowned != assetId) && (assetId != 0) ? unowned : 0));
 			}
 
-			bool more = data.TryGetProperty("bMore", out JsonElement m) && (m.ValueKind == JsonValueKind.True);
-
-			return new HistoryPageRead(sales, oldest, rows, more, unsure);
+			return new HistoryPageRead(sales, oldest, rows, MorePages(data, start, rows), unsure);
 		}
 
 		// Unix seconds; a time in milliseconds (the query's are) taken back to seconds. 0: none, or not a time.

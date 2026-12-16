@@ -351,7 +351,7 @@ public sealed class SteamCardMarket(Bot bot, IMarketWeb? web = null) : ICardMark
 		List<OpenBuyOrder> found = [];
 
 		for (int page = 0, start = 0; page < OrdersPages; page++, start += OrdersPageSize) {
-			if (ParseOpenOrders(await _web.GetAsync(BuyOrdersQuery(start), ct).ConfigureAwait(false)) is not { } read) {
+			if (ParseOpenOrders(await _web.GetAsync(BuyOrdersQuery(start), ct).ConfigureAwait(false), start) is not { } read) {
 				return null;
 			}
 
@@ -371,7 +371,7 @@ public sealed class SteamCardMarket(Bot bot, IMarketWeb? web = null) : ICardMark
 	/// - read as the market page's own script reads it. Only Steam's own items (753), as the front page's card links were; an
 	/// order it can't read whole is left out - never taken back. Null when it isn't such an answer, or Steam said no.
 	/// </summary>
-	public static (List<OpenBuyOrder> Orders, int Rows, bool More)? ParseOpenOrders(string? json) {
+	public static (List<OpenBuyOrder> Orders, int Rows, bool More)? ParseOpenOrders(string? json, int start = 0) {
 		if (string.IsNullOrWhiteSpace(json) || !json.TrimStart().StartsWith('{')) {
 			return null;
 		}
@@ -382,7 +382,7 @@ public sealed class SteamCardMarket(Bot bot, IMarketWeb? web = null) : ICardMark
 			JsonElement data = (root.ValueKind == JsonValueKind.Object) && root.TryGetProperty("data", out JsonElement d) ? d : root;
 
 			if ((data.ValueKind != JsonValueKind.Object) || (InventoryContents.Text(data, "eResult") != "1")
-				|| !data.TryGetProperty("rgBuyOrders", out JsonElement list) || (list.ValueKind != JsonValueKind.Array)) {
+				|| !Seller.ListOf(data, "rgBuyOrders", out JsonElement list)) {
 				return null;
 			}
 
@@ -412,7 +412,7 @@ public sealed class SteamCardMarket(Bot bot, IMarketWeb? web = null) : ICardMark
 				found.Add(new OpenBuyOrder(id, hash, price, quantity));
 			}
 
-			return (found, rows, data.TryGetProperty("bMore", out JsonElement m) && (m.ValueKind == JsonValueKind.True));
+			return (found, rows, Seller.MorePages(data, start, rows));
 		} catch (JsonException) {
 			return null;
 		}
