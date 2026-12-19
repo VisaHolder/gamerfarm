@@ -16,7 +16,7 @@ public static partial class Commands {
 	/// 2.1.8: 'market price ...' (<see cref="MarketPriceAsync"/>) changes money, so add-ons can't use it either.
 	/// </summary>
 	private static async Task<string> MarketCommandAsync(BotManager mgr, string[] rest, bool mayRead, bool mayChange) {
-		const string Usage = "market raw <account> listings|history|orders|billing | market price <account> [listing] [new price] [confirm|undo]";
+		const string Usage = "market raw <account> listings|history|orders|billing|fees|order:<id> | market price <account> [listing] [new price] [confirm|undo]";
 
 		if (!mayRead || ((rest.Length > 0) && rest[0].Equals("price", StringComparison.OrdinalIgnoreCase) && !mayChange)) {
 			return MarketOnlyHere;
@@ -34,7 +34,7 @@ public static partial class Commands {
 			return $"no account called '{rest[1]}'";
 		}
 
-		if (!MarketRaw.Queries.ContainsKey(rest[2])) {
+		if (!MarketRaw.Knows(rest[2])) {
 			return Usage;
 		}
 

@@ -18,7 +18,7 @@ namespace GamerFarm.Core;
 /// at the next look.</item>
 /// </list>
 /// </remarks>
-public sealed class SteamCardMarket(Bot bot, IMarketWeb? web = null) : ICardMarket {
+public sealed partial class SteamCardMarket(Bot bot, IMarketWeb? web = null) : ICardMarket {
 	/// <summary>One card's price read at a time across every account, a little apart - the market minds being rushed.</summary>
 	private static readonly SemaphoreSlim Pace = new(1, 1);
 
@@ -212,13 +212,11 @@ public sealed class SteamCardMarket(Bot bot, IMarketWeb? web = null) : ICardMark
 		CancellationToken t = own.Token;
 
 		try {
-			(string? body, bool sent) = await _web.PostAsync(new Uri(WebSession.Community, "/market/createbuyorder/"), OrderForm(order, "0"), page, t).ConfigureAwait(false);
+			(Order first, bool sent, string? body) = await SendOrderAsync(order, "0", page, t).ConfigureAwait(false);
 
 			if (!sent) {
 				return new BuyAnswer(BuyResult.NotSent, 0, "it couldn't be sent - nothing bought");
 			}
-
-			Order first = ReadOrder(body);
 
 			switch (first.Kind) {
 				case OrderKind.Placed:
@@ -249,10 +247,9 @@ public sealed class SteamCardMarket(Bot bot, IMarketWeb? web = null) : ICardMark
 					: new BuyAnswer(BuyResult.Unsure, price, "a purchase confirmation may still be waiting in the Steam app");
 			}
 
-			(body, sent) = await _web.PostAsync(new Uri(WebSession.Community, "/market/createbuyorder/"), OrderForm(order, confirm), page, t).ConfigureAwait(false);
-			Order second = sent ? ReadOrder(body) : default;
+			(Order second, sent, body) = await SendOrderAsync(order, confirm, page, t).ConfigureAwait(false);
 
-			if (second.Kind == OrderKind.Placed) {
+			if (sent && (second.Kind == OrderKind.Placed)) {
 				return await PlacedAsync(second.Id!, price, page, placed, t).ConfigureAwait(false);
 			}
 
@@ -301,13 +298,11 @@ public sealed class SteamCardMarket(Bot bot, IMarketWeb? web = null) : ICardMark
 		CancellationToken t = own.Token;
 
 		try {
-			(string? body, bool sent) = await _web.PostAsync(new Uri(WebSession.Community, "/market/createbuyorder/"), OrderForm(order, confirmation), page, t).ConfigureAwait(false);
+			(Order again, bool sent, string? body) = await SendOrderAsync(order, confirmation, page, t).ConfigureAwait(false);
 
 			if (!sent) {
 				return new BuyAnswer(BuyResult.Waiting, price, "", null, confirmation);
 			}
-
-			Order again = ReadOrder(body);
 
 			switch (again.Kind) {
 				case OrderKind.Placed:
@@ -548,9 +543,7 @@ public sealed class SteamCardMarket(Bot bot, IMarketWeb? web = null) : ICardMark
 			}
 		}
 
-		(string? body, _) = await _web.PostAsync(new Uri(WebSession.Community, "/market/cancelbuyorder/"),
-			new Dictionary<string, string>(StringComparer.Ordinal) { ["buy_orderid"] = orderId }, page, t).ConfigureAwait(false);
-		bool cancelled = ReadCancel(body);
+		(bool cancelled, string? body) = await CancelAsync(orderId, page, t).ConfigureAwait(false);
 
 		// Filled between the last look and taking it back is bought after all - so it's asked once more, whatever the
 		// cancel said.
@@ -583,11 +576,21 @@ public sealed class SteamCardMarket(Bot bot, IMarketWeb? web = null) : ICardMark
 	/// /market/getbuyorderstatus/?sessionid=&amp;buy_orderid= from the card's page - with the page it's asked from, as a
 	/// browser always sends it. Asked without one, Steam answered 400 [] every time (October 2026, the owner's account).
 	/// </summary>
+	/// <remarks>
+	/// 2.2.2: the rebuilt market's own query first. It is enough when it says bought, or says the order is open or closed; when
+	/// it doesn't say which, the old address is asked too - only a plain "closed, nothing bought" is ever nothing spent.
+	/// </remarks>
 	private async Task<OrderStatus?> StatusAsync(string orderId, Uri? page, CancellationToken t) {
+		OrderStatus? now = ReadNewStatus(await _web.GetFromAsync(StatusQuery(orderId), page ?? OrdersPage, t).ConfigureAwait(false));
+
+		if (now is { Filled: true } or { Active: >= 0 }) {
+			return now;
+		}
+
 		string? json = await _web.GetFromAsync(new Uri(WebSession.Community,
 			$"/market/getbuyorderstatus/?sessionid={Uri.EscapeDataString(_web.SessionId)}&buy_orderid={Uri.EscapeDataString(orderId)}"), page ?? OrdersPage, t).ConfigureAwait(false);
 
-		return ReadStatus(json);
+		return ReadStatus(json) ?? now;
 	}
 
 	/// <summary>
@@ -769,6 +772,12 @@ public interface IMarketWeb {
 	/// <summary>POST a form. Sent is false only when it never left this PC; a failed answer's JSON body (Steam's reason) comes back.</summary>
 	Task<(string? Body, bool Sent)> PostAsync(Uri url, Dictionary<string, string> form, Uri? referer, CancellationToken ct);
 
+	/// <summary>
+	/// 2.2.2: one of the rebuilt market's changes (POST /market/actions). <paramref name="must"/>: it finishes something already
+	/// sent, so it goes whatever the hourly cap says. Without one here: not there (404), so the old address is used.
+	/// </summary>
+	Task<WebSession.ActionAnswer> ActionAsync(string json, bool must, CancellationToken ct) => Task.FromResult(new WebSession.ActionAnswer(null, 404, false, true));
+
 	string SessionId { get; }
 
 	/// <summary>Whether its authenticator is here, to confirm (or deny) its own purchases.</summary>
@@ -789,6 +798,8 @@ internal sealed class BotMarketWeb(Bot bot) : IMarketWeb {
 
 	public Task<(string? Body, bool Sent)> PostAsync(Uri url, Dictionary<string, string> form, Uri? referer, CancellationToken ct) =>
 		bot.Web.PostTrackedAsync(url, form, referer, ct, errorVerdict: true);
+
+	public Task<WebSession.ActionAnswer> ActionAsync(string json, bool must, CancellationToken ct) => bot.Web.MarketActionAsync(json, ct, must);
 
 	public string SessionId => bot.Web.SessionId;
 

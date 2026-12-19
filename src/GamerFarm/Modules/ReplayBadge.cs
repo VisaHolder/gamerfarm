@@ -58,7 +58,12 @@ public static class ReplayPages {
 			return false;
 		}
 
-		return !stats.TryGetProperty("year", out JsonElement said) || (said.ValueKind != JsonValueKind.Number) || (said.GetInt32() == year);
+		if (!stats.TryGetProperty("year", out JsonElement said) || (said.ValueKind != JsonValueKind.Number)) {
+			return true;   // no year to check: the badge page is the proof
+		}
+
+		// A number too big for an int is a malformed year, not another year - read as no year.
+		return !said.TryGetInt32(out int statsYear) || (statsYear == year);
 	}
 
 	/// <summary>Whether GetUserYearInReviewShareImage answered with an image - what the Replay page renders.</summary>
@@ -354,16 +359,14 @@ public sealed class ReplayEngine(IReplayWeb web, Func<BotConfig> cfg, Func<ulong
 			return Keep(year, nowUtc, ReplayOutcome.NotOut);
 		}
 
-		// The share image the page renders - asked the way the page asks it. A refusal is retried, never taken for a claim.
+		// The share image the page renders - asked the way the page asks it. A refusal alone doesn't end the look:
+		// the badge page is the proof, and it's read either way.
 		string? share = await AskAsync("GetUserYearInReviewShareImage", new Dictionary<string, string> {
 			["steamid"] = idText,
 			["year"] = yearText,
 			["language"] = "english"
 		}, ct).ConfigureAwait(false);
-
-		if ((share == null) || !ReplayPages.ShareImage(share)) {
-			return Keep(year, nowUtc, ReplayOutcome.Failed);
-		}
+		bool shared = (share != null) && ReplayPages.ShareImage(share);
 
 		// The badge itself, on the account's badges page - the only proof taken.
 		string? badges = await CommunityAsync($"/profiles/{idText}/badges/?l=english", ct).ConfigureAwait(false);
@@ -376,7 +379,11 @@ public sealed class ReplayEngine(IReplayWeb web, Func<BotConfig> cfg, Func<ulong
 			return Keep(year, nowUtc, ReplayOutcome.SignIn);
 		}
 
-		return Keep(year, nowUtc, ReplayPages.BadgeShown(badges, year) ? ReplayOutcome.Claimed : ReplayOutcome.NotEarned);
+		if (ReplayPages.BadgeShown(badges, year)) {
+			return Keep(year, nowUtc, ReplayOutcome.Claimed);
+		}
+
+		return Keep(year, nowUtc, shared ? ReplayOutcome.NotEarned : ReplayOutcome.Failed);
 	}
 
 	private async Task<string?> AskAsync(string method, Dictionary<string, string> args, CancellationToken ct) {

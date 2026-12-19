@@ -18,14 +18,15 @@ public sealed partial class WebSession {
 	/// 2.1.8: one of the rebuilt market's changes, as its own page's script sends it: POST /market/actions with the JSON body
 	/// {"m":"&lt;Action&gt;","mp":[..]}, x-valve-request-type: mutationAction, and the account's own cookies. Never followed
 	/// through a redirect (one is "not signed in") and never sent twice - a change that may have gone through isn't retried.
-	/// Counts against the hourly market cap like every signed-in market request; past it, not sent.
+	/// Counts against the hourly market cap like every signed-in market request; past it, not sent - unless it finishes
+	/// something already sent (<paramref name="must"/>: taking a buy order back, one the owner confirmed).
 	/// </summary>
-	internal async Task<ActionAnswer> MarketActionAsync(string json, CancellationToken ct) {
+	internal async Task<ActionAnswer> MarketActionAsync(string json, CancellationToken ct, bool must = false) {
 		if (NeedsRefresh && !await RefreshAsync(!Ready, ct).ConfigureAwait(false)) {
 			return new ActionAnswer(null, 0, false, false);
 		}
 
-		if (!Limiters.MarketTurn(_bot.Name, DateTime.UtcNow)) {
+		if (!Limiters.MarketTurn(_bot.Name, DateTime.UtcNow, must)) {
 			Log.DebugOnChange($"marketcap:{_bot.Name}", $"market requests held back: {Limiters.MarketPerHour} sent in the last hour", _bot.Name);
 
 			return new ActionAnswer(null, 0, false, false);
@@ -79,7 +80,7 @@ public sealed partial class WebSession {
 			if (response.IsSuccessStatusCode) {
 				Limiters.NoteWebOk(Community.Host, true);
 			} else {
-				Log.Debug($"POST /market/actions -> {status}" + (body.Length > 0 ? $"  {Log.Scrub(FailureText(body))}" : ""), _bot.Name);
+				Log.Debug($"POST /market/actions -> {status}" + (body.Length > 0 && !json.Contains("billing_address", StringComparison.Ordinal) ? $"  {Log.Scrub(FailureText(body))}" : ""), _bot.Name);
 			}
 
 			return new ActionAnswer(body, status, false, true);

@@ -23,7 +23,8 @@ namespace GamerFarm.Modules;
 /// quantity, the buyer's price), quantity, currency and the hash. One at the cheapest listing's price is filled straight
 /// away; GET /market/getbuyorderstatus/?sessionid=&amp;buy_orderid= (asked from the card's page, as the page asks it - its
 /// answer has purchased and purchases when filled; the page asks every second for 5 seconds, then counts the order as
-/// placed) says what it bought, and /market/cancelbuyorder/ takes one back that wasn't.</item>
+/// placed) says what it bought, and /market/cancelbuyorder/ takes one back that wasn't. 2.2.2: the rebuilt page's own
+/// actions first - CreateBuyOrder, QueryBuyOrderStatus, CancelBuyOrder on /market/actions - and these behind them.</item>
 /// <item>Steam may want each purchase confirmed (need_confirmation with a confirmation_id): by email, or in the mobile
 /// app - /market/userbillinginfo says which (confirmation_type 1 email, 2 mobile), with the wallet (wallet_info), the
 /// billing details saved on the account (billing_address, country_code, billing_states), the tax on the market fee

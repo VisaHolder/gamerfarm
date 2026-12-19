@@ -8,7 +8,7 @@ using GamerFarm.Config;
 namespace GamerFarm.Core;
 
 /// <summary>
-/// 2.1.4: 'market raw &lt;account&gt; listings|history|orders|billing' - one read-only GET of one of the rebuilt market's own
+/// 2.1.4: 'market raw &lt;account&gt; listings|history|orders|billing|fees|order:&lt;id&gt;' - one read-only GET of one of the rebuilt market's own
 /// queries, its answer written to a file in the logs folder with everything about the person masked, so a real signed-in
 /// answer can be looked at (and made into a test sample) without the account's data in it. Nothing is sent, changed or
 /// bought; the reply is only the file and its size.
@@ -19,8 +19,16 @@ public static partial class MarketRaw {
 		["listings"] = static () => Seller.ListingsUri("active", 0),
 		["history"] = static () => Seller.HistoryUri(0),
 		["orders"] = static () => SteamCardMarket.BuyOrdersQuery(0),
-		["billing"] = static () => SteamCardMarket.BillingQuery
+		["billing"] = static () => SteamCardMarket.BillingQuery,
+		["fees"] = static () => new Uri(WebSession.Community, $"/market/actions?q=QueryFeeStructure&qp={Uri.EscapeDataString("[753,1]")}")
 	};
+
+	/// <summary>2.2.2: 'order:&lt;id&gt;' - one buy order's status. Null when it isn't that.</summary>
+	private static Uri? OrderQuery(string what) =>
+		what.StartsWith("order:", StringComparison.OrdinalIgnoreCase) && (what.Length is > 6 and <= 26) && what[6..].All(char.IsAsciiDigit) ? SteamCardMarket.StatusQuery(what[6..]) : null;
+
+	/// <summary>Whether this can be asked.</summary>
+	public static bool Knows(string what) => Queries.ContainsKey(what) || (OrderQuery(what) != null);
 
 	/// <summary>What a masked value is written as.</summary>
 	public const string Hidden = "[masked]";
@@ -140,11 +148,11 @@ public static partial class MarketRaw {
 	/// </summary>
 	/// <param name="folder">Where the file goes - <see cref="Folder"/> unless a test names another.</param>
 	public static async Task<(string? Path, long Size, string? Why)> SaveAsync(Bot bot, string what, CancellationToken ct, string? folder = null) {
-		if (!Queries.TryGetValue(what, out Func<Uri>? address)) {
-			return (null, 0, $"'{what}' isn't one of: {string.Join(", ", Queries.Keys)}");
+		if ((OrderQuery(what) ?? (Queries.TryGetValue(what, out Func<Uri>? address) ? address() : null)) is not { } url) {
+			return (null, 0, $"'{what}' isn't one of: {string.Join(", ", Queries.Keys)}, order:<id>");
 		}
 
-		Uri url = address();
+		what = what.Split(':')[0];
 		(string? body, System.Net.HttpStatusCode status) = await bot.Web.GetWithStatusAsync(url, ct).ConfigureAwait(false);
 		string text = Render(what.ToLowerInvariant(), url, (int) status, body);
 

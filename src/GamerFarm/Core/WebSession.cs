@@ -227,7 +227,8 @@ public sealed partial class WebSession : IDisposable {
 
 		return path.StartsWith("/market/getbuyorderstatus", StringComparison.OrdinalIgnoreCase) || path.StartsWith("/market/cancelbuyorder", StringComparison.OrdinalIgnoreCase)
 			|| (path.StartsWith("/market/createbuyorder", StringComparison.OrdinalIgnoreCase)
-				&& (form?.FirstOrDefault(static f => f.Key == "confirmation").Value is { Length: > 0 } confirmation) && (confirmation != "0"));
+				&& (form?.FirstOrDefault(static f => f.Key == "confirmation").Value is { Length: > 0 } confirmation) && (confirmation != "0"))
+			|| (IsMarketQuery(url) && url.Query.StartsWith($"?q={SteamCardMarket.StatusAction}&", StringComparison.Ordinal));
 	}
 
 	private async Task<string?> SendAsync(Uri url, IEnumerable<KeyValuePair<string, string>>? form, Uri? referer, bool allowRetry, CancellationToken ct, bool skipReadyCheck = false, bool errorVerdict = false, SendNote? note = null) {

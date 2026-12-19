@@ -32,7 +32,8 @@ public static class SaleEventPages {
 	public sealed record Category(int Id, DateTime? Start, DateTime? End, IReadOnlyList<uint> Finalists, string Name = "");
 
 	/// <summary>What a Steam Awards page says.</summary>
-	public sealed record Awards(IReadOnlyList<Category> Categories, IReadOnlyDictionary<int, uint> Votes, uint SaleAppId, IReadOnlyList<bool> Quests);
+	/// <param name="VotesKnown">2.2.2: false when the page didn't say what this account voted - then nothing is voted, rather than voted again.</param>
+	public sealed record Awards(IReadOnlyList<Category> Categories, IReadOnlyDictionary<int, uint> Votes, uint SaleAppId, IReadOnlyList<bool> Quests, bool VotesKnown = true);
 
 	/// <summary>Nominations open at most this long before the voting does.</summary>
 	public static readonly TimeSpan NominationLead = TimeSpan.FromDays(45);
@@ -112,7 +113,7 @@ public static class SaleEventPages {
 				return null;
 			}
 
-			JsonElement voteDefinitions = default, userNominations = default, badgeProgress = default;
+			JsonElement voteDefinitions = default, userVotes = default, badgeProgress = default;
 			uint sale = 0;
 
 			foreach (JsonElement query in queries.EnumerateArray()) {
@@ -133,8 +134,10 @@ public static class SaleEventPages {
 					}
 
 					voteDefinitions = data;
-				} else if (name.Contains("GetUserNominations", StringComparison.OrdinalIgnoreCase)) {
-					userNominations = data;
+				} else if (name.Contains("GetUserVotes", StringComparison.OrdinalIgnoreCase)) {
+					// The query's second key is the account: 0 is the page signed out, where an empty list says nothing.
+					bool signedOut = (key.GetArrayLength() > 1) && (key[1].ValueKind == JsonValueKind.Number) && key[1].TryGetInt64(out long account) && (account == 0);
+					userVotes = signedOut ? default : data;
 				} else if (name.Contains("GetCommunityBadgeProgress", StringComparison.OrdinalIgnoreCase)) {
 					badgeProgress = data;
 				}
@@ -144,19 +147,12 @@ public static class SaleEventPages {
 			List<Category> categories = voteDefinitions.ValueKind == JsonValueKind.Object
 				? ReadCategories(voteDefinitions, "", "votes") : [];
 
-			Dictionary<int, uint> mine = [];
-			JsonElement noms = userNominations.ValueKind == JsonValueKind.Object && userNominations.TryGetProperty("nominations", out JsonElement nested)
-				? nested : userNominations;
-
-			if (noms.ValueKind == JsonValueKind.Array) {
-				foreach (JsonElement n in noms.EnumerateArray()) {
-					int? category = I32(n, "category_id") ?? I32(n, "voteid");
-
-					if ((category is { } c) && (Int(n, "appid") is { } app) && (app > 0) && (app != SkipApp)) {
-						mine[c] = (uint) app;
-					}
-				}
-			}
+			// 2.2.2: the account's votes are their own query. Its nominations (GetUserNominations) were read here as if they
+			// were votes: every category nominated in looked voted, and one skipped in November was voted again at every look.
+			JsonElement votes = userVotes.ValueKind == JsonValueKind.Object && userVotes.TryGetProperty("user_votes", out JsonElement nested)
+				? nested : userVotes;
+			bool known = votes.ValueKind == JsonValueKind.Array;
+			Dictionary<int, uint> mine = known ? ReadVotes(votes) : [];
 
 			List<bool> quests = [];
 			JsonElement tasks = badgeProgress.ValueKind == JsonValueKind.Object && badgeProgress.TryGetProperty("quests", out JsonElement nestedTasks)
@@ -167,7 +163,7 @@ public static class SaleEventPages {
 					(q.ValueKind == JsonValueKind.Object) && q.TryGetProperty("completed", out JsonElement c) && (c.ValueKind == JsonValueKind.True)));
 			}
 
-			return new Awards(categories, mine, sale, quests);
+			return new Awards(categories, mine, sale, quests, known);
 		} catch (JsonException) {
 			return null;
 		}
@@ -215,10 +211,13 @@ public static class SaleEventPages {
 	}
 
 	/// <summary>voteid → game from an array of the page's own votes.</summary>
-	private static Dictionary<int, uint> ReadVotes(JsonElement parent, string arrayName) {
+	private static Dictionary<int, uint> ReadVotes(JsonElement parent, string arrayName) =>
+		parent.TryGetProperty(arrayName, out JsonElement votes) ? ReadVotes(votes) : [];
+
+	private static Dictionary<int, uint> ReadVotes(JsonElement votes) {
 		Dictionary<int, uint> mine = [];
 
-		if (parent.TryGetProperty(arrayName, out JsonElement votes) && (votes.ValueKind == JsonValueKind.Array)) {
+		if (votes.ValueKind == JsonValueKind.Array) {
 			foreach (JsonElement v in votes.EnumerateArray()) {
 				if ((I32(v, "voteid") is { } id) && (Int(v, "appid") is { } app) && (app > 0)) {
 					mine[id] = (uint) app;
@@ -469,6 +468,9 @@ public sealed class SaleEventsEngine(ISaleWeb web, Func<BotConfig> cfg, Func<uin
 	/// <summary>Categories Steam wouldn't take a nomination or a vote for this time round - not asked again until the next look.</summary>
 	private readonly HashSet<string> _refused = [];
 
+	/// <summary>2.2.2: votes Steam took this run, by sale and category - a category is never voted twice.</summary>
+	private readonly Dictionary<(uint Sale, int Category), uint> _taken = [];
+
 	public DateTime LookedAt { get; private set; } = DateTime.MinValue;
 
 	/// <summary>Whether Steam answered the last look at all - so "nothing running" isn't said when nothing was read.</summary>
@@ -522,7 +524,28 @@ public sealed class SaleEventsEngine(ISaleWeb web, Func<BotConfig> cfg, Func<uin
 			LookFailed |= page == null;
 			Voting = SaleEventPages.ParseAwards(page);
 			VotingOpen = SaleEventPages.VotingOpen(Voting, nowUtc);
+
+			// The page didn't say what this account voted: asked the way the page's own script asks. No answer, no voting.
+			if (VotingOpen && Voting is { VotesKnown: false, SaleAppId: > 0 } unsaid) {
+				Dictionary<int, uint>? said = SaleEventPages.ParseVotes(await web.ApiGetAsync("IStoreSalesService", "GetUserVotes",
+					new Dictionary<string, string> { ["sale_appid"] = unsaid.SaleAppId.ToString(CultureInfo.InvariantCulture) }, ct).ConfigureAwait(false));
+				LookFailed |= said == null;
+
+				if (said != null) {
+					Voting = unsaid with { Votes = said, VotesKnown = true };
+				}
+			}
+
 			Voted = Voting != null ? new Dictionary<int, uint>(Voting.Votes) : [];
+
+			// What Steam took from this account this run stays voted, whatever the page says.
+			if (Voting != null) {
+				foreach (((uint sale, int id), uint app) in _taken) {
+					if (sale == Voting.SaleAppId) {
+						Voted.TryAdd(id, app);
+					}
+				}
+			}
 		} else {
 			Voting = null;
 			VotingOpen = false;
@@ -544,7 +567,7 @@ public sealed class SaleEventsEngine(ISaleWeb web, Func<BotConfig> cfg, Func<uin
 		: Nominations.Categories.Select(static c => c.Id).Where(id => !Nominated.ContainsKey(id) && !_refused.Contains("n" + id));
 
 	/// <summary>Categories still to vote in, with finalists to vote for.</summary>
-	public IEnumerable<SaleEventPages.Category> VotesLeft() => !VotingOpen || !cfg().SaleAwardsVote || (Voting == null) || (Voting.SaleAppId == 0)
+	public IEnumerable<SaleEventPages.Category> VotesLeft() => !VotingOpen || !cfg().SaleAwardsVote || (Voting == null) || !Voting.VotesKnown || (Voting.SaleAppId == 0)
 		? []
 		: Voting.Categories.Where(c => (c.Finalists.Count > 0) && !Voted.ContainsKey(c.Id) && !_refused.Contains("v" + c.Id));
 
@@ -644,6 +667,8 @@ public sealed class SaleEventsEngine(ISaleWeb web, Func<BotConfig> cfg, Func<uin
 
 			return null;
 		}
+
+		_taken[(Voting.SaleAppId, category.Id)] = app;
 
 		foreach ((int id, uint voted) in after) {
 			Voted[id] = voted;
