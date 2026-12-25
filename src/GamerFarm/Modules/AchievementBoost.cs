@@ -447,8 +447,8 @@ public sealed class AchievementBoost(Bot bot) : BotModule(bot) {
 			return "not on your achievement allow list";
 		}
 
-		// Online, anti-cheat or borrowed: never, picked or not (AchievementSafety). The kinds the list below says in its own
-		// words (not a game, no single-player, not asked yet) are left to it.
+		// Online, anti-cheat or borrowed: never unless this account opted in to that exact risk (AchievementSafety).
+		// The kinds the list below says in its own words (not a game, no single-player, not asked yet) are left to it.
 		if (HuntRefuses(AchievementSafety.Known(Bot, game.AppId)) is { } unsafeWhy) {
 			return unsafeWhy;
 		}
@@ -475,7 +475,8 @@ public sealed class AchievementBoost(Bot bot) : BotModule(bot) {
 
 	/// <summary>
 	/// The reason a game is never hunted, from <see cref="AchievementSafety"/> - null when it may be, or isn't known yet (the
-	/// pacer asks the store as it comes up, and writes nothing until it has).
+	/// pacer asks the store as it comes up, and writes nothing until it has). Callers pass <see cref="AchievementSafety.Known"/>,
+	/// which is the bot's write-boundary decision including its per-risk opt-ins; this overload is the strict verdict check.
 	/// </summary>
 	internal static string? HuntRefuses(AchievementSafety.Verdict v) =>
 		v is AchievementSafety.Verdict.Safe or AchievementSafety.Verdict.Unknown or AchievementSafety.Verdict.NoLibrary or AchievementSafety.Verdict.NotAGame or AchievementSafety.Verdict.NotSingle

@@ -4790,6 +4790,22 @@
       "label": "Mehrspieler-Errungenschaften überspringen",
       "tip": "Schaltet nie Errungenschaften frei, die andere Spieler brauchen: Mehrspieler, Koop, Zombies, Versus, Ranglisten und Online. Diese Spiele speichern jedes Match, und eine Errungenschaft ohne Match dahinter fällt auf. An für ein Konto im menschlichen Modus, aus für einen Roboter. Den menschlichen Modus ein- oder auszuschalten stellt es passend ein."
     },
+    "AllowCoopAchievements": {
+      "label": "Errungenschaften in sicheren Koop-Spielen erlauben",
+      "tip": "Standardmäßig aus. Hebt nur die Sperre für eigene Einzelspieler-Spiele mit Koop/Mehrspieler, aber ohne Anti-Cheat und ohne Onlinedienst (kein Free-to-Play, MMO, In-App-Kauf oder Publisher-Konto). Risiko: Der Server kann eine Errungenschaft ohne echtes Match ablehnen. Anti-Cheat, Onlinedienst und Familien-Spiele bleiben gesperrt, solange ihre eigenen Schalter aus sind; nicht beantwortete Spiele, DLC/Werkzeuge, ohne Einzelspieler und ohne Bibliothek sind immer gesperrt. Bei stats_failed_validation wird das ganze Spiel eine Woche angehalten. „Mehrspieler-Errungenschaften überspringen“ filtert weiter einzeln."
+    },
+    "AllowAntiCheatAchievements": {
+      "label": "Errungenschaften in Spielen mit Anti-Cheat erlauben",
+      "tip": "Standardmäßig aus und riskant: VAC, Ricochet, EAC, BattlEye und ähnliche prüfen selbst, was gespielt wurde; eine Errungenschaft ohne echtes Match kann einen Publisher-Bann ohne Einspruch bringen, und abgelehnte Schreibversuche werden protokolliert. Hebt nur die Anti-Cheat-Sperre - Onlinedienst, Koop und Familien-Spiele brauchen jeweils ihren eigenen Schalter; nicht beantwortete Spiele, DLC/Werkzeuge, ohne Einzelspieler und ohne Bibliothek bleiben immer gesperrt. Bei stats_failed_validation wird das ganze Spiel eine Woche angehalten."
+    },
+    "AllowServiceAchievements": {
+      "label": "Errungenschaften in Online-Service-Spielen erlauben",
+      "tip": "Standardmäßig aus und riskant: Free-to-Play, MMOs, In-App-Käufe und Publisher-Konten (Activision, EA, Ubisoft, Wargaming usw.) haben eigene Server und Kontenhinweise hinter den Errungenschaften; ein Schreibversuch vom Client kann abgelehnt oder vermerkt werden. Hebt nur die Onlinedienst-Sperre - Anti-Cheat, Koop und Familien-Spiele brauchen jeweils ihren eigenen Schalter; nicht beantwortete Spiele, DLC/Werkzeuge, ohne Einzelspieler und ohne Bibliothek bleiben immer gesperrt. Bei stats_failed_validation wird das ganze Spiel eine Woche angehalten."
+    },
+    "AllowFamilyAchievements": {
+      "label": "Errungenschaften in Familien-Spielen erlauben",
+      "tip": "Standardmäßig aus und riskant: Nach den Steam-Familienregeln wirkt sich ein Verstoß in einem geliehenen Spiel auch auf das Konto des Verleihers aus und kann die Familienfreigabe kosten. Hebt nur die Sperre für Familien-Spiele - Anti-Cheat, Onlinedienst und Koop brauchen jeweils ihren eigenen Schalter; nicht beantwortete Spiele, DLC/Werkzeuge, ohne Einzelspieler und ohne Bibliothek bleiben immer gesperrt. Bei stats_failed_validation wird das ganze Spiel eine Woche angehalten."
+    },
     "HealthAlertBans": {
       "label": "Bei einem neuen Bann melden",
       "tip": "Sagt dir, wenn ein neuer Bann auftaucht - ein VAC-Bann, ein Spielbann, ein Handels- oder Community-Bann. Zum Beispiel ein neuer Spielbann in einem Spiel: du bekommst eine Nachricht, einmal. Die Banns werden so oder so alle paar Stunden angesehen: Spiele, in denen das Konto gebannt ist, bleiben aus seinem Handel heraus, und die Kontokarte zeigt sie. Aus: ein neuer Bann steht nur im Protokoll."

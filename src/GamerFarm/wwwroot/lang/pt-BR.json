@@ -4790,6 +4790,22 @@
       "label": "Pular conquistas de multijogador",
       "tip": "Nunca desbloqueia conquistas que precisam de outros jogadores: multijogador, cooperativo, zumbis, versus, ranqueadas e online. Esses jogos guardam um registro de cada partida, e uma conquista sem partida por trás chama atenção. Ligado numa conta em modo humano, desligado num robô. Ligar ou desligar o modo humano ajusta isso junto."
     },
+    "AllowCoopAchievements": {
+      "label": "Permitir conquistas em jogos cooperativos seguros",
+      "tip": "Desativado por padrão. Libera apenas jogos próprios de um jogador com co-op/multijogador, sem anti-cheat e sem serviço online (não gratuito, MMO, compras no app nem conta de editora). Risco: o servidor pode recusar uma conquista sem partida real. Anti-cheat, serviço online e jogos da família continuam bloqueados sem suas próprias chaves; jogos sem resposta da loja, DLC/ferramentas, sem modo solo e sem biblioteca são sempre bloqueados. Se o Steam responder stats_failed_validation, o jogo inteiro fica pausado por uma semana. \"Pular conquistas de multijogador\" continua filtrando individualmente."
+    },
+    "AllowAntiCheatAchievements": {
+      "label": "Permitir conquistas em jogos com anti-cheat",
+      "tip": "Desativado por padrão e arriscado: VAC, Ricochet, EAC, BattlEye e semelhantes registram a partida por conta própria; uma conquista sem partida real pode gerar banimento da editora sem apelação, e tentativas recusadas também ficam registradas. Libera apenas o bloqueio de anti-cheat: serviço online, co-op e família exigem cada um sua própria chave; jogos sem resposta da loja, DLC/ferramentas, sem modo solo e sem biblioteca nunca são permitidos. Se o Steam responder stats_failed_validation, o jogo inteiro fica pausado por uma semana."
+    },
+    "AllowServiceAchievements": {
+      "label": "Permitir conquistas em jogos de serviço online",
+      "tip": "Desativado por padrão e arriscado: jogos gratuitos, MMO, com compras no app ou conta de editora (Activision, EA, Ubisoft, Wargaming etc.) têm servidores próprios e avisos de conta por trás das conquistas; uma escrita do cliente pode ser recusada ou registrada. Libera apenas o bloqueio de serviço online: anti-cheat, co-op e família exigem cada um sua própria chave; jogos sem resposta da loja, DLC/ferramentas, sem modo solo e sem biblioteca nunca são permitidos. Se o Steam responder stats_failed_validation, o jogo inteiro fica pausado por uma semana."
+    },
+    "AllowFamilyAchievements": {
+      "label": "Permitir conquistas em jogos compartilhados pela família",
+      "tip": "Desativado por padrão e arriscado: pelas regras da Steam Family, o que acontecer em um jogo emprestado recai também sobre a conta de quem emprestou e pode custar o compartilhamento familiar. Libera apenas o bloqueio de jogos emprestados: anti-cheat, serviço online e co-op exigem cada um sua própria chave; jogos sem resposta da loja, DLC/ferramentas, sem modo solo e sem biblioteca nunca são permitidos. Se o Steam responder stats_failed_validation, o jogo inteiro fica pausado por uma semana."
+    },
     "HealthAlertBans": {
       "label": "Avisar sobre um novo banimento",
       "tip": "Avisa quando aparece um banimento novo - VAC, de jogo, de trocas ou de comunidade. Por exemplo, um banimento novo em um jogo: você recebe uma mensagem, uma vez só. Os banimentos são olhados a cada poucas horas de qualquer jeito: jogos em que a conta está banida ficam fora das trocas, e o cartão da conta mostra. Desligado: um banimento novo só vai para o registro."

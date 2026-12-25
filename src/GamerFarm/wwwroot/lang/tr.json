@@ -4790,6 +4790,22 @@
       "label": "Çok oyunculu başarımları atla",
       "tip": "Başka oyuncular gerektiren başarımları asla açmaz: çok oyunculu, eşli, zombi, karşılaşma, dereceli ve çevrimiçi olanlar. Bu oyunlar her maçın kaydını tutar ve arkasında maç olmayan bir başarım göze batar. İnsan modu hesabında açık, robotta kapalı. İnsan modunu açıp kapatmak bunu da ona göre ayarlar."
     },
+    "AllowCoopAchievements": {
+      "label": "Güvenli co-op oyunlarda başarımlara izin ver",
+      "tip": "Varsayılan olarak kapalı. Yalnızca anti-cheat ve çevrimiçi hizmeti olmayan (ücretsiz, MMO, uygulama içi satın alma veya yayımcı hesabı olmayan), tek oyunculu + co-op/multipleyer listelenen sahip olunan oyunların engelini kaldırır. Risk: oyun sunucusu gerçek maç olmadan yazılan başarımı reddedebilir. Anti-cheat, çevrimiçi hizmet ve aile oyunları kendi anahtarları açılmadıkça kapalı kalır; mağaza yanıtı olmayanlar, DLC/araçlar, tek oyunculu modu olmayanlar ve kütüphane bekleyenler her zaman engellenir. stats_failed_validation gelirse tüm oyun bir hafta durdurulur. \"Çok oyunculu başarımları atla\" tek tek filtrelemeye devam eder."
+    },
+    "AllowAntiCheatAchievements": {
+      "label": "Anti-cheat oyunlarda başarımlara izin ver",
+      "tip": "Varsayılan olarak kapalı ve riskli: VAC, Ricochet, EAC, BattlEye ve benzerleri oyunu kendileri kaydeder; gerçek maç olmadan yazılan başarım itirazsız yayımcı yasağına yol açabilir ve reddedilen yazma denemeleri de kayıt altında kalır. Yalnızca anti-cheat engelini kaldırır: çevrimiçi hizmet, co-op ve aile oyunları kendi anahtarlarını gerektirir; mağaza yanıtı olmayanlar, DLC/araçlar, tek oyunculu modu olmayanlar ve kütüphane bekleyenler asla izin verilmez. stats_failed_validation gelirse tüm oyun bir hafta durdurulur."
+    },
+    "AllowServiceAchievements": {
+      "label": "Çevrimiçi hizmet oyunlarında başarımlara izin ver",
+      "tip": "Varsayılan olarak kapalı ve riskli: ücretsiz oyunlar, MMO'lar, uygulama içi satın almalar ve yayımcı hesabı isteyen oyunlar (Activision, EA, Ubisoft, Wargaming vb.) başarımların arkasında kendi sunucularını ve hesap bildirimlerini tutar; istemci yazması reddedilebilir veya kaydedilebilir. Yalnızca çevrimiçi hizmet engelini kaldırır: anti-cheat, co-op ve aile oyunları kendi anahtarlarını gerektirir; mağaza yanıtı olmayanlar, DLC/araçlar, tek oyunculu modu olmayanlar ve kütüphane bekleyenler asla izin verilmez. stats_failed_validation gelirse tüm oyun bir hafta durdurulur."
+    },
+    "AllowFamilyAchievements": {
+      "label": "Aileyle paylaşılan oyunlarda başarımlara izin ver",
+      "tip": "Varsayılan olarak kapalı ve riskli: Steam Family kurallarına göre ödünç alınan oyundaki bir ihlal ödünç veren hesaba da yansır ve aile paylaşımını kaybettirebilir. Yalnızca aileyle paylaşılan oyunların engelini kaldırır: anti-cheat, çevrimiçi hizmet ve co-op kendi anahtarlarını gerektirir; mağaza yanıtı olmayanlar, DLC/araçlar, tek oyunculu modu olmayanlar ve kütüphane bekleyenler asla izin verilmez. stats_failed_validation gelirse tüm oyun bir hafta durdurulur."
+    },
     "HealthAlertBans": {
       "label": "Yeni yasakta uyar",
       "tip": "Yeni bir yasak çıktığında söyler - VAC, oyun, takas ya da topluluk yasağı. Örneğin bir oyunda yeni bir oyun yasağı: tek bir mesaj gelir, bir kez. Yasaklara her durumda birkaç saatte bir bakılır: hesabın yasaklı olduğu oyunlar takaslarının dışında kalır ve hesap kartı bunları gösterir. Kapalı: yeni yasak yalnızca günlüğe yazılır."

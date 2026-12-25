@@ -64,6 +64,9 @@ public static class SettingsCopy {
 		nameof(BotConfig.SpareGems), nameof(BotConfig.SpareGemsSendTo), nameof(BotConfig.BoosterUnopened), nameof(BotConfig.BoosterSendTo),
 		// takes commands
 		nameof(BotConfig.CommandMasters),
+		// achievement risk opt-ins - a copy must never enable one on another account
+		nameof(BotConfig.AllowCoopAchievements), nameof(BotConfig.AllowAntiCheatAchievements),
+		nameof(BotConfig.AllowServiceAchievements), nameof(BotConfig.AllowFamilyAchievements),
 		// human mode
 		nameof(BotConfig.LegitMode)
 	];

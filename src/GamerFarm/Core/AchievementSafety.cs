@@ -4,7 +4,7 @@ namespace GamerFarm.Core;
 /// Which games an achievement may ever be written in - by the pacer, the hunter, a typed 'cheevo' or unlock-everything.
 /// </summary>
 /// <remarks>
-/// An allow list, not a block list: a game qualifies only when the store says it is a single-player game and nothing
+/// An allow list, not a block list: by default a game qualifies only when the store says it is a single-player game and nothing
 /// about it is online. Anything else - multiplayer or co-op of any kind, Valve Anti-Cheat, free to play, an MMO,
 /// in-app purchases, a publisher account it signs in to - is left alone, and so is a game the store hasn't answered for.
 ///
@@ -18,6 +18,11 @@ namespace GamerFarm.Core;
 /// And never in a game borrowed from the Steam Family. Steam's own rules put what a borrower does in a shared game on the
 /// lender as well (a VAC ban in a borrowed game reaches the owner, and cheating with a shared library can cost the owner
 /// Family sharing), so a write there risks somebody else's account, who never agreed to it.
+///
+/// <see cref="Judge"/> is the strict store verdict and never changes. <see cref="Decide"/> is the write-boundary decision:
+/// it applies only the per-account risk switches that are on, one per risk, all off by default. Unknown (store hasn't
+/// answered), NotAGame, NotSingle, NoLibrary and any game whose required facts are missing are hard blocks and can never
+/// be opted into. A server-validation refusal (stats_failed_validation) parks the whole game whatever the switches say.
 /// </remarks>
 public static class AchievementSafety {
 	public enum Verdict {
@@ -32,7 +37,7 @@ public static class AchievementSafety {
 		NoLibrary     // which games are borrowed isn't known yet
 	}
 
-	/// <summary>The decision from what the store says and whether the game is borrowed (null: not known yet).</summary>
+	/// <summary>The strict decision from what the store says and whether the game is borrowed (null: not known yet).</summary>
 	internal static Verdict Judge(GameCatalog.Facts? facts, bool? borrowed) {
 		if (facts == null) {
 			return Verdict.Unknown;
@@ -65,15 +70,58 @@ public static class AchievementSafety {
 		};
 	}
 
+	/// <summary>
+	/// The write-boundary decision: <see cref="Judge"/> with only the enabled per-risk opt-ins applied.
+	///
+	/// With every switch off this is exactly <see cref="Judge"/>. Each switch lifts only its own risk and no other:
+	/// anti-cheat, online service, co-op/multiplayer and family borrowing all have to be accepted separately, so a game
+	/// with two risks needs both. Unknown, NotAGame, NotSingle and NoLibrary (and any missing fact) are never lifted.
+	/// </summary>
+	public static Verdict Decide(Config.BotConfig cfg, GameCatalog.Facts? facts, bool? borrowed) {
+		if (facts == null) {
+			return Verdict.Unknown;
+		}
+
+		if (facts.AntiCheat && !cfg.AllowAntiCheatAchievements) {
+			return Verdict.AntiCheat;
+		}
+
+		if (facts.Service && !cfg.AllowServiceAchievements) {
+			return Verdict.Service;
+		}
+
+		if (facts.Multi && !cfg.AllowCoopAchievements) {
+			return Verdict.Multiplayer;
+		}
+
+		if (!facts.IsGame) {
+			return Verdict.NotAGame;
+		}
+
+		if (!facts.Single) {
+			return Verdict.NotSingle;
+		}
+
+		return borrowed switch {
+			null => Verdict.NoLibrary,
+			true => cfg.AllowFamilyAchievements ? Verdict.Safe : Verdict.Borrowed,
+			false => Verdict.Safe
+		};
+	}
+
+	/// <summary>Whether a write is allowed under <paramref name="cfg"/> for these facts.</summary>
+	public static bool Allow(Config.BotConfig cfg, GameCatalog.Facts? facts, bool? borrowed) =>
+		Decide(cfg, facts, borrowed) == Verdict.Safe;
+
 	/// <summary>Borrowed from the family: true/false, or null while the library hasn't been read.</summary>
 	internal static bool? Borrowed(Bot bot, uint app) => !bot.Library.Ready ? null : bot.Library.Find(app)?.Shared ?? false;
 
-	/// <summary>From what is already known only - no store call (for a typed command or a status line).</summary>
-	public static Verdict Known(Bot bot, uint app) => Judge(GameCatalog.Known(app), Borrowed(bot, app));
+	/// <summary>The decision from what is already known about this bot - no store call (for a typed command or a target list).</summary>
+	public static Verdict Known(Bot bot, uint app) => Decide(bot.Cfg, GameCatalog.Known(app), Borrowed(bot, app));
 
-	/// <summary>Asks the store if it has to (once per game, cached for good).</summary>
+	/// <summary>Asks the store if it has to (once per game, cached for good), then applies the write-boundary decision.</summary>
 	public static async Task<Verdict> CheckAsync(Bot bot, uint app, CancellationToken ct) =>
-		Judge(await GameCatalog.LookUpAsync(app, ct).ConfigureAwait(false), Borrowed(bot, app));
+		Decide(bot.Cfg, await GameCatalog.LookUpAsync(app, ct).ConfigureAwait(false), Borrowed(bot, app));
 
 	/// <summary>Why a game is left alone, in plain words - empty for a safe one.</summary>
 	public static Said Why(Verdict v) => v switch {
