@@ -82,7 +82,7 @@ public static partial class Notifier {
 				}
 
 				using HttpResponseMessage r = await PollHttp.GetAsync(
-					$"https://api.telegram.org/bot{token}/getUpdates?timeout=25&offset={_offset}&allowed_updates=%5B%22message%22%5D", ct).ConfigureAwait(false);
+					$"https://api.telegram.org/bot{token}/getUpdates?timeout=25&offset={_offset}&allowed_updates=%5B%22message%22%2C%22callback_query%22%5D", ct).ConfigureAwait(false);
 
 				// 409 means one of two things. A webhook is set: another program owns this bot's incoming messages for
 				// good - sending still works, so a chat ID typed in by hand does too, but listening never will. Or
@@ -132,6 +132,30 @@ public static partial class Notifier {
 
 				foreach (JsonElement u in d.RootElement.GetProperty("result").EnumerateArray()) {
 					_offset = u.GetProperty("update_id").GetInt64() + 1;
+
+					// 2.3.0: a Confirm or Deny button pressed (ConfirmButtons.cs). Off the read loop like a command, in its place
+					// in the line - the press itself checks who pressed it, and where.
+					if (u.TryGetProperty("callback_query", out JsonElement cq)) {
+						if (G.TelegramChatId.Length > 0) {
+							JsonElement press = cq.Clone();
+							CommandLane.Slot pressSlot = TelegramLane.Take();
+
+							_ = Task.Run(async () => {
+								try {
+									await OnTelegramPressAsync(press, pressSlot, ct).ConfigureAwait(false);
+								} catch (OperationCanceledException) when (ct.IsCancellationRequested) {
+									// closing
+								} catch (Exception e) {
+									Log.Failed("telegram: answering a button", e, "telegram");
+									Log.StackToFile(e, "telegram");
+								} finally {
+									pressSlot.Done();
+								}
+							}, CancellationToken.None);
+						}
+
+						continue;
+					}
 
 					if (!u.TryGetProperty("message", out JsonElement msg) || !msg.TryGetProperty("chat", out JsonElement chat)) {
 						continue;

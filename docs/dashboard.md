@@ -15,6 +15,8 @@ and drag cards to change the order (the app window and the console follow the sa
 idler** and **+ Add account** are here. Removing an account asks you to type its name first. Each card has a
 **Health** line (see [Account health](trades.md#account-health)). A scam-watch warning shows as a red banner at the
 top of the dashboard, with an *It was me* button (see [Scam watch](trades.md#scam-watch)).
+An account's cards button lists each game still to farm: cards left, hours, about how long it has left and a
+*playing now* mark, with *Skip now*, *Never* and *Farm first* buttons (see [Card farming](cards-and-idling.md#card-farming)).
 
 An installed add-on can have a tab of its own, right after **Plugins** - the [rep4rep add-on](rep4rep.md) does.
 **Authenticator** only shows once at least one account's

@@ -58,6 +58,7 @@ public static partial class Notifier {
 	public static void Start(BotManager mgr) {
 		_mgr = mgr;
 		Log.Published += OnPublished;
+		Log.PublishedSaid += OnConfirmAlert;
 		_stop = new CancellationTokenSource();
 		CancellationToken ct = _stop.Token;
 		Background.Loop(new Said("Notifications"), () => LoopAsync(ct));
@@ -68,6 +69,7 @@ public static partial class Notifier {
 	/// <summary>On the way out: whatever is still waiting goes now (a few seconds at most), so the last events aren't lost.</summary>
 	public static async Task StopAsync() {
 		Log.Published -= OnPublished;
+		Log.PublishedSaid -= OnConfirmAlert;
 
 		try {
 			await FlushAsync(force: true, CancellationToken.None).WaitAsync(TimeSpan.FromSeconds(4)).ConfigureAwait(false);
@@ -789,9 +791,14 @@ public static partial class Notifier {
 		return false;
 	}
 
-	private static async Task<(bool Ok, string Why)> PostTelegramAsync(string html, CancellationToken ct) {
+	private static async Task<(bool Ok, string Why)> PostTelegramAsync(string html, CancellationToken ct, object? replyMarkup = null) {
 		string token = G.TelegramBotToken;
-		object payload = new { chat_id = G.TelegramChatId, text = html, parse_mode = "HTML", disable_web_page_preview = true };
+		Dictionary<string, object> payload = new() { ["chat_id"] = G.TelegramChatId, ["text"] = html, ["parse_mode"] = "HTML", ["disable_web_page_preview"] = true };
+
+		// 2.3.0: the Confirm and Deny buttons under a confirmation (ChatButtons).
+		if (replyMarkup != null) {
+			payload["reply_markup"] = replyMarkup;
+		}
 
 		for (int attempt = 0; attempt < 2; attempt++) {
 			using StringContent content = new(JsonSerializer.Serialize(payload), Encoding.UTF8, "application/json");

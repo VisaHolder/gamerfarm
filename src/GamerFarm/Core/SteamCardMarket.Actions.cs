@@ -16,6 +16,9 @@ namespace GamerFarm.Core;
 public sealed partial class SteamCardMarket {
 	internal const string CreateAction = "CreateBuyOrder", CancelAction = "CancelBuyOrder", StatusAction = "QueryBuyOrderStatus";
 
+	/// <summary>2.3.0: Steam's eResult 25 on a new buy order, in words - over its limit for open buy orders (about 10 times the wallet).</summary>
+	public const string OverOrderLimit = "over Steam's limit for open buy orders";
+
 	/// <summary>
 	/// CreateBuyOrder's body: one card at the order's price, the tax on the fee, the billing details saved on the account (left
 	/// out when there are none, as the page does) and, sent again after a confirmation, its id. Never logged: it's personal.
@@ -103,7 +106,7 @@ public sealed partial class SteamCardMarket {
 		bool open = result is 29 or 30;
 		string why = data.TryGetProperty("bBelowMinimum", out JsonElement low) && (low.ValueKind == JsonValueKind.True) ? "the price is below the market's minimum"
 			: result switch {
-				25 => "over Steam's limit for open buy orders",
+				25 => OverOrderLimit,
 				29 or 30 => "You already have an active buy order for this item",
 				78 => "the wallet can't hold an order at this price",
 				_ => string.Create(CultureInfo.InvariantCulture, $"Steam said no (code {result})")
@@ -129,9 +132,16 @@ public sealed partial class SteamCardMarket {
 			_ => Code(a) is { } n ? (int) Math.Clamp(n, 0, int.MaxValue) : -1
 		};
 
+		// 2.3.0: what's still to buy, when it says (a partly filled order of more than one).
+		int remaining = NumberIn(data, "quantity_remaining") is long left ? (int) Math.Clamp(left, 0, int.MaxValue) : -1;
+
 		return new OrderStatus(active, bought ? (int) Math.Clamp(NumberIn(data, "cPurchases") ?? 1, 1, int.MaxValue) : said ? 0 : -1,
-			bought ? Math.Max(0, NumberIn(data, "amtSpent") ?? 0) : 0);
+			bought ? Math.Max(0, NumberIn(data, "amtSpent") ?? 0) : 0, remaining);
 	}
+
+	/// <summary>2.3.0: QueryBuyOrderStatus's eResult 8 for an order: one that finished long ago - closed, but whether it bought isn't said.</summary>
+	internal static bool ReadFinished(string? json) =>
+		DataOf(json) is { ValueKind: JsonValueKind.Object } data && (NumberIn(data, "eResult") == 8);
 
 	/// <summary>CancelBuyOrder's answer: {"data":1}, or the same code in an object. Anything else: not taken back.</summary>
 	internal static bool ReadCancelled(WebSession.ActionAnswer a) =>

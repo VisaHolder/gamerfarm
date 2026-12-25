@@ -191,7 +191,25 @@ public sealed class CardFarmer(Bot bot) : BotModule(bot) {
 	private CardPace Pace => _pace ??= new CardPace(Bot.Name);
 
 	/// <summary>About how many minutes of farming are left for everything queued - a rough figure, see <see cref="CardPace"/>.</summary>
-	public int EstimateMinutes => Pace.EstimateMinutes(Queue, Bot.Cfg.HoursUntilCardDrops);
+	public int EstimateMinutes => Pace.EstimateMinutes(Queue, DropWait);
+
+	/// <summary>
+	/// 2.2.3: the wait before a game can drop cards on this account - "Play each game this long before cards can drop", or 0
+	/// at its default once a card has dropped here before the wait was up (<see cref="CardPace.DropWait"/>).
+	/// </summary>
+	internal float DropWait => CardPace.DropWait(Bot.Cfg.HoursUntilCardDrops, Pace.NoDropWait);
+
+	/// <summary>
+	/// Steam holds back drops on a restricted account until a game has 2 hours. A card that dropped sooner than that, and
+	/// before the wait was up, says this account has no such hold.
+	/// </summary>
+	internal const float RestrictedHours = 2;
+
+	/// <summary>Whether a card that dropped after <paramref name="played"/> hours proves the account needs no wait.</summary>
+	internal static bool DropProvesNoWait(float played, float wait) => (wait > 0) && (played >= 0) && (played < Math.Min(wait, RestrictedHours));
+
+	/// <summary>The same estimate for one game: its cards at its pace, and the playtime it still needs before drops.</summary>
+	public int EstimateMinutesFor(FarmTarget game) => Pace.EstimateMinutes([game], DropWait);
 
 	/// <summary>Minutes per card behind the estimate, and whether that's this account's own pace or Steam's usual 30.</summary>
 	public (double Minutes, bool Learned) MinutesPerCard => (Pace.Minutes, Pace.Learned);
@@ -309,6 +327,7 @@ public sealed class CardFarmer(Bot bot) : BotModule(bot) {
 			uint dropsFirst = Bot.DropsFirstApp;
 			bool protecting = Bot.Cfg.SkipRefundableGames;
 			int refundHeld = Bot.Refunds.Generation;
+			int skips = Volatile.Read(ref _skipChanges);
 
 			for (int slept = 0; slept < waitMinutes; slept++) {
 				if (!await Sleep(TimeSpan.FromMinutes(1), ct).ConfigureAwait(false)) {
@@ -318,7 +337,8 @@ public sealed class CardFarmer(Bot bot) : BotModule(bot) {
 				// Farming switched off, a game just added to the account (it may have cards), the grind over, a game put first
 				// with 'drops', or "Protect refunds" changed (a game it held may have cards) - look now, not in hours.
 				if (!Bot.EffectiveFarmCards || (Bot.LicenseGeneration != _licensesAsked) || (grinding && !Bot.Grinding)
-					|| (Bot.DropsFirstApp != dropsFirst) || (Bot.Cfg.SkipRefundableGames != protecting) || (Bot.Refunds.Generation != refundHeld)) {
+					|| (Bot.DropsFirstApp != dropsFirst) || (Bot.Cfg.SkipRefundableGames != protecting) || (Bot.Refunds.Generation != refundHeld)
+					|| (Volatile.Read(ref _skipChanges) != skips)) {
 					break;
 				}
 			}
@@ -597,13 +617,13 @@ public sealed class CardFarmer(Bot bot) : BotModule(bot) {
 		int licenses = Bot.LicenseGeneration;
 		TimeSpan maxAge = HoldingBack ? TimeSpan.FromHours(3) : TimeSpan.FromHours(1);
 		bool reuse = !_readBadgesAgain && (licenses == _licensesSeen) && (Bot.CardsCheckedAt is { } looked) && (DateTime.UtcNow - looked < maxAge)
-			&& Queue.Any(static g => g.CardsRemaining > 0);
+			&& (Queue.Any(static g => g.CardsRemaining > 0) || SkippedGames.Any(static g => g.CardsRemaining > 0));
 
 		_licensesAsked = licenses;
 		List<FarmTarget>? found;
 
 		if (reuse) {
-			found = [.. Queue.Where(static g => g.CardsRemaining > 0)];
+			found = [.. Queue.Concat(SkippedGames).Where(static g => g.CardsRemaining > 0)];
 		} else {
 			_status = new Said("checking badges");
 			found = await DiscoverAsync(ct).ConfigureAwait(false);
@@ -619,6 +639,11 @@ public sealed class CardFarmer(Bot bot) : BotModule(bot) {
 			_readBadgesAgain = false;
 		}
 
+		// 'drops <account> skip': a game left out of this run is out of everything below - the queue, the counts, the
+		// estimate, the sitting's game - as if it were finished. Kept apart only for the dashboard's card list.
+		List<FarmTarget> all = found;
+		found = LeaveOutSkipped(all);
+
 		lock (_queue) {
 			_queue.Clear();
 			_queue.AddRange(found);
@@ -630,6 +655,20 @@ public sealed class CardFarmer(Bot bot) : BotModule(bot) {
 
 		if (found.Count == 0) {
 			_nextGame = 0;
+		}
+
+		// Only skipped games have cards left: not finished - nothing is swept, said done or logged out - just nothing to farm
+		// until the run ends some other way, a restart, or one is put back (which cuts this wait short).
+		if ((found.Count == 0) && (all.Count > 0)) {
+			_status = new Said("only skipped games have cards left ({0}) - 'drops {1} skip' lists them", all.Count, Bot.Name);
+			BotManager.ModuleOf<Idler>(Bot)?.Assert();
+
+			return Rng.Next(180, 361);
+		}
+
+		// 2.2.3: "all cards done" to the phone, once each time the account runs out - not at every read after.
+		if (Pace.NoteOutOfCards(found.Count == 0)) {
+			Log.Reward(new Said("all cards farmed - no card drops left on this account"), Bot.Name, topic: Topic.Cards);
 		}
 
 		if (found.Count == 0) {
@@ -712,7 +751,7 @@ public sealed class CardFarmer(Bot bot) : BotModule(bot) {
 			Log.Good(new Said("{0} games, {1} cards to farm - about {2} in all", found.Count, Bot.CardsRemaining, AllDoneIn), Bot.Name);
 		}
 
-		float threshold = Bot.Cfg.HoursUntilCardDrops;
+		float threshold = DropWait;
 		List<FarmTarget> underThreshold = [.. Order(found.Where(g => g.HoursPlayed < threshold))];   // ordered once: a random order must not change its mind
 		List<FarmTarget> ready = Order(found.Where(g => g.HoursPlayed >= threshold)).ToList();
 
@@ -926,8 +965,18 @@ public sealed class CardFarmer(Bot bot) : BotModule(bot) {
 			3 => games.OrderByDescending(static g => g.CardsRemaining),
 			4 => games.OrderBy(static _ => Rng.Next(0, int.MaxValue)),
 			5 => games.OrderBy(static g => g.GameName, StringComparer.OrdinalIgnoreCase),
+			// The games whose cards sell for the most, from the prices held; unpriced ones after, in the default order. The
+			// ones not priced lately are looked up in the background, for the next time the queue is put in order.
+			6 => ByValue(games),
 			_ => games.OrderByDescending(static g => g.HoursPlayed)
 		};
+
+		// 'drops <account> skip': left out for the rest of this run.
+		lock (_skipped) {
+			if (_skipped.Count > 0) {
+				sorted = sorted.Where(g => !_skipped.Contains(g.AppId)).ToList();
+			}
+		}
 
 		// A drop run's game ('drops' on a human-mode account) leads everything, priority games included.
 		if (Bot.DropsFirstActive) {
@@ -941,6 +990,148 @@ public sealed class CardFarmer(Bot bot) : BotModule(bot) {
 		}
 
 		return sorted.OrderByDescending(g => Bot.Cfg.PriorityGames.Contains(g.AppId));
+	}
+
+	/// <summary>"Most valuable cards first": see <see cref="CardValues"/>.</summary>
+	private IEnumerable<FarmTarget> ByValue(IEnumerable<FarmTarget> games) {
+		List<FarmTarget> list = [.. games.OrderByDescending(static g => g.HoursPlayed)];
+		CardValues.LookUpSoon(list.Select(static g => g.AppId), Bot.Name);
+
+		return CardValues.Order(list, static g => g.AppId);
+	}
+
+	/// <summary>Games 'drops &lt;account&gt; skip' left out of this run - forgotten when the run ends (no cards left) or on a restart.</summary>
+	private readonly HashSet<uint> _skipped = [];
+
+	/// <summary>The skipped games' last look (cards, hours), out of the queue - only for the dashboard's card list. Under <see cref="_skipped"/>.</summary>
+	private readonly List<FarmTarget> _skippedGames = [];
+
+	/// <summary>The games left out of this run.</summary>
+	public IReadOnlyCollection<uint> Skipped {
+		get {
+			lock (_skipped) {
+				return [.. _skipped];
+			}
+		}
+	}
+
+	/// <summary>The skipped games with cards left, as last looked at - not in <see cref="Queue"/>, nor any count or estimate.</summary>
+	public IReadOnlyList<FarmTarget> SkippedGames {
+		get {
+			lock (_skipped) {
+				return [.. _skippedGames];
+			}
+		}
+	}
+
+	/// <summary>
+	/// A badge look's games without the skipped ones, which are kept apart for the card list. Nothing left at all is the end
+	/// of the run: every skip is forgotten.
+	/// </summary>
+	internal List<FarmTarget> LeaveOutSkipped(List<FarmTarget> all) {
+		lock (_skipped) {
+			if (all.Count == 0) {
+				_skipped.Clear();   // the run is over: a skip was for this run only
+			}
+
+			_skippedGames.Clear();
+			_skippedGames.AddRange(all.Where(g => _skipped.Contains(g.AppId)));
+
+			return _skippedGames.Count == 0 ? all : [.. all.Where(g => !_skipped.Contains(g.AppId))];
+		}
+	}
+
+	/// <summary>Counts skips and unskips: one cuts the wait before the next look short.</summary>
+	private int _skipChanges;
+
+	/// <summary>The game farming now and its token: a skip of THAT game ends its farming at once, and the next game goes on.</summary>
+	private (uint App, CancellationTokenSource Cts)? _skipNow;
+
+	/// <summary>The games a playtime batch has on now, and what wakes its wait: a skip of one of them takes it out of the batch.</summary>
+	private (IReadOnlyCollection<uint> Apps, CancellationTokenSource Wake)? _bumpNow;
+
+	private static void Cancel(CancellationTokenSource cts) {
+		try {
+			cts.Cancel();
+		} catch (ObjectDisposedException) {
+			// that farming just ended by itself
+		}
+	}
+
+	/// <summary>
+	/// 'drops &lt;account&gt; skip &lt;app&gt;': leave a game out for the rest of this run. The game farming now stops at once.
+	/// False when it was left out already.
+	/// </summary>
+	public bool Skip(uint appId) {
+		lock (_skipped) {
+			if (!_skipped.Add(appId)) {
+				return false;
+			}
+		}
+
+		// Out of the queue, the counts and the estimate now, not at the next look.
+		List<FarmTarget> taken;
+
+		lock (_queue) {
+			taken = _queue.FindAll(g => g.AppId == appId);
+			_queue.RemoveAll(g => g.AppId == appId);
+		}
+
+		lock (_skipped) {
+			_skippedGames.RemoveAll(g => g.AppId == appId);
+			_skippedGames.AddRange(taken.Where(static g => g.CardsRemaining > 0));
+		}
+
+		Recount();
+
+		if ((_skipNow is { } now) && (now.App == appId)) {
+			Cancel(now.Cts);
+		}
+
+		if ((_bumpNow is { } bump) && bump.Apps.Contains(appId)) {
+			Cancel(bump.Wake);
+		}
+
+		Interlocked.Increment(ref _skipChanges);
+
+		return true;
+	}
+
+	/// <summary>Cards and games left from the queue as it is now - skipped games are out of it.</summary>
+	private void Recount() {
+		List<FarmTarget> left = [.. Queue.Where(static g => g.CardsRemaining > 0)];
+		Bot.CardsRemaining = left.Sum(static g => g.CardsRemaining);
+
+		if (Bot.GamesRemaining > 0) {
+			Bot.GamesRemaining = left.Count;
+		}
+
+		if ((_nextGame != 0) && !left.Exists(g => g.AppId == _nextGame)) {
+			_nextGame = left.FirstOrDefault()?.AppId ?? 0;
+		}
+	}
+
+	/// <summary>'drops &lt;account&gt; skip &lt;app&gt; off': back in this run. False when it wasn't left out.</summary>
+	public bool Unskip(uint appId) {
+		bool was;
+		List<FarmTarget> back;
+
+		lock (_skipped) {
+			was = _skipped.Remove(appId);
+			back = _skippedGames.FindAll(g => g.AppId == appId);
+			_skippedGames.RemoveAll(g => g.AppId == appId);
+		}
+
+		if (was) {
+			lock (_queue) {
+				_queue.AddRange(back.Where(b => !_queue.Exists(g => g.AppId == b.AppId)));
+			}
+
+			Recount();
+			Interlocked.Increment(ref _skipChanges);
+		}
+
+		return was;
 	}
 
 	// ── farming a single game ───────────────────────────────────────────────
@@ -1018,12 +1209,25 @@ public sealed class CardFarmer(Bot bot) : BotModule(bot) {
 		TimeSpan limit = TimeSpan.FromHours(Math.Max(1, Bot.Cfg.MaxFarmingHoursPerGame));
 		TimeSpan check = TimeSpan.FromMinutes(Math.Max(2, Bot.Cfg.FarmingDelayMinutes));
 
+		// 'drops <account> skip' on this game ends its farming at once (Skip), as a stop would - and only its farming.
+		using CancellationTokenSource skip = CancellationTokenSource.CreateLinkedTokenSource(ct);
+		_skipNow = (game.AppId, skip);
+
 		try {
 			await FarmSoloLoopAsync(game, limit, check, () => before + (DateTime.UtcNow - started), () => {
 				before = TimeSpan.Zero;
 				started = DateTime.UtcNow;
-			}, ct).ConfigureAwait(false);
+			}, skip.Token).ConfigureAwait(false);
+		} catch (OperationCanceledException) when (skip.IsCancellationRequested && !ct.IsCancellationRequested) {
+			// skipped part way through a wait
 		} finally {
+			_skipNow = null;
+
+			if (skip.IsCancellationRequested && !ct.IsCancellationRequested) {
+				_status = new Said("skipped {0} for this run", game.GameName);
+				HandBack(game.AppId);
+			}
+
 			if (game.CardsRemaining > 0) {
 				NoteFarmed(game, before + (DateTime.UtcNow - started));
 			}
@@ -1363,6 +1567,10 @@ public sealed class CardFarmer(Bot bot) : BotModule(bot) {
 			.Take(SteamIds.GamesAtOnce - (string.IsNullOrWhiteSpace(Bot.CustomName) ? 0 : 1))
 			.ToList();
 
+		if (batch.Count == 0) {
+			return;   // every one of them skipped a moment ago
+		}
+
 		float best = batch.Max(static g => g.HoursPlayed);
 		double needHours = Math.Max(0.1, threshold - best);
 
@@ -1374,8 +1582,11 @@ public sealed class CardFarmer(Bot bot) : BotModule(bot) {
 		DateTime started = DateTime.UtcNow;
 		DateTime until = started.AddHours(needHours);
 
+		// 2.2.3: how old the batch's card counts are - a queue reused for an hour or more may be behind what the owner played.
+		TimeSpan countsAge = Bot.CardsCheckedAt is { } checkedAt ? started - checkedAt : TimeSpan.MaxValue;
+
 		try {
-			await BumpLoopAsync(batch, until, ct).ConfigureAwait(false);
+			await BumpLoopAsync(batch, until, countsAge, threshold, ct).ConfigureAwait(false);
 		} finally {
 			NoteBumped(batch, DateTime.UtcNow - started);
 		}
@@ -1409,8 +1620,58 @@ public sealed class CardFarmer(Bot bot) : BotModule(bot) {
 		}
 	}
 
-	private async Task BumpLoopAsync(List<FarmTarget> batch, DateTime until, CancellationToken ct) {
+	private async Task BumpLoopAsync(List<FarmTarget> batch, DateTime until, TimeSpan countsAge, float threshold, CancellationToken ct) {
+		int skips = Volatile.Read(ref _skipChanges);
+		List<uint> started = [.. batch.Select(static g => g.AppId)];
+
+		try {
+			await BumpLoopInnerAsync(batch, until, countsAge, threshold, started, skips, ct).ConfigureAwait(false);
+		} finally {
+			_bumpNow = null;
+		}
+	}
+
+	/// <summary>
+	/// 'drops &lt;account&gt; skip' on a game of the batch: it comes out and the rest carry on. True when none is left - the batch
+	/// is over then, and whatever is still on of it goes down.
+	/// </summary>
+	internal bool SkippedFromBatch(List<FarmTarget> batch, IReadOnlyList<uint> started) {
+		HashSet<uint> skipped = [.. Skipped];
+
+		if (batch.RemoveAll(g => skipped.Contains(g.AppId)) == 0) {
+			return false;
+		}
+
+		if (batch.Count > 0) {
+			Bot.SetPlaying(batch.Select(static g => g.AppId).ToArray(), Bot.Cfg.PlayWhileFarming ? null : "");
+
+			return false;
+		}
+
+		Release();
+		IReadOnlyList<uint> still = Bot.PlayingApps;
+		uint humanGame = BotManager.ModuleOf<HumanMode>(Bot)?.PlayingNow ?? 0;
+
+		if ((still.Count > 0) && still.All(started.Contains) && !still.Contains(humanGame)) {
+			Bot.StopPlaying();
+		}
+
+		BotManager.ModuleOf<Idler>(Bot)?.Assert();
+		_status = new Said("skipped - nothing left in the playtime batch");
+
+		return true;
+	}
+
+	private async Task BumpLoopInnerAsync(List<FarmTarget> batch, DateTime until, TimeSpan countsAge, float threshold, IReadOnlyList<uint> started, int skips, CancellationToken ct) {
 		while (!ct.IsCancellationRequested && DateTime.UtcNow < until) {
+			if (Volatile.Read(ref _skipChanges) != skips) {
+				skips = Volatile.Read(ref _skipChanges);
+
+				if (SkippedFromBatch(batch, started)) {
+					return;
+				}
+			}
+
 			if (!Bot.CanPlay) {
 				_status = new Said("paused (account in use)");
 
@@ -1465,7 +1726,15 @@ public sealed class CardFarmer(Bot bot) : BotModule(bot) {
 			// A drop here means Steam disagreed with our threshold - stop bumping and go farm properly. But Steam announces
 			// every new item, not only cards: a booster pack made, a badge crafted, a gift or a trade landing all came out
 			// as "card dropped early" - on the phone too - and ended the batch for nothing. The games' own card pages say.
-			if (await Bot.WaitForItemDropAsync(slice, ct).ConfigureAwait(false)) {
+			// Woken early by a skip of one of its games (Skip): the top of the loop takes it out.
+			using CancellationTokenSource wake = CancellationTokenSource.CreateLinkedTokenSource(ct);
+			_bumpNow = ([.. batch.Select(static g => g.AppId)], wake);
+
+			if (Volatile.Read(ref _skipChanges) != skips) {
+				continue;   // a skip landed between the check above and here
+			}
+
+			if (await Bot.WaitForItemDropAsync(slice, wake.Token).ConfigureAwait(false)) {
 				await Task.Delay(TimeSpan.FromSeconds(5), ct).ConfigureAwait(false);   // the page lags the announcement a little
 				bool? dropped = await DroppedInAsync(batch, ct).ConfigureAwait(false);
 
@@ -1475,6 +1744,10 @@ public sealed class CardFarmer(Bot bot) : BotModule(bot) {
 
 				if (dropped == true) {
 					Log.Reward("card dropped early - switching to farming", Bot.Name);
+
+					if (_droppedIn is { } early) {
+						NoteEarlyDrop(early.Game.CardsRemaining, countsAge, early.Page, threshold);
+					}
 				} else {
 					Log.Debug("something new arrived during the playtime batch - reading the badge pages again", Bot.Name);
 				}
@@ -1499,17 +1772,79 @@ public sealed class CardFarmer(Bot bot) : BotModule(bot) {
 	/// <see cref="DropLooks"/>) - the badge pages are read again then.
 	/// </summary>
 	private async Task<bool?> DroppedInAsync(List<FarmTarget> batch, CancellationToken ct) {
+		_droppedIn = null;
+
 		foreach (FarmTarget game in batch.OrderByDescending(static g => g.HoursPlayed).Take(DropLooks)) {
-			if (await GetGameCardsAsync(game.AppId, ct).ConfigureAwait(false) is not { } fresh) {
+			(FarmTarget? read, string? page) = await ReadGameCardsAsync(game.AppId, ct).ConfigureAwait(false);
+
+			if (read is not { } fresh) {
 				return null;
 			}
 
 			if (fresh.CardsRemaining < game.CardsRemaining) {
+				_droppedIn = (game, page!);
+
 				return true;
 			}
 		}
 
 		return batch.Count <= DropLooks ? false : null;
+	}
+
+	/// <summary>2.2.3: the game <see cref="DroppedInAsync"/> last found a drop in, for the wait it teaches (<see cref="NoteEarlyDrop"/>).</summary>
+	private (FarmTarget Game, string Page)? _droppedIn;
+
+	/// <summary>How fresh a batch's card counts must be, when it starts, for a drop in it to teach anything.</summary>
+	internal static readonly TimeSpan FreshCounts = TimeSpan.FromMinutes(10);
+
+	/// <summary>
+	/// 2.2.3: whether a drop seen during a playtime batch proves this account needs no wait. Only on the strictest reading:
+	/// the counts the batch started from read in the last <see cref="FreshCounts"/> (a reused queue may be hours behind
+	/// what the owner played), the game's own card page read just now with both its playtime and its cards really on it,
+	/// exactly one card gone, and the page's own playtime under the 2 hours a restricted account waits. A page that can't be
+	/// read - a glitch, a profile page with no cards line - never teaches anything.
+	/// </summary>
+	internal static bool EarlyDropTeaches(int cardsBefore, TimeSpan countsAge, string? page, float wait) {
+		if ((page == null) || !IsProfilePage(page) || (countsAge < TimeSpan.Zero) || (countsAge > FreshCounts)) {
+			return false;
+		}
+
+		if ((ReadCardsStrict(TagText(page, "progress_info_bold")) is not { } cardsNow) || (cardsNow < 0) || (cardsBefore - cardsNow != 1)) {
+			return false;
+		}
+
+		string? playtime = TagText(page, "badge_title_stats_playtime");
+
+		return !string.IsNullOrWhiteSpace(playtime) && playtime.Any(char.IsAsciiDigit) && DropProvesNoWait(ReadDecimal(playtime), wait);
+	}
+
+	/// <summary>The cards line as a number only when it really says one: "3 card drops remaining" or "No card drops remaining". Else null.</summary>
+	private static int? ReadCardsStrict(string? text) {
+		if (string.IsNullOrWhiteSpace(text)) {
+			return null;
+		}
+
+		if (text.Any(char.IsAsciiDigit)) {
+			return ReadInt(text);
+		}
+
+		return text.Contains("no card drops", StringComparison.OrdinalIgnoreCase) ? 0 : null;
+	}
+
+	/// <summary>
+	/// 2.2.3: a card dropped while a game was still building playtime toward <paramref name="wait"/>. When it proves this
+	/// account needs no wait at all (<see cref="EarlyDropTeaches"/>): kept, and said once.
+	/// </summary>
+	private void NoteEarlyDrop(int cardsBefore, TimeSpan countsAge, string page, float wait) {
+		if (!EarlyDropTeaches(cardsBefore, countsAge, page, wait) || !Pace.LearnNoDropWait()) {
+			return;
+		}
+
+		if (CardPace.DropWait(Bot.Cfg.HoursUntilCardDrops, true) == 0) {
+			Log.Good(new Said("cards drop on this account without the {0}-hour wait - it skips the wait from now on", (int) BotConfig.DefaultHoursUntilCardDrops), Bot.Name);
+		} else {
+			Log.Debug($"a card dropped before the wait was up - HoursUntilCardDrops {Bot.Cfg.HoursUntilCardDrops} is set by hand, so it stays", Bot.Name);
+		}
 	}
 
 	// ── discovery ───────────────────────────────────────────────────────────
@@ -1901,32 +2236,35 @@ public sealed class CardFarmer(Bot bot) : BotModule(bot) {
 		&& !Live.Global.GlobalBlacklistedGames.Contains(appId);
 
 	/// <summary>Authoritative per-game read. The badge list is a summary; this page is the real state.</summary>
-	private async Task<FarmTarget?> GetGameCardsAsync(uint appId, CancellationToken ct) {
+	private async Task<FarmTarget?> GetGameCardsAsync(uint appId, CancellationToken ct) => (await ReadGameCardsAsync(appId, ct).ConfigureAwait(false)).Game;
+
+	/// <summary><see cref="GetGameCardsAsync"/>, with the page it was read from (null with it).</summary>
+	private async Task<(FarmTarget? Game, string? Page)> ReadGameCardsAsync(uint appId, CancellationToken ct) {
 		string? html = await Bot.Web.GetAsync(new Uri(WebSession.Community, $"/profiles/{Bot.SteamId}/gamecards/{appId}?l=english"), ct).ConfigureAwait(false);
 
 		// Same as the badge list: an error page is "couldn't read", never "0 cards left".
 		if (html == null) {
-			return null;   // the web session already logged why
+			return (null, null);   // the web session already logged why
 		}
 
 		if (!IsProfilePage(html)) {
 			Log.Debug($"{GameNames.Of(appId)}: its card page wasn't a profile page ({html.Length} chars) - an error or sign-in page", Bot.Name);
 
-			return null;
+			return (null, null);
 		}
 
 		// The known name first: on a game's card page that header is often the "Badges" breadcrumb, and games picked back up
 		// from here were farmed, logged and given up on as "Badges".
 		string? header = TagText(html, "profile_small_header_location");
 
-		return new FarmTarget {
+		return (new FarmTarget {
 			AppId = appId,
 			GameName = GameNames.IsKnown(appId) || string.IsNullOrWhiteSpace(header) || header.Equals("Badges", StringComparison.OrdinalIgnoreCase)
 				? GameNames.Of(appId)
 				: header,
 			HoursPlayed = ReadDecimal(TagText(html, "badge_title_stats_playtime")),
 			CardsRemaining = ReadInt(TagText(html, "progress_info_bold"))
-		};
+		}, html);
 	}
 
 	/// <summary>Steam's own profile pages - badges, a game's cards - carry the profile header; its error pages don't.</summary>

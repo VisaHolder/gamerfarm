@@ -653,6 +653,9 @@ public static class DearCards {
 		// worth or less (a card whose gem value isn't known is kept).
 		Dictionary<ulong, decimal?> gems = await SetSale.GemsForListingAsync(bot, offers, inventory, verdict.Currency, rules, ct).ConfigureAwait(false);
 
+		// 2.3.0: every card's price history read now, before the first goes up (SetSale.HistoriesForListingAsync).
+		Dictionary<string, PriceHistory?> histories = await SetSale.HistoriesForListingAsync(bot, offers, verdict.Currency, ct).ConfigureAwait(false);
+
 		async Task<(Seller.Offer? Offer, Said Why)> Reprice(Seller.Offer offer, CancellationToken token) {
 			if (gems.GetValueOrDefault(offer.AssetId) is not decimal worth) {
 				return (null, new Said("its gem value isn't known yet - kept"));
@@ -660,6 +663,9 @@ public static class DearCards {
 
 			(Seller.Offer? now, Said why) = await Seller.RepriceAsync(offer, verdict.Currency, 3, dump, null, null, token, floorPct: floor,
 				ours: OurListings.UpFor(OurListings.Load(bot.Name), offer.Hash), minReceive: rules.MinSaleCents, gemsWorth: worth > 0 ? worth : null).ConfigureAwait(false);
+
+			// 2.3.0: never far under what it sold for over the week (SetSale.HistoryFloor).
+			(now, why) = SetSale.HistoryFloor(now, why, histories.GetValueOrDefault(offer.Hash), floor);
 
 			return (now != null) && !SetSale.StillPays(offer, now) ? (null, new Said("its price fell since it was weighed - not listed")) : (now, why);
 		}

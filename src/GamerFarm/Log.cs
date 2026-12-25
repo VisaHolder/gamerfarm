@@ -115,6 +115,12 @@ public static class Log {
 	/// </summary>
 	public static event Action<Topic, string, string>? Published;
 
+	/// <summary>
+	/// 2.3.0: the same events with the sentence itself, not just its words - so the chat buttons can tell an alert about a
+	/// confirmation waiting (by its English, which doesn't change with the language) from any other.
+	/// </summary>
+	public static event Action<Topic, string, Core.Said>? PublishedSaid;
+
 	/// <summary>Tell the notifier about something without writing a log line for it (the daily summary, say).</summary>
 	public static void Publish(Topic topic, string source, Core.Said text) {
 		try {
@@ -122,6 +128,13 @@ public static class Log {
 		} catch (Exception e) {
 			// a listener's problem is never the caller's - but it is written down, once per different failure
 			FileOnlyOnChange("publish", source, $"a notification listener failed: {Describe(e)}");
+		}
+
+		// On its own: a Published listener throwing must not stop the chat buttons.
+		try {
+			PublishedSaid?.Invoke(topic, source, text);
+		} catch (Exception e) {
+			FileOnlyOnChange("publish-said", source, $"a notification listener failed: {Describe(e)}");
 		}
 	}
 

@@ -323,6 +323,129 @@ public sealed partial class SteamCardMarket(Bot bot, IMarketWeb? web = null) : I
 
 	public Task<MarketQuote?> QuoteAsync(string hash, int currency, CancellationToken ct) => MarketQuotes.FetchAsync(hash, currency, ct);
 
+	/// <summary>
+	/// 2.3.0: an item's sale history in the wallet's currency (signed-in /market/pricehistory/), kept a few hours. Read one
+	/// at a time across every account, a little apart, like a card's price - and through the account's hourly market cap.
+	/// </summary>
+	public Task<PriceHistory?> HistoryAsync(string hash, int currency, CancellationToken ct) =>
+		PriceHistories.GetAsync(hash, currency, PacedGetAsync, DateTime.UtcNow, ct);
+
+	/// <summary>One market read, one at a time across every account and a second or two after the last - as <see cref="BookAsync"/> reads.</summary>
+	private async Task<string?> PacedGetAsync(Uri url, CancellationToken ct) {
+		await Pace.WaitAsync(ct).ConfigureAwait(false);
+
+		try {
+			TimeSpan since = DateTime.UtcNow - _lastRead;
+			TimeSpan gap = Rng.Seconds(1, 2);
+
+			if (since < gap) {
+				await Task.Delay(gap - since, ct).ConfigureAwait(false);
+			}
+
+			return await _web.GetAsync(url, ct).ConfigureAwait(false);
+		} finally {
+			_lastRead = DateTime.UtcNow;
+			Pace.Release();
+		}
+	}
+
+	/// <summary>
+	/// 2.3.0, a patient buy order: one card at the order's price, left open on the market - never taken back here. Asked once
+	/// a few seconds later whether it filled at once. Open (with its id), Bought, Refused, NotSent, Waiting (Steam wants it
+	/// confirmed in the Steam app and there's no authenticator here: nothing went in) or Unsure (it may have gone in - the
+	/// open buy orders say later). Once sent, <paramref name="ct"/> no longer stops it.
+	/// </summary>
+	public async Task<BuyAnswer> PlaceBidAsync(BuyOrder order, Action<string>? placed, CancellationToken ct) {
+		if (ct.IsCancellationRequested) {
+			return new BuyAnswer(BuyResult.NotSent, 0, "stopped before anything was sent");
+		}
+
+		long price = order.Price + order.Tax;
+		Uri page = Page(order.Hash);
+		using CancellationTokenSource own = new(AfterSending);
+		CancellationToken t = own.Token;
+
+		try {
+			(Order first, bool sent, string? body) = await SendOrderAsync(order, "0", page, t).ConfigureAwait(false);
+
+			if (!sent) {
+				return new BuyAnswer(BuyResult.NotSent, 0, "it couldn't be sent - nothing placed");
+			}
+
+			if (first.Kind == OrderKind.Confirm) {
+				if (!_web.CanConfirm) {
+					return new BuyAnswer(BuyResult.Waiting, 0, "Steam wants it confirmed in the Steam app", null, first.Confirm);
+				}
+
+				if (!await ConfirmAsync(first.Confirm!, accept: true, t).ConfigureAwait(false)) {
+					return await ConfirmAsync(first.Confirm!, accept: false, t).ConfigureAwait(false)
+						? new BuyAnswer(BuyResult.Refused, 0, "Steam wanted the buy order confirmed, and it couldn't be - turned down")
+						: new BuyAnswer(BuyResult.Unsure, price, "a buy order confirmation may still be waiting in the Steam app");
+				}
+
+				(first, sent, body) = await SendOrderAsync(order, first.Confirm!, page, t).ConfigureAwait(false);
+
+				if (!sent) {
+					return new BuyAnswer(BuyResult.NotSent, 0, "confirmed, but sending it again failed - nothing placed");
+				}
+			}
+
+			switch (first.Kind) {
+				case OrderKind.Placed:
+					placed?.Invoke(first.Id!);   // written down before anything else
+
+					await _web.DelayAsync(Rng.Seconds(2, 3), t).ConfigureAwait(false);
+
+					return await StatusAsync(first.Id!, page, t).ConfigureAwait(false) switch {
+						{ Filled: true } s when (s.Active == 0) || (s.Remaining == 0) || (s.Remaining < 0) => new BuyAnswer(BuyResult.Bought, s.Paid > 0 ? s.Paid : price, "", first.Id),
+						{ Gone: true } => new BuyAnswer(BuyResult.Gone, 0, "", first.Id),
+						_ => new BuyAnswer(BuyResult.Open, price, "", first.Id)
+					};
+				case OrderKind.Refused:
+					return new BuyAnswer(BuyResult.Refused, 0, first.Message, Leftover: first.Leftover);
+			}
+
+			Log.Debug(new Said("buy order for {0} · no clear answer · {1}", order.Hash, Shown(body)), bot.Name);
+
+			return new BuyAnswer(BuyResult.Unsure, price, "Steam didn't answer clearly");
+		} catch (Exception e) {
+			return new BuyAnswer(BuyResult.Unsure, price, Log.Describe(e));
+		}
+	}
+
+	/// <summary>
+	/// 2.3.0: a patient buy order's status, only asked - never taken back. The rebuilt market's query first, the old address
+	/// behind it. An old order Steam says finished (eResult 8) is closed with what it bought not said: Active 0, Bought -1.
+	/// Null when Steam didn't say anything readable (no answer, signed out).
+	/// </summary>
+	public async Task<OrderStatus?> BidStatusAsync(string orderId, string hash, CancellationToken ct) {
+		using CancellationTokenSource own = CancellationTokenSource.CreateLinkedTokenSource(ct);
+		own.CancelAfter(AfterSending);
+		Uri page = string.IsNullOrEmpty(hash) ? OrdersPage : Page(hash);
+
+		try {
+			string? body = await _web.GetFromAsync(StatusQuery(orderId), page, own.Token).ConfigureAwait(false);
+			OrderStatus? now = ReadNewStatus(body);
+
+			if (now is { Filled: true } or { Active: >= 0 }) {
+				return now;
+			}
+
+			string? json = await _web.GetFromAsync(new Uri(WebSession.Community,
+				$"/market/getbuyorderstatus/?sessionid={Uri.EscapeDataString(_web.SessionId)}&buy_orderid={Uri.EscapeDataString(orderId)}"), page, own.Token).ConfigureAwait(false);
+
+			if (ReadStatus(json) is { } old && (old.Filled || (old.Active >= 0))) {
+				return old;
+			}
+
+			return ReadFinished(body) ? new OrderStatus(0, -1, 0) : now;
+		} catch (Exception e) when (e is not OperationCanceledException || !ct.IsCancellationRequested) {
+			Log.Debug($"buy order {orderId} · status not read · {Log.Describe(e)}", bot.Name);
+
+			return null;
+		}
+	}
+
 	/// <summary>The market's own front page - where Steam lists the account's buy orders ("My buy orders").</summary>
 	private static readonly Uri MarketHome = new(WebSession.Community, "/market/");
 
@@ -341,12 +464,23 @@ public sealed partial class SteamCardMarket(Bot bot, IMarketWeb? web = null) : I
 	internal static Uri BuyOrdersQuery(int start) => new(WebSession.Community,
 		string.Create(CultureInfo.InvariantCulture, $"/market/actions?q=QueryMyBuyOrders&qp={Uri.EscapeDataString($"[{start},{OrdersPageSize},true]")}"));
 
+	/// <summary>
+	/// 2.3.0: the open buy orders for patient buy orders - only the market's own query, read whole (<see cref="ICardMarket.PatientOrdersAsync"/>).
+	/// A page that says more follow but lists none, or more pages than are read, is not read for certain: null.
+	/// </summary>
+	public async Task<IReadOnlyList<OpenBuyOrder>?> PatientOrdersAsync(CancellationToken ct) => await QueryOpenOrdersAsync(ct, strict: true).ConfigureAwait(false);
+
 	/// <summary>Every page of them. Null when any page couldn't be read - never part of them.</summary>
-	private async Task<List<OpenBuyOrder>?> QueryOpenOrdersAsync(CancellationToken ct) {
+	private async Task<List<OpenBuyOrder>?> QueryOpenOrdersAsync(CancellationToken ct, bool strict = false) {
 		List<OpenBuyOrder> found = [];
 
 		for (int page = 0, start = 0; page < OrdersPages; page++, start += OrdersPageSize) {
 			if (ParseOpenOrders(await _web.GetAsync(BuyOrdersQuery(start), ct).ConfigureAwait(false), start) is not { } read) {
+				return null;
+			}
+
+			// 2.3.0: an empty page that says more follow doesn't show "no orders" - not read for certain; nor is a list cut off.
+			if (strict && read.More && ((read.Rows == 0) || (page == OrdersPages - 1))) {
 				return null;
 			}
 
@@ -404,7 +538,11 @@ public sealed partial class SteamCardMarket(Bot bot, IMarketWeb? web = null) : I
 					continue;
 				}
 
-				found.Add(new OpenBuyOrder(id, hash, price, quantity));
+				// 2.3.0: what's still to buy (partly filled) and the money it's in, when they're said.
+				int remaining = int.TryParse(Of(order, "quantity_remaining"), NumberStyles.None, CultureInfo.InvariantCulture, out int left) ? Math.Min(left, quantity) : -1;
+				int currency = int.TryParse(Of(order, "wallet_currency"), NumberStyles.None, CultureInfo.InvariantCulture, out int cur) ? cur : 0;
+
+				found.Add(new OpenBuyOrder(id, hash, price, quantity, remaining, currency));
 			}
 
 			return (found, rows, Seller.MorePages(data, start, rows));
@@ -685,8 +823,8 @@ public sealed partial class SteamCardMarket(Bot bot, IMarketWeb? web = null) : I
 		}
 	}
 
-	/// <summary>A buy order's status. Active and Bought are -1 when Steam didn't say.</summary>
-	public readonly record struct OrderStatus(int Active, int Bought, long Paid) {
+	/// <summary>A buy order's status. Active and Bought are -1 when Steam didn't say. 2.3.0: Remaining, what's still to buy (-1: not said).</summary>
+	public readonly record struct OrderStatus(int Active, int Bought, long Paid, int Remaining = -1) {
 		public bool Filled => Bought > 0;
 
 		/// <summary>Closed with nothing bought - the only answer that means nothing was spent.</summary>

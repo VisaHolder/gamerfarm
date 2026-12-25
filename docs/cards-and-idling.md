@@ -14,6 +14,13 @@ Card farming is on by default (*Farm trading cards*). It reads the account's bad
 Drops are noticed the moment Steam announces them. `cards myaccount` shows what's left per game and about how long
 it will take. The estimate starts at Steam's usual 30 minutes a card and then learns the account's own pace.
 
+*Play each game this long before cards can drop* is 3 hours by default. Left at 3, it learns each account: if a card
+drops in a game with under 2 hours played, that account doesn't need the wait, so it uses 0 from then on and says so
+once in the log. Set any other number, 0 included, and that number is always used.
+
+When an account runs out of cards, it sends "all cards farmed" to your phone and pop-ups, once each time it runs out.
+It goes with card drops, so switching off *Send card drops and badges* turns it off too.
+
 To turn it off for one account, switch off *Farm trading cards* or type `set myaccount FarmCards false`.
 
 Most of the finer controls are under Show advanced: *Farm in this order*, *Farm these first*, *Only farm those*,
@@ -45,6 +52,36 @@ drops myaccount off         # stop early
 
 A human-mode account plays that game in its normal sittings until those cards drop. Other accounts play it non-stop,
 and give up if the drops stop coming.
+
+To leave a game out instead, `drops myaccount skip 460920`. If it's farming now it stops, and the next game goes on;
+in a playtime batch it comes out and the rest carry on. A skipped game isn't in the cards left, games left or the time
+estimate. It comes back when the run ends (no cards left anywhere), on a restart, or with
+`drops myaccount skip 460920 off`. `drops myaccount skip` lists the games left out. If only skipped games have cards
+left, it says so and waits - it doesn't count that as finished.
+
+`drops myaccount never 460920` adds one game to *Never play these games* (and skips it now), and
+`drops myaccount first 460920` adds one to *Farm these first*. Add `off` to take it off. Only that game changes; the
+rest of the list stays as it is.
+
+**Farm in this order** (advanced) picks which game goes first: most played first (the default), least played first,
+fewest cards left, most cards left, random, alphabetical, or **most valuable cards first**. That last one farms the
+games whose cards sell for the most first - a game whose cards sell for 0.40 goes before one at 0.05. It uses the
+market prices the app already reads (the same ones spare items and booster packs use), in US dollars, so it only needs
+them to rank games. To be gentle with Steam:
+
+- a price it already has is used as it is;
+- each game is looked up at most once a day, up to 10 games at a time, through the same slow market queue as every
+  other price;
+- games with no known price go after the priced ones, most played first.
+
+*Farm these first* still goes before any order.
+
+**The card list on the dashboard.** Click an account's cards to see each game with its cards left, hours, about how
+long it has left (the same estimate as `cards`) and a *playing now* mark. Each row has three small buttons:
+
+- **Skip now** - leaves the game out of this run (`drops myaccount skip <appID>`). *Put back* undoes it.
+- **Never** - adds it to *Never play these games*, and skips it now (`drops myaccount never <appID>`).
+- **Farm first** - adds it to *Farm these first* (`drops myaccount first <appID>`).
 
 **Refund protection** (*Protect refunds*, under *What it plays*, off by default) leaves alone any game bought or
 gifted in the last 14 days with under 2 hours played, so it can still be refunded, and a game new to the family
@@ -594,6 +631,57 @@ Settings, the account, **Buying cards**:
 | *Sets per look, human mode* | 3 | Sets one look buys on a human-mode account. |
 | *Time between looks, human mode* | 30 to 90 minutes | The wait before the next look while money and cheap sets are left - only in its day. |
 | `BuyCheckHours` (not on the page) | 12 hours | How often it looks when nothing is left to buy. A human-mode account only in its day. |
+| *How to buy* | instant | Instant: each card at the cheapest price, at once. Patient: a buy order a little under it, left open for a few days - see [Patient buy orders](#patient-buy-orders). |
+| *Patient orders: bid under the cheapest by* | 10% | How far under the cheapest listing a patient order bids (or a cent over the highest buy order, if that's more). Never over the instant price. |
+| *Patient orders: days before taking back* | 3 | A patient order still open after this many days is taken back. |
+| *Patient orders: move up a step each day* | on | A patient order still open moves up a step a day - 1 cent, or 2% on dearer cards - never over the cheapest listing or what the card cost when it was placed. |
+| *Patient orders: most open at once* | 10 | The most patient orders open at the same time. |
+| *Don't buy at a price spike over* (advanced) | 50% | A card isn't bought while its cheapest listing is more than this over what it sold for in the last 30 days. 0 turns it off. |
+
+### Patient buy orders
+
+With *How to buy* set to **patient**, each missing card gets a buy order a little under the cheapest listing, and it
+waits for a seller instead of buying at once. Often 5 to 15% cheaper; a set just takes longer.
+
+- **The bid.** The higher of 10% (*Patient orders: bid under the cheapest by*) under the cheapest listing and a cent
+  over the highest buy order already there - never more than buying it at once would cost. A card at 0.20 with a 0.15
+  buy order on it: bid 0.18.
+- **The money.** An open order counts as spent - against *Spend at most a day* and *a week* - from the moment it's
+  placed until it fills or is taken back. It never puts more into open orders than the wallet holds (past *Always keep
+  in the wallet*), nor more than Steam's own limit for open buy orders (about 10 times the wallet - your own orders
+  count too).
+- **Whole sets.** All of a set's missing cards get their orders together, or none do: if it has to stop part way (a
+  price went up, the money ran out, Steam said no), the orders it already placed for that set are taken back at once -
+  one that filled meanwhile counts as bought. The set waits while its orders are open; it's crafted once the last card
+  comes.
+- **Only Steam's own list.** If Steam's list of your buy orders can't be read for certain, that round changes nothing:
+  no order is taken for gone, taken back or placed - only a fill Steam itself reports is counted.
+- **Checked every hour or so**, and at every look. Filled: a purchase like any other (in the log, *bought ...*). After
+  *Patient orders: days before taking back* (3) it's taken back. Each day it's still open it moves up a step, if
+  *Patient orders: move up a step each day* is on.
+- **Taken back at once** when you turn buying off, set *How to buy* back to instant, or the wallet's currency changes.
+- **Nothing lost on a restart.** Open orders are saved, and gamer.farm checks them against Steam's own list of your buy
+  orders. Filled while it was off: counted. Cancelled on Steam: off the list, nothing spent. Partly filled: the cards
+  bought are counted, the rest stays open. Steam not saying for sure (an old order, the sign-in lost): counted as spent
+  until the inventory shows the card or a week passes - never less spent than real.
+- **Your phone.** If Steam wants every buy order confirmed in the Steam app and this account's authenticator isn't in
+  gamer.farm, patient orders can't wait for you - nothing is placed, and it says so. Use instant then.
+- `buy` lists the open orders: each card, its bid, how long it has been open and when it's taken back.
+
+### Price history
+
+Before it buys, it reads each card's sale history from Steam (the last 30 days, kept 4 hours a card). A card whose
+cheapest listing is more than *Don't buy at a price spike over* (50%) above what it sold for in the last 30 days - the
+middle price, weighted by how many sold - isn't bought; its set waits. A card that usually sells for 0.10 isn't bought
+at 0.16. With no history to go by (too few sales, Steam not answering) it buys as before; the other limits still hold.
+
+When this hour's market requests are nearly used up (fewer than 20 to spare), no history is read and it buys or sells as
+before. Selling reads every card's history before the first card goes up, never in between.
+
+Selling a set instead of crafting it, and selling a game's cards worth more sold, use it too: a card is never listed
+under *Lowest relist price, of the recent sale price* (80%) of what it sold for over the last 7 days. A card that sold
+for 0.10 all week and dips to 0.06 today is listed at 0.08, not followed down. If the week's price is over 3 times
+today's cheapest listing, something's off - the card is kept.
 
 ### Selling a set instead of crafting it
 
@@ -910,6 +998,10 @@ keys                                # keys still waiting
 
 More than five keys queue up and activate slowly, because Steam limits activations. Keys given to a named account
 only ever go to that account, queued ones included. `keys clear` empties the queue.
+
+Steam wallet codes work too. Steam won't take one as a game key, so it goes into that account's wallet on the store
+instead, and the log says the new balance. A code that is used or not valid stops there. A code in another currency
+or for another country moves on to the next account.
 
 ---
 

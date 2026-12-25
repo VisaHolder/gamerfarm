@@ -194,7 +194,33 @@ public static partial class Commands {
 
 		return $"buys cards: {BuyPlan.Money(ledger.SpentSince(now.AddDays(-1)), cur)} of {BuyPlan.LimitSaid(BuyPlan.Limit(b.Cfg.BuyDailyLimit), cur)} today, "
 			+ $"{BuyPlan.Money(ledger.SpentSince(now.AddDays(-7)), cur)} of {BuyPlan.LimitSaid(BuyPlan.Limit(b.Cfg.BuyWeeklyLimit), cur)} this week"
-			+ (level.Length > 0 ? $" · {level} at the last look" : "") + goal;
+			+ (level.Length > 0 ? $" · {level} at the last look" : "") + goal + BidsSaid(b, ledger, now);
+	}
+
+	/// <summary>
+	/// 2.3.0: the patient buy orders open, after the spending line - how many, what they hold (counted in today's and this
+	/// week's figures), and one line each: the card, its bid, how long it has been open and when it's taken back. Empty when none.
+	/// </summary>
+	public static string BidsSaid(Bot b, BuyLedger ledger, DateTime now) {
+		IReadOnlyList<BuyLedger.Bid> bids = ledger.Bids;
+
+		if (bids.Count == 0) {
+			return "";
+		}
+
+		int days = Math.Clamp(b.Cfg.BuyPatientDays, 1, 30);
+		List<string> lines = [$" · {bids.Count} patient buy order(s) open, holding {BuyPlan.Money(ledger.HeldInBids, bids[0].Currency)} (counted above)"];
+		System.Globalization.CultureInfo inv = System.Globalization.CultureInfo.InvariantCulture;
+
+		foreach (BuyLedger.Bid bid in bids) {
+			double open = Math.Max(0, (now - bid.Placed).TotalDays);
+			double left = Math.Max(0, days - open);
+			string id = bid.Order == null ? "not on Steam's list yet" : $"order {bid.Order}";
+			string moved = bid.Steps > 0 ? $", moved up {bid.Steps} time(s)" : "";
+			lines.Add($"{b.Name}:   {new BuyCard(bid.Card, 0).Name} ({GameNames.Of(bid.App)}): bid {BuyPlan.Money(bid.Price + bid.Tax, bid.Currency)}{moved}, open {open.ToString("0.0", inv)} day(s), taken back in {left.ToString("0.0", inv)} day(s) - {id}");
+		}
+
+		return string.Join(Environment.NewLine, lines);
 	}
 
 	/// <summary>The limits it keeps to, in one line.</summary>

@@ -443,6 +443,13 @@ tr:last-child td { border-bottom: 0; }
 tr.click { cursor: pointer; }
 tr.click:hover td { background: var(--panel2); }
 .tablewrap { overflow-x: auto; }
+/* 2.2.3: an account's card list - each game's Skip now, Never and Farm first. Wrapped under each other on a phone. */
+.cardgame-acts { display: flex; flex-wrap: wrap; gap: 6px; justify-content: flex-end; }
+.cardgames td .pill { margin-left: 4px; }
+@media (max-width: 640px) {
+  .cardgame-acts { flex-direction: column; align-items: stretch; }
+  .cardgame-acts button { white-space: nowrap; }
+}
 
 .pill { font-size: 11px; padding: 2px 8px; border-radius: 0; border: 1px solid var(--line); color: var(--muted); white-space: nowrap; }
 .pill.good { color: var(--text); border-color: var(--accent-dim); }

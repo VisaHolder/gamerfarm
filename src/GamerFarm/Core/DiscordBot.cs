@@ -725,8 +725,14 @@ public static partial class Notifier {
 	/// </remarks>
 	private static async Task OnDiscordInteractionAsync(JsonElement d, CommandLane.Slot slot, CancellationToken ct) {
 		try {
-			// 2 = a / command. Nothing else is registered, so nothing else should come.
-			if (!d.TryGetProperty("type", out JsonElement type) || (type.GetInt32() != 2)) {
+			// 2 = a / command; 3 = a button pressed (2.3.0: Confirm and Deny, ConfirmButtons.cs). Nothing else should come.
+			if (!d.TryGetProperty("type", out JsonElement type) || (type.GetInt32() is not (2 or 3))) {
+				return;
+			}
+
+			if (type.GetInt32() == 3) {
+				await OnDiscordPressAsync(d, slot, ct).ConfigureAwait(false);
+
 				return;
 			}
 
