@@ -1,5 +1,11 @@
 {
   "ui": {
+    "Steam says this is a wallet code - adding it to this account's wallet": "Steam mówi, że to kod do portfela - zostanie dodany do portfela tego konta",
+    "wallet code: {0}": "kod do portfela: {0}",
+    "wallet code not added: {0}": "kod do portfela nie został dodany: {0}",
+    "added a queued wallet code to the wallet  ({0} left in the queue)": "dodano kod do portfela z kolejki  (w kolejce zostało {0})",
+    "all cards farmed - no card drops left on this account": "wszystkie karty zebrane - na tym koncie nie zostały już żadne karty do zdobycia",
+    "cards drop on this account without the {0}-hour wait - it skips the wait from now on": "na tym koncie karty wypadają bez {0}-godzinnego czekania - od teraz nie czeka",
     "Set - fine at home, but too short for away from home (that needs {0} or more characters).": "Ustawione - w domu wystarczy, ale jest za krótkie poza domem (potrzeba {0} lub więcej znaków).",
     "couldn't note the levelling figures: {0}": "nie udało się zapisać liczb poziomów: {0}",
     "+{0} XP (level {1} -> {2})": "+{0} XP (poziom {1} -> {2})",
@@ -3627,7 +3633,50 @@
     "Steam Replay: off (Sale events → Claim the Steam Replay badge)": "Steam Replay: wyłączone (Wydarzenia wyprzedaży → Zdobądź odznakę Steam Replay)",
     "Steam Replay {0}: badge claimed": "Steam Replay {0}: odznaka zdobyta",
     "Steam Replay {0}: already claimed": "Steam Replay {0}: już zdobyta",
-    "Steam Replay {0}: Steam showed the sign-in page": "Steam Replay {0}: Steam pokazał stronę logowania"
+    "Steam Replay {0}: Steam showed the sign-in page": "Steam Replay {0}: Steam pokazał stronę logowania",
+    "{0} is back in this farming run": "{0} wraca do tego farmienia",
+    "skipping {0} for this farming run": "{0} pominięta w tym farmieniu",
+    "skipped {0} for this run": "pominięto {0} w tym farmieniu",
+    "playing now": "gra teraz",
+    "skipped this run": "pominięta w tym farmieniu",
+    "farm first": "farmić najpierw",
+    "Put back": "Przywróć",
+    "Back in this farming run.": "Wraca do tego farmienia.",
+    "Skip now": "Pomiń teraz",
+    "Leaves this game out of this farming run. If it is farming now, the next game goes on.": "Pomija tę grę w tym farmieniu. Jeśli jest teraz farmiona, wchodzi następna gra.",
+    "Never": "Nigdy",
+    "Adds it to \"Never play these games\" and leaves it out of this run.": "Dodaje ją do „Nigdy nie graj w te gry” i pomija w tym farmieniu.",
+    "Farm first": "Farmić najpierw",
+    "Adds it to \"Farm these first\".": "Dodaje ją do „Farm te najpierw”.",
+    "About how much farming this game has left: its cards at this account's pace, and any playtime it still needs before cards drop.": "Mniej więcej ile farmienia zostało tej grze: jej karty w tempie tego konta, plus czas gry, którego jeszcze potrzebuje, zanim zaczną wypadać karty.",
+    "Left": "Zostało",
+    "only skipped games have cards left ({0}) - 'drops {1} skip' lists them": "karty zostały tylko w pominiętych grach ({0}) - 'drops {1} skip' je wypisuje",
+    "skipped - nothing left in the playtime batch": "pominięto - w paczce budowania czasu gry nic nie zostało",
+    "{0}: copying a friend's achievement order": "{0}: kopiuje kolejność osiągnięć znajomego",
+    "{0}: no friend's order to copy - rarity order": "{0}: brak kolejności znajomego do skopiowania - kolejność według rzadkości",
+    "{0}: friend {1} finished it - copying their order": "{0}: znajomy {1} ukończył grę - kopiuje jego kolejność",
+    "{0}: no friend's order to copy - rarity order ({1} asked: {2})": "{0}: brak kolejności znajomego do skopiowania - kolejność według rzadkości (zapytano {1}: {2})",
+    "couldn't ask friends about {0}: {1}": "nie udało się zapytać znajomych o {0}: {1}",
+    "couldn't read the friends list: {0}": "nie udało się odczytać listy znajomych: {0}",
+    "{0}: {1} patient buy order(s) placed · {2} in all · taken back after {3} day(s) if nobody sells": "{0}: złożono {1} cierpliwe zlecenie(-a) kupna · razem {2} · wycofane po {3} dniu(-ach), jeśli nikt nie sprzeda",
+    "buy order for {0} closed on Steam · nothing bought": "zlecenie kupna {0} zamknięte na Steam · nic nie kupiono",
+    "buy order for {0} taken back · nothing bought": "zlecenie kupna {0} wycofane · nic nie kupiono",
+    "buy order for {0} moved up to {1}": "zlecenie kupna {0} podniesione do {1}",
+    "its price over the last 7 days and today's are too far apart - kept": "jego cena z ostatnich 7 dni i dzisiejsza za bardzo się różnią - zatrzymane",
+    "Only the owner of this gamer.farm can use these buttons.": "Tylko właściciel tego gamer.farm może używać tych przycisków.",
+    "The buttons are turned off in Settings. Send /confirmations instead.": "Przyciski są wyłączone w Ustawieniach. Zamiast tego wyślij /confirmations.",
+    "Already on it - one moment.": "Już w toku - chwileczkę.",
+    "Already done: {0}": "Już zrobione: {0}",
+    "Confirmed by you at {0}": "Potwierdzone przez ciebie o {0}",
+    "Denied by you at {0}": "Odrzucone przez ciebie o {0}",
+    "Not done at {0}: {1}": "Nie zrobiono o {0}: {1}",
+    "Already gone - handled somewhere else or no longer waiting.": "Już nie ma - załatwione gdzie indziej albo już nie czeka.",
+    "This button has run out. Send /confirmations to see what's waiting.": "Ten przycisk wygasł. Wyślij /confirmations, żeby zobaczyć, co czeka.",
+    "... and {0} more - send /confirmations {1}": "... i {0} więcej - wyślij /confirmations {1}",
+    "> {0} (pressed a button)": "> {0} (naciśnięto przycisk)",
+    "Working on it...": "Robię to...",
+    "telegram: ignored a button pressed outside the connected chat": "telegram: zignorowano przycisk naciśnięty poza połączonym czatem",
+    "discord bot: ignored a button pressed by someone who isn't the connected Discord account": "bot Discorda: zignorowano przycisk naciśnięty przez kogoś, kto nie jest połączonym kontem Discord"
   },
   "settings": {
     "BackupToTelegram": {
@@ -3964,8 +4013,8 @@
     },
     "FarmingOrder": {
       "label": "Farm w tej kolejności",
-      "tip": "Którą grę farmić najpierw. „Najmniej kart do zdobycia” najszybciej kończy odznaki. „Najczęściej grane najpierw” dokłada twojej bibliotece najmniej nowych godzin.",
-      "choices": "0 najczęściej grane najpierw | 1 najrzadziej grane najpierw | 2 najmniej kart do zdobycia | 3 najwięcej kart do zdobycia | 4 losowo | 5 alfabetycznie"
+      "tip": "Którą grę farmić najpierw. „Najmniej kart do zdobycia” najszybciej kończy odznaki. „Najczęściej grane najpierw” dokłada twojej bibliotece najmniej nowych godzin. „Najcenniejsze karty najpierw” farmi najpierw gry, których karty sprzedają się najdrożej, według cen z rynku, które i tak czyta - na przykład grę z kartami po 0,40 przed grą z kartami po 0,05. Każdą grę sprawdza najwyżej raz dziennie, powoli, a gry bez znanej ceny idą po tych z ceną.",
+      "choices": "0 najczęściej grane najpierw | 1 najrzadziej grane najpierw | 2 najmniej kart do zdobycia | 3 najwięcej kart do zdobycia | 4 losowo | 5 alfabetycznie | 6 najcenniejsze karty najpierw"
     },
     "FarmOffline": {
       "label": "Farm, pokazując się offline",
@@ -4639,6 +4688,10 @@
       "label": "Tempo według prawdziwej długości gier",
       "tip": "Sprawdza, ile każda gra zajmuje typowemu graczowi (publiczne dane SteamSpy - wysyłany jest tylko identyfikator gry) i według tego rozkłada osiągnięcia: rzadkie otwierają się w tempie tej gry, rozdział wymaga swojej części godzin, a „ukończ grę” nigdy nie przychodzi przed większością przejścia."
     },
+    "AchievementCopyFriend": {
+      "label": "Kopiuj kolejność znajomego",
+      "tip": "Odblokowuje osiągnięcia w grze w kolejności, w jakiej zdobył je znajomy ze Steam, z tymi samymi długimi i krótkimi przerwami, dopasowanymi do tempa tego konta. Tylko znajomy, który ukończył grę, ma publiczny profil i którego odblokowania są rozłożone na więcej niż jeden dzień. Pyta do 8 znajomych, co kilka sekund, raz na 2 tygodnie. Bez takiego znajomego idzie jak zwykle od najczęstszych. Nigdy nie jest szybszy niż zwykłe odstępy, a wszystkie inne zasady nadal obowiązują."
+    },
     "SendAroundHour": {
       "label": "Wysyłaj przedmioty około",
       "tip": "Godzina wysyłki - na przykład wczesnym rankiem. Idzie w losowej minucie tej godziny, w dni, na które pozwala „Wysyłaj przedmioty co”. Bez stałej pory: co tyle godzin od włączenia."
@@ -5196,6 +5249,35 @@
     "FarmWebAllowed": {
       "label": "Pozwól farm.gamer.mom otwierać ten panel",
       "tip": "Pozwala stronie farm.gamer.mom pokazywać ten panel w przeglądarce na tym komputerze, żeby wystarczył jeden adres w zakładkach. Rozmawia bezpośrednio z gamer.farm na tym komputerze - nic nie przechodzi przez gamer.mom. Każda przeglądarka najpierw pyta: na stronie i tutaj pojawia się 6-znakowy kod, a ty zatwierdzasz go w tym panelu. Stamtąd można zrobić prawie wszystko, ale nigdy wysłać przedmiotów gdzie indziej ani ruszyć logowania kont: wymiany, potwierdzenia, wysyłanie przedmiotów, kody Steam Guard, dane logowania i sekrety, limity pieniędzy, aktualizacje i dodatki zostają tutaj. Gdy jest włączone, ikona w zasobniku i „Otwórz przeglądarkę przy starcie” otwierają go tam, gdy konto jest już skonfigurowane; dodawanie konta i logowanie zawsze odbywają się tutaj. Włączone przy nowej instalacji na komputerze z ekranem, wyłączone przy istniejącej, w Dockerze i na serwerze. Wyłączone: farm.gamer.mom w ogóle nie dociera do gamer.farm."
+    },
+    "BuyOrderMode": {
+      "label": "Jak kupować",
+      "tip": "Od razu kupuje każdą kartę po najniższej cenie na rynku, natychmiast. Cierpliwie składa zlecenie kupna trochę poniżej i czeka do kilku dni na sprzedającego - często 5 do 15% taniej, ale zestaw zbiera się dłużej. Na przykład karta za 0.10: od razu płaci 0.10 teraz; cierpliwie oferuje 0.09 i czeka. Cierpliwe zlecenie liczy się do dziennego i tygodniowego limitu, dopóki jest otwarte, i jest wycofywane po „Cierpliwe zlecenia: dni do wycofania”.",
+      "choices": "0 od razu | 1 cierpliwie"
+    },
+    "BuyPatientUnderPct": {
+      "label": "Cierpliwe zlecenia: oferuj poniżej najtańszej o",
+      "tip": "O ile poniżej najtańszej oferty składa cierpliwe zlecenie kupna, w procentach - albo o grosz więcej niż najwyższe istniejące zlecenie kupna, jeśli to więcej. Nigdy więcej, niż kosztowałby zakup od razu. Na przykład 10: przy najtańszej po 0.20 oferuje 0.18."
+    },
+    "BuyPatientDays": {
+      "label": "Cierpliwe zlecenia: dni do wycofania",
+      "tip": "Cierpliwe zlecenie kupna wciąż otwarte po tylu dniach jest wycofywane, a pieniądze znów są wolne. Na przykład 3: zlecenie złożone w poniedziałek jest wycofywane w czwartek, jeśli nikt mu nie sprzedał."
+    },
+    "BuyPatientRaise": {
+      "label": "Cierpliwe zlecenia: co dzień o krok w górę",
+      "tip": "Każdego dnia, gdy cierpliwe zlecenie kupna jest wciąż otwarte, idzie o krok w górę - 1 grosz albo 2% przy droższych kartach - nigdy ponad najtańszą ofertę ani ponad cenę karty z chwili złożenia zlecenia. Wyłączone: zostaje przy pierwszej cenie."
+    },
+    "BuyPatientMaxOrders": {
+      "label": "Cierpliwe zlecenia: najwięcej otwartych naraz",
+      "tip": "Najwięcej cierpliwych zleceń kupna otwartych jednocześnie. Steam pozwala też na otwarte zlecenia warte najwyżej około 10-krotności portfela; nigdy tego nie przekracza ani samego portfela. Na przykład 10: 2 zestawy po 5 brakujących kart."
+    },
+    "BuySpikePct": {
+      "label": "Nie kupuj przy skoku ceny ponad",
+      "tip": "Karta nie jest kupowana, dopóki jej najtańsza oferta jest o więcej niż tyle procent wyższa niż cena, za jaką sprzedawała się w ostatnich 30 dniach (środkowa cena ważona sprzedażą); jej zestaw czeka. Na przykład 50: karta zwykle sprzedawana za 0.10 nie zostanie kupiona za 0.16. 0 wyłącza."
+    },
+    "ChatConfirmButtons": {
+      "label": "Przyciski Potwierdź i Odrzuć w alertach",
+      "tip": "Gdy alert mówi, że wymiana albo oferta na rynku czeka na potwierdzenie, Telegram i Discord dostają też wiadomość dla każdej z przyciskami Potwierdź i Odrzuć. Naciśnięcie robi to samo co wpisanie confirm albo deny. Tylko dla kont, których uwierzytelniacz jest w gamer.farm, i tylko twój własny połączony czat może je naciskać. Przycisk działa raz, najwyżej przez 1 dzień, i przestaje po restarcie gamer.farm. Wymaga przyjmowania poleceń z Telegrama albo z Discorda."
     }
   }
 }

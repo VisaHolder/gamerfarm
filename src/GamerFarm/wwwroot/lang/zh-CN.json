@@ -1,5 +1,11 @@
 {
   "ui": {
+    "Steam says this is a wallet code - adding it to this account's wallet": "Steam 说这是一个钱包充值码 - 正在添加到此账户的钱包",
+    "wallet code: {0}": "钱包充值码：{0}",
+    "wallet code not added: {0}": "钱包充值码未添加：{0}",
+    "added a queued wallet code to the wallet  ({0} left in the queue)": "已将队列中的一个钱包充值码添加到钱包  (队列中还剩 {0} 个)",
+    "all cards farmed - no card drops left on this account": "所有卡牌已挂完 - 此账户已没有可掉落的卡牌",
+    "cards drop on this account without the {0}-hour wait - it skips the wait from now on": "此账户无需等待 {0} 小时即可掉卡 - 从现在起不再等待",
     "Set - fine at home, but too short for away from home (that needs {0} or more characters).": "已设置 - 在家可用，但用于外出太短（需要 {0} 个或更多字符）。",
     "couldn't note the levelling figures: {0}": "无法记录升级数据：{0}",
     "+{0} XP (level {1} -> {2})": "+{0} XP（等级 {1} -> {2}）",
@@ -3627,7 +3633,50 @@
     "Steam Replay: off (Sale events → Claim the Steam Replay badge)": "Steam Replay：关闭（促销活动 → 领取 Steam Replay 徽章）",
     "Steam Replay {0}: badge claimed": "Steam Replay {0}：已领取徽章",
     "Steam Replay {0}: already claimed": "Steam Replay {0}：已经领取过",
-    "Steam Replay {0}: Steam showed the sign-in page": "Steam Replay {0}：Steam 显示了登录页面"
+    "Steam Replay {0}: Steam showed the sign-in page": "Steam Replay {0}：Steam 显示了登录页面",
+    "{0} is back in this farming run": "{0} 已回到本轮刷卡",
+    "skipping {0} for this farming run": "本轮刷卡跳过 {0}",
+    "skipped {0} for this run": "本轮已跳过 {0}",
+    "playing now": "正在玩",
+    "skipped this run": "本轮已跳过",
+    "farm first": "优先刷",
+    "Put back": "放回",
+    "Back in this farming run.": "回到本轮刷卡。",
+    "Skip now": "现在跳过",
+    "Leaves this game out of this farming run. If it is farming now, the next game goes on.": "本轮刷卡不刷这个游戏。如果正在刷它，就换下一个游戏。",
+    "Never": "永不",
+    "Adds it to \"Never play these games\" and leaves it out of this run.": "加入「永不玩这些游戏」，并在本轮跳过它。",
+    "Farm first": "优先刷",
+    "Adds it to \"Farm these first\".": "加入「优先刷这些」。",
+    "About how much farming this game has left: its cards at this account's pace, and any playtime it still needs before cards drop.": "这个游戏大约还要刷多久：按这个账号的速度算的卡牌时间，加上掉卡前还需要的游玩时间。",
+    "Left": "剩余",
+    "only skipped games have cards left ({0}) - 'drops {1} skip' lists them": "只有已跳过的游戏还有卡牌（{0}）- 'drops {1} skip' 可列出它们",
+    "skipped - nothing left in the playtime batch": "已跳过 - 累积时长的这批游戏已经没有了",
+    "{0}: copying a friend's achievement order": "{0}：照搬一位好友的成就顺序",
+    "{0}: no friend's order to copy - rarity order": "{0}：没有可照搬的好友顺序 - 按稀有度顺序",
+    "{0}: friend {1} finished it - copying their order": "{0}：好友 {1} 已全成就 - 照搬其顺序",
+    "{0}: no friend's order to copy - rarity order ({1} asked: {2})": "{0}：没有可照搬的好友顺序 - 按稀有度顺序（问了 {1} 位：{2}）",
+    "couldn't ask friends about {0}: {1}": "无法就 {0} 询问好友：{1}",
+    "couldn't read the friends list: {0}": "无法读取好友列表：{0}",
+    "{0}: {1} patient buy order(s) placed · {2} in all · taken back after {3} day(s) if nobody sells": "{0}：已下 {1} 个耐心求购单 · 共 {2} · 若无人出售，{3} 天后撤回",
+    "buy order for {0} closed on Steam · nothing bought": "{0} 的求购单已在 Steam 上关闭 · 什么也没买",
+    "buy order for {0} taken back · nothing bought": "{0} 的求购单已撤回 · 什么也没买",
+    "buy order for {0} moved up to {1}": "{0} 的求购单已提高到 {1}",
+    "its price over the last 7 days and today's are too far apart - kept": "它过去 7 天的价格和今天的相差太大 - 保留",
+    "Only the owner of this gamer.farm can use these buttons.": "只有这个 gamer.farm 的主人能用这些按钮。",
+    "The buttons are turned off in Settings. Send /confirmations instead.": "按钮已在设置里关闭。请改发 /confirmations。",
+    "Already on it - one moment.": "已经在处理 - 请稍等。",
+    "Already done: {0}": "已经处理过：{0}",
+    "Confirmed by you at {0}": "你在 {0} 确认了",
+    "Denied by you at {0}": "你在 {0} 拒绝了",
+    "Not done at {0}: {1}": "{0} 没有完成：{1}",
+    "Already gone - handled somewhere else or no longer waiting.": "已经不在了 - 已在别处处理，或不再等待。",
+    "This button has run out. Send /confirmations to see what's waiting.": "这个按钮已失效。发送 /confirmations 查看正在等待的内容。",
+    "... and {0} more - send /confirmations {1}": "... 还有 {0} 个 - 发送 /confirmations {1}",
+    "> {0} (pressed a button)": "> {0}（按了按钮）",
+    "Working on it...": "正在处理...",
+    "telegram: ignored a button pressed outside the connected chat": "telegram：忽略了在已连接聊天以外按下的按钮",
+    "discord bot: ignored a button pressed by someone who isn't the connected Discord account": "Discord 机器人：忽略了不是已连接 Discord 账号的人按下的按钮"
   },
   "settings": {
     "BackupToTelegram": {
@@ -3964,8 +4013,8 @@
     },
     "FarmingOrder": {
       "label": "按此顺序刷",
-      "tip": "先刷哪个游戏。「剩余卡牌最少」能最快凑齐徽章。「游玩时间多的优先」给你的游戏库增加的新时长最少。",
-      "choices": "0 游玩时间多的优先 | 1 游玩时间少的优先 | 2 剩余卡牌最少 | 3 剩余卡牌最多 | 4 随机 | 5 按字母顺序"
+      "tip": "先刷哪个游戏。「剩余卡牌最少」能最快凑齐徽章。「游玩时间多的优先」给你的游戏库增加的新时长最少。「卡牌最值钱的优先」根据它本来就在读取的市场价格，先刷卡牌卖得最贵的游戏——例如卡牌卖 0.40 的游戏排在 0.05 的前面。每个游戏每天最多慢慢查一次，没有已知价格的游戏排在有价格的后面。",
+      "choices": "0 游玩时间多的优先 | 1 游玩时间少的优先 | 2 剩余卡牌最少 | 3 剩余卡牌最多 | 4 随机 | 5 按字母顺序 | 6 卡牌最值钱的优先"
     },
     "FarmOffline": {
       "label": "以离线状态刷卡",
@@ -4639,6 +4688,10 @@
       "label": "按游戏真实时长控制节奏",
       "tip": "查询每个游戏普通玩家要玩多久（SteamSpy 的公开数据，只发送游戏 ID），据此安排成就节奏：稀有成就按这个游戏的速度开放，每一章需要相应的时长，“通关”绝不会在玩完大半之前出现。"
     },
+    "AchievementCopyFriend": {
+      "label": "照搬好友的顺序",
+      "tip": "按一位 Steam 好友解锁的顺序解锁游戏成就，长短间隔也照搬，并按本账号自己的节奏缩放。只用全成就通关、资料公开、且解锁时间分布超过一天的好友。最多问 8 位好友，每次相隔几秒，每 2 周一次。没有这样的好友时，照常从最常见的开始。绝不比正常等待更快，其他规则也全部照旧。"
+    },
     "SendAroundHour": {
       "label": "发送物品的大致时间",
       "tip": "每天发送的钟点，比如清晨。在那个小时里的随机一分钟、在「每隔多久发送物品」允许的日子发出。不定时：从开启时起每隔这么多小时。"
@@ -5196,6 +5249,35 @@
     "FarmWebAllowed": {
       "label": "允许 farm.gamer.mom 打开这个面板",
       "tip": "让 farm.gamer.mom 网站能在这台电脑的浏览器里显示这个面板，这样只需收藏一个地址。它直接和这台电脑上的 gamer.farm 通信 - 不经过 gamer.mom。每个浏览器都会先询问：页面上和这里会显示一个 6 位代码，你在这个面板里允许。之后它几乎什么都能做，但永远不能把物品发走，也不能改动账号的登录方式：交易、确认、发送物品、Steam Guard 验证码、登录信息和密钥、金额上限、更新和插件都留在这里。开启时，设置好账号后，托盘图标和“启动时打开浏览器”会在那里打开它；添加账号和登录始终在这里进行。在有屏幕的电脑上新安装时默认开启，已有的安装、Docker 和服务器上默认关闭。关闭时：farm.gamer.mom 完全连不上 gamer.farm。"
+    },
+    "BuyOrderMode": {
+      "label": "购买方式",
+      "tip": "立即：以市场最低价马上买下每张卡。耐心：下一个比最低价稍低的求购单，最多等几天卖家 - 通常便宜 5% 到 15%，但凑齐一套要更久。例如一张 0.10 的卡：立即现在就付 0.10；耐心出价 0.09 并等待。耐心求购单在开着时计入每日和每周上限，过了“耐心求购单：撤回前的天数”就会撤回。",
+      "choices": "0 立即 | 1 耐心"
+    },
+    "BuyPatientUnderPct": {
+      "label": "耐心求购单：比最低价低多少",
+      "tip": "耐心求购单比最便宜的挂单低多少出价，以百分比计 - 若比现有最高求购单高 1 分更多，就按那个。绝不高于立即购买的价格。例如 10：最便宜的是 0.20 时出价 0.18。"
+    },
+    "BuyPatientDays": {
+      "label": "耐心求购单：撤回前的天数",
+      "tip": "过了这么多天仍开着的耐心求购单会被撤回，钱重新可用。例如 3：周一下的求购单，若无人出售，周四撤回。"
+    },
+    "BuyPatientRaise": {
+      "label": "耐心求购单：每天提高一档",
+      "tip": "耐心求购单每开着一天就提高一档 - 1 分，较贵的卡则 2% - 绝不超过最便宜的挂单，也不超过下单时卡的价格。关闭：保持最初的价格。"
+    },
+    "BuyPatientMaxOrders": {
+      "label": "耐心求购单：同时最多开几个",
+      "tip": "同时开着的耐心求购单最多几个。Steam 还只允许所有开着的求购单合计最多约为钱包的 10 倍；绝不会超过这个，也不会超过钱包本身。例如 10：两套各缺 5 张卡。"
+    },
+    "BuySpikePct": {
+      "label": "价格暴涨超过多少时不买",
+      "tip": "某张卡最便宜的挂单比它过去 30 天的成交价（按成交量加权的中间价）高出超过这个百分比时，不买这张卡，它那一套等着。例如 50：平时卖 0.10 的卡在 0.16 时不买。0 表示关闭。"
+    },
+    "ChatConfirmButtons": {
+      "label": "提醒里的确认和拒绝按钮",
+      "tip": "当提醒说某个交易或市场上架在等待确认时，Telegram 和 Discord 还会为每一项收到一条带“确认”和“拒绝”按钮的消息。按下按钮和输入 confirm 或 deny 的效果一样。只适用于验证器在 gamer.farm 里的账号，而且只有你自己已连接的聊天能按。每个按钮只能用一次，最多 1 天，gamer.farm 重启后就失效。需要开启“从 Telegram 接收命令”或“从 Discord 接收命令”。"
     }
   }
 }

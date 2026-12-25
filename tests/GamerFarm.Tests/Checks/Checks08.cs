@@ -467,7 +467,7 @@ internal static async Task Block139Async() {
 			&& bot5.Contains("if (!standing) {\n\t\t\tSignalItemDrop();", StringComparison.Ordinal));
 		string farm5 = Src5(Path.Combine("Modules", "CardFarmer.cs"));
 		int bumpAt = farm5.IndexOf("private async Task BumpLoopAsync(", StringComparison.Ordinal);
-		int pushAt = farm5.IndexOf("if (await Bot.WaitForItemDropAsync(slice, ct).ConfigureAwait(false)) {", bumpAt, StringComparison.Ordinal);
+		int pushAt = farm5.IndexOf("if (await Bot.WaitForItemDropAsync(slice, wake.Token).ConfigureAwait(false)) {", bumpAt, StringComparison.Ordinal);
 		int lookAt = farm5.IndexOf("bool? dropped = await DroppedInAsync(batch, ct)", pushAt, StringComparison.Ordinal);
 		int rewardAt = farm5.IndexOf("Log.Reward(\"card dropped early - switching to farming\"", pushAt, StringComparison.Ordinal);
 		Check("drops: a new item during the playtime batch is looked up on the card pages before 'card dropped early'; nothing new and it carries on",

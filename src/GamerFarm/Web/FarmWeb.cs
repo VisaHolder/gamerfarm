@@ -415,6 +415,8 @@ public static class FarmWeb {
 		nameof(BotConfig.SpareMaxPrice), nameof(BotConfig.SpareMinSale), nameof(BotConfig.SpareRelistFloorPct), nameof(BotConfig.SpareDumpPct),
 		nameof(BotConfig.SpareKeepGems), nameof(BotConfig.BoosterKeepGems), nameof(BotConfig.CardSwapMaxLoss), nameof(BotConfig.CardSwapsPerDay),
 		nameof(BotConfig.RefundProtectMinPrice),
+		nameof(BotConfig.BuyOrderMode), nameof(BotConfig.BuyPatientUnderPct), nameof(BotConfig.BuyPatientDays), nameof(BotConfig.BuyPatientRaise),
+		nameof(BotConfig.BuyPatientMaxOrders), nameof(BotConfig.BuySpikePct),
 		// the sign-in, and where Steam traffic goes
 		nameof(BotConfig.SteamLogin), nameof(BotConfig.SignInWithQr), nameof(BotConfig.AccountProxy), nameof(BotConfig.AccountProxyUsername),
 		nameof(GlobalConfig.WebProxy), nameof(GlobalConfig.WebProxyUsername),

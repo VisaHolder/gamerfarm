@@ -968,7 +968,8 @@ internal static void Block119() {
 		(Pick([Ach("ACH_120") with { GlobalPercent = 60 }, Ach("ACH_5") with { GlobalPercent = 10 }], mw2Anyway.Uncertain, false).Name == "ACH_5")
 		&& (Pick([Ach("ACH_120") with { GlobalPercent = 60 }, Ach("ACH_130") with { GlobalPercent = 20 }], mw2Anyway.Uncertain, false).Name == "ACH_120"));
 	Check("dlc order: the pacer picks with NextPick, from what the order rules allow",
-		pacerSrc.Contains("Func<Achievement, bool> later = a => sorted.Later.Contains(a.Name);\n\t\tAchievement pick = NextPick(eligible, later, _rng.Next(100) < 20, skip);", StringComparison.Ordinal)
+		pacerSrc.Contains("Func<Achievement, bool> later = a => sorted.Later.Contains(a.Name);", StringComparison.Ordinal)
+		&& pacerSrc.Contains("Achievement pick = copyOrder != null ? FriendOrder.Pick(eligible, copyOrder, later, skip) : NextPick(eligible, later, _rng.Next(100) < 20, skip);", StringComparison.Ordinal)
 		&& pacerSrc.Contains("&& InOrder(a, sorted.Reach, all, already, hours, typical))]", StringComparison.Ordinal)
 		&& pacerSrc.Contains("List<Achievement> pool = sure.Count > 0 ? sure : [.. eligible];", StringComparison.Ordinal));
 

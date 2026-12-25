@@ -312,6 +312,9 @@ public static partial class SetSale {
 		// worth or less (a card whose gem value isn't known is kept).
 		Dictionary<ulong, decimal?> gems = await GemsForListingAsync(bot, offers, inventory, verdict.Currency, rules, ct).ConfigureAwait(false);
 
+		// 2.3.0: every card's price history read now, before the first goes up - never between two listings of one set.
+		Dictionary<string, PriceHistory?> histories = await HistoriesForListingAsync(bot, offers, verdict.Currency, ct).ConfigureAwait(false);
+
 		async Task<(Seller.Offer? Offer, Said Why)> Reprice(Seller.Offer offer, CancellationToken token) {
 			if (gems.GetValueOrDefault(offer.AssetId) is not decimal worth) {
 				return (null, new Said("its gem value isn't known yet - kept"));
@@ -319,6 +322,9 @@ public static partial class SetSale {
 
 			(Seller.Offer? now, Said why) = await Seller.RepriceAsync(offer, verdict.Currency, 3, dump, null, null, token, floorPct: floor,
 				ours: OurListings.UpFor(OurListings.Load(bot.Name), offer.Hash), minReceive: rules.MinSaleCents, gemsWorth: worth > 0 ? worth : null).ConfigureAwait(false);
+
+			// 2.3.0: never far under what it sold for over the week - one day's dip isn't followed down.
+			(now, why) = HistoryFloor(now, why, histories.GetValueOrDefault(offer.Hash), floor);
 
 			return (now != null) && !StillPays(offer, now) ? (null, new Said("its price fell since the set was weighed - not listed")) : (now, why);
 		}
@@ -335,6 +341,74 @@ public static partial class SetSale {
 		}
 
 		return listed;
+	}
+
+	/// <summary>2.3.0: where selling a set (or a dear game's cards) reads a card's sale history - the account's own market. The checks give their own.</summary>
+	public static Func<Bot, string, int, CancellationToken, Task<PriceHistory?>> History { get; set; } =
+		static (bot, hash, currency, ct) => new SteamCardMarket(bot).HistoryAsync(hash, currency, ct);
+
+	/// <summary>Market requests kept spare past a set's history reads and its listings - with fewer left this hour, no history is read.</summary>
+	public const int HistorySpare = 20;
+
+	/// <summary>
+	/// 2.3.0: the price history of every card a listing run will list, read before the first goes up. Only with room in the
+	/// account's hourly market requests for all of them, two requests a listing and <see cref="HistorySpare"/> more -
+	/// otherwise none is read and the cards list by today's price alone, as before: a set is never left half listed because
+	/// its history reads used up the hour.
+	/// </summary>
+	internal static async Task<Dictionary<string, PriceHistory?>> HistoriesForListingAsync(Bot bot, IReadOnlyList<Seller.Offer> offers, int currency, CancellationToken ct) {
+		Dictionary<string, PriceHistory?> read = new(StringComparer.Ordinal);
+		List<string> hashes = [.. offers.Select(static o => o.Hash).Where(static h => h.Length > 0).Distinct(StringComparer.Ordinal)];
+		int left = Limiters.MarketLeft(bot.Name, DateTime.UtcNow);
+
+		if (left < hashes.Count + (offers.Count * 2) + HistorySpare) {
+			Log.Debug($"price history not read for listing: {left} market requests left this hour - listed by today's price", bot.Name);
+
+			return read;
+		}
+
+		foreach (string hash in hashes) {
+			read[hash] = await HistoryOfAsync(bot, hash, currency, ct).ConfigureAwait(false);
+		}
+
+		return read;
+	}
+
+	/// <summary>A card's sale history for listing it - null when it couldn't be read (the listing goes by today's price alone then).</summary>
+	internal static async Task<PriceHistory?> HistoryOfAsync(Bot bot, string hash, int currency, CancellationToken ct) {
+		try {
+			return await History(bot, hash, currency, ct).ConfigureAwait(false);
+		} catch (Exception e) when (e is not OperationCanceledException || !ct.IsCancellationRequested) {
+			Log.Debug($"price history of {hash} not read: {Log.Describe(e)}", bot.Name);
+
+			return null;
+		}
+	}
+
+	/// <summary>
+	/// 2.3.0: a card priced for listing, held up to the week's price: never under "Lowest relist price, of the recent sale
+	/// price" (<paramref name="floorPct"/>) of its 7-day volume-weighted median, so a dip today isn't followed down - listed
+	/// at that floor instead, and it waits for a buyer. A week's price over 3 times today's cheapest listing contradicts it:
+	/// kept. No history, or too few sales in the week: as priced.
+	/// </summary>
+	public static (Seller.Offer? Offer, Said Why) HistoryFloor(Seller.Offer? now, Said why, PriceHistory? history, int floorPct) {
+		if (now == null) {
+			return (null, why);
+		}
+
+		int floor = PriceHistories.Floor(history, floorPct, now.LowestCents);
+
+		if ((floor <= 0) || (now.BuyerCents >= floor)) {
+			return (now, why);
+		}
+
+		if ((now.LowestCents > 0) && (floor > now.LowestCents * 3L)) {
+			return (null, new Said("its price over the last 7 days and today's are too far apart - kept"));
+		}
+
+		int receive = Seller.ReceiveFor(floor);
+
+		return receive <= 0 ? (now, why) : (now with { BuyerCents = receive + Seller.FeesFor(receive), YouGetCents = receive }, why);
 	}
 
 	/// <summary>Gem values one listing run may ask Steam for.</summary>

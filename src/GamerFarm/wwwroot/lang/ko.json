@@ -1,5 +1,11 @@
 {
   "ui": {
+    "Steam says this is a wallet code - adding it to this account's wallet": "Steam에 따르면 지갑 코드입니다 - 이 계정의 지갑에 추가합니다",
+    "wallet code: {0}": "지갑 코드: {0}",
+    "wallet code not added: {0}": "지갑 코드를 추가하지 못함: {0}",
+    "added a queued wallet code to the wallet  ({0} left in the queue)": "대기열의 지갑 코드를 지갑에 추가함  (대기열에 {0}개 남음)",
+    "all cards farmed - no card drops left on this account": "모든 카드 획득 완료 - 이 계정에 남은 카드 드롭이 없습니다",
+    "cards drop on this account without the {0}-hour wait - it skips the wait from now on": "이 계정은 {0}시간 대기 없이 카드가 드롭됩니다 - 이제부터 기다리지 않습니다",
     "Set - fine at home, but too short for away from home (that needs {0} or more characters).": "설정됨 - 집에서는 괜찮지만 외부에서 쓰기에는 너무 짧습니다 ({0}자 이상 필요).",
     "couldn't note the levelling figures: {0}": "레벨 수치를 기록할 수 없음: {0}",
     "+{0} XP (level {1} -> {2})": "+{0} XP (레벨 {1} -> {2})",
@@ -3627,7 +3633,50 @@
     "Steam Replay: off (Sale events → Claim the Steam Replay badge)": "Steam Replay: 꺼짐 (할인 이벤트 → Steam Replay 배지 받기)",
     "Steam Replay {0}: badge claimed": "Steam Replay {0}: 배지 획득함",
     "Steam Replay {0}: already claimed": "Steam Replay {0}: 이미 획득함",
-    "Steam Replay {0}: Steam showed the sign-in page": "Steam Replay {0}: Steam이 로그인 페이지를 보여줌"
+    "Steam Replay {0}: Steam showed the sign-in page": "Steam Replay {0}: Steam이 로그인 페이지를 보여줌",
+    "{0} is back in this farming run": "{0}을(를) 이번 파밍에 다시 넣었습니다",
+    "skipping {0} for this farming run": "이번 파밍에서 {0}을(를) 건너뜁니다",
+    "skipped {0} for this run": "이번에는 {0}을(를) 건너뛰었습니다",
+    "playing now": "지금 플레이 중",
+    "skipped this run": "이번 파밍에서 건너뜀",
+    "farm first": "먼저 파밍",
+    "Put back": "되돌리기",
+    "Back in this farming run.": "이번 파밍에 다시 들어갑니다.",
+    "Skip now": "지금 건너뛰기",
+    "Leaves this game out of this farming run. If it is farming now, the next game goes on.": "이번 파밍에서 이 게임을 뺍니다. 지금 파밍 중이면 다음 게임으로 넘어갑니다.",
+    "Never": "제외",
+    "Adds it to \"Never play these games\" and leaves it out of this run.": "“이 게임은 플레이 안 함”에 넣고 이번 파밍에서도 뺍니다.",
+    "Farm first": "먼저 파밍",
+    "Adds it to \"Farm these first\".": "“이 게임 먼저 파밍”에 넣습니다.",
+    "About how much farming this game has left: its cards at this account's pace, and any playtime it still needs before cards drop.": "이 게임에 남은 대략적인 파밍 시간: 이 계정 속도로 계산한 카드 몫과, 카드가 나오기 전에 아직 필요한 플레이 시간입니다.",
+    "Left": "남음",
+    "only skipped games have cards left ({0}) - 'drops {1} skip' lists them": "건너뛴 게임에만 카드가 남았습니다 ({0}) - 'drops {1} skip'으로 목록을 봅니다",
+    "skipped - nothing left in the playtime batch": "건너뜀 - 플레이 시간 묶음에 남은 게임이 없습니다",
+    "{0}: copying a friend's achievement order": "{0}: 친구의 도전 과제 달성 순서를 따라 하는 중",
+    "{0}: no friend's order to copy - rarity order": "{0}: 따라 할 친구의 순서가 없음 - 희귀도 순서",
+    "{0}: friend {1} finished it - copying their order": "{0}: 친구 {1}이(가) 완료함 - 그 순서를 따라 함",
+    "{0}: no friend's order to copy - rarity order ({1} asked: {2})": "{0}: 따라 할 친구의 순서가 없음 - 희귀도 순서 ({1}명 확인: {2})",
+    "couldn't ask friends about {0}: {1}": "{0}에 대해 친구에게 확인하지 못함: {1}",
+    "couldn't read the friends list: {0}": "친구 목록을 읽지 못함: {0}",
+    "{0}: {1} patient buy order(s) placed · {2} in all · taken back after {3} day(s) if nobody sells": "{0}: 느긋한 구매 주문 {1}건을 넣었습니다 · 합계 {2} · 아무도 팔지 않으면 {3}일 뒤 취소합니다",
+    "buy order for {0} closed on Steam · nothing bought": "{0} 구매 주문이 Steam에서 닫혔습니다 · 산 것 없음",
+    "buy order for {0} taken back · nothing bought": "{0} 구매 주문을 취소했습니다 · 산 것 없음",
+    "buy order for {0} moved up to {1}": "{0} 구매 주문을 {1}(으)로 올렸습니다",
+    "its price over the last 7 days and today's are too far apart - kept": "지난 7일 가격과 오늘 가격의 차이가 너무 큽니다 - 보관합니다",
+    "Only the owner of this gamer.farm can use these buttons.": "이 gamer.farm의 주인만 이 버튼을 쓸 수 있습니다.",
+    "The buttons are turned off in Settings. Send /confirmations instead.": "버튼이 설정에서 꺼져 있습니다. 대신 /confirmations 를 보내세요.",
+    "Already on it - one moment.": "이미 처리 중입니다 - 잠시만요.",
+    "Already done: {0}": "이미 처리됨: {0}",
+    "Confirmed by you at {0}": "{0}에 내가 승인함",
+    "Denied by you at {0}": "{0}에 내가 거부함",
+    "Not done at {0}: {1}": "{0}에 처리 못 함: {1}",
+    "Already gone - handled somewhere else or no longer waiting.": "이미 없습니다 - 다른 곳에서 처리됐거나 더 이상 대기 중이 아닙니다.",
+    "This button has run out. Send /confirmations to see what's waiting.": "이 버튼은 만료됐습니다. 대기 중인 것을 보려면 /confirmations 를 보내세요.",
+    "... and {0} more - send /confirmations {1}": "... 그리고 {0}개 더 - /confirmations {1} 를 보내세요",
+    "> {0} (pressed a button)": "> {0} (버튼을 누름)",
+    "Working on it...": "처리하는 중...",
+    "telegram: ignored a button pressed outside the connected chat": "telegram: 연결된 채팅 밖에서 누른 버튼을 무시함",
+    "discord bot: ignored a button pressed by someone who isn't the connected Discord account": "Discord 봇: 연결된 Discord 계정이 아닌 사람이 누른 버튼을 무시함"
   },
   "settings": {
     "BackupToTelegram": {
@@ -3964,8 +4013,8 @@
     },
     "FarmingOrder": {
       "label": "이 순서로 파밍",
-      "tip": "어떤 게임부터 파밍할지입니다. “남은 카드가 적은 순”은 배지를 가장 빨리 완성합니다. “많이 한 순서”는 라이브러리에 새로 붙는 플레이 시간이 가장 적습니다.",
-      "choices": "0 많이 한 순서 | 1 적게 한 순서 | 2 남은 카드가 적은 순 | 3 남은 카드가 많은 순 | 4 무작위 | 5 가나다순"
+      "tip": "어떤 게임부터 파밍할지입니다. “남은 카드가 적은 순”은 배지를 가장 빨리 완성합니다. “많이 한 순서”는 라이브러리에 새로 붙는 플레이 시간이 가장 적습니다. “카드 가치가 높은 순”은 이미 읽고 있는 장터 가격을 바탕으로 카드가 가장 비싸게 팔리는 게임부터 파밍합니다. 예를 들어 카드가 0.40에 팔리는 게임을 0.05인 게임보다 먼저 합니다. 게임마다 하루에 한 번까지만 천천히 확인하며, 가격을 모르는 게임은 가격이 있는 게임 뒤로 갑니다.",
+      "choices": "0 많이 한 순서 | 1 적게 한 순서 | 2 남은 카드가 적은 순 | 3 남은 카드가 많은 순 | 4 무작위 | 5 가나다순 | 6 카드 가치가 높은 순"
     },
     "FarmOffline": {
       "label": "오프라인으로 보이면서 파밍",
@@ -4639,6 +4688,10 @@
       "label": "실제 플레이 시간에 맞춰 속도 조절",
       "tip": "각 게임을 보통 사람이 얼마나 오래 하는지 확인해(SteamSpy 공개 수치 - 게임 ID만 보냄) 도전 과제 속도를 맞춥니다. 희귀 도전 과제는 그 게임 속도로 열리고, 챕터는 그만큼의 시간이 필요하며, '게임 클리어'는 한 회차 대부분을 하기 전엔 오지 않습니다."
     },
+    "AchievementCopyFriend": {
+      "label": "친구의 순서 따라 하기",
+      "tip": "Steam 친구가 달성한 순서대로, 같은 긴 간격과 짧은 간격을 이 계정의 속도에 맞춰 게임의 도전 과제를 달성합니다. 게임을 완료했고, 프로필이 공개이며, 달성 기록이 하루 이상에 걸쳐 있는 친구만 해당됩니다. 최대 8명에게, 몇 초 간격으로, 2주에 한 번 확인합니다. 그런 친구가 없으면 평소처럼 가장 흔한 것부터 진행합니다. 보통의 대기 시간보다 빨라지지 않으며, 다른 규칙도 모두 그대로 적용됩니다."
+    },
     "SendAroundHour": {
       "label": "아이템 보내는 시각",
       "tip": "보낼 시각. 예를 들어 이른 새벽입니다. 그 시간 안의 무작위 분에, \"아이템 보내기 주기\"가 허락하는 날에 보냅니다. 시각을 정하지 않음: 켠 때부터 몇 시간마다."
@@ -5196,6 +5249,35 @@
     "FarmWebAllowed": {
       "label": "farm.gamer.mom에서 이 대시보드를 열 수 있게 하기",
       "tip": "farm.gamer.mom 웹사이트가 이 PC의 브라우저에서 이 대시보드를 보여 줄 수 있게 합니다. 주소 하나만 북마크하면 됩니다. 이 PC의 gamer.farm과 직접 통신하며 gamer.mom을 거치는 것은 없습니다. 브라우저마다 먼저 묻습니다: 6자 코드가 페이지와 여기에 나타나고, 이 대시보드에서 허용합니다. 그곳에서는 거의 모든 것을 할 수 있지만, 아이템을 내보내거나 계정 로그인 방식을 건드리는 것은 절대 할 수 없습니다: 거래, 확인 요청, 아이템 보내기, Steam Guard 코드, 로그인 정보와 비밀 값, 금액 한도, 업데이트와 애드온은 여기에만 있습니다. 켜져 있는 동안에는 계정 설정이 끝나면 트레이 아이콘과 '시작할 때 브라우저 열기'가 그곳에서 엽니다. 계정 추가와 로그인은 항상 여기서 합니다. 화면이 있는 PC의 새 설치에서는 켜짐, 기존 설치와 Docker, 서버에서는 꺼짐입니다. 끔: farm.gamer.mom은 gamer.farm에 전혀 닿을 수 없습니다."
+    },
+    "BuyOrderMode": {
+      "label": "구매 방식",
+      "tip": "즉시는 각 카드를 장터 최저가로 바로 삽니다. 느긋하게는 그보다 조금 낮게 구매 주문을 넣고 판매자를 최대 며칠 기다립니다 - 보통 5~15% 더 싸지만 세트가 모이는 데 더 오래 걸립니다. 예를 들어 0.10짜리 카드: 즉시는 지금 0.10을 내고, 느긋하게는 0.09로 주문하고 기다립니다. 느긋한 주문은 열려 있는 동안 하루와 일주일 한도에 포함되며, \"느긋한 주문: 취소까지 일수\"가 지나면 취소됩니다.",
+      "choices": "0 즉시 | 1 느긋하게"
+    },
+    "BuyPatientUnderPct": {
+      "label": "느긋한 주문: 최저가보다 낮출 비율",
+      "tip": "느긋한 구매 주문이 최저가 매물보다 얼마나 낮게 주문하는지 (%) - 이미 있는 최고 구매 주문보다 1센트 높은 값이 더 크면 그 값. 즉시 사는 값보다 높게는 절대 넣지 않습니다. 예를 들어 10: 최저가가 0.20이면 0.18로 주문합니다."
+    },
+    "BuyPatientDays": {
+      "label": "느긋한 주문: 취소까지 일수",
+      "tip": "이 일수가 지나도 열려 있는 느긋한 구매 주문은 취소되고 돈은 다시 쓸 수 있게 됩니다. 예를 들어 3: 월요일에 넣은 주문은 아무도 팔지 않으면 목요일에 취소됩니다."
+    },
+    "BuyPatientRaise": {
+      "label": "느긋한 주문: 매일 한 단계 올리기",
+      "tip": "느긋한 구매 주문이 열려 있는 날마다 한 단계 올립니다 - 1센트, 비싼 카드는 2% - 최저가 매물도, 주문을 넣을 때 카드 가격도 넘지 않습니다. 끄면 처음 가격 그대로입니다."
+    },
+    "BuyPatientMaxOrders": {
+      "label": "느긋한 주문: 동시에 열 수 있는 최대 수",
+      "tip": "동시에 열어 둘 수 있는 느긋한 구매 주문의 최대 수. Steam도 열린 주문 합계를 지갑의 약 10배까지만 허용합니다. 그것도, 지갑 자체도 절대 넘지 않습니다. 예를 들어 10: 빠진 카드가 5장인 세트 2개."
+    },
+    "BuySpikePct": {
+      "label": "가격 급등 시 사지 않기 (초과율)",
+      "tip": "최저가 매물이 지난 30일 판매가 (판매량으로 가중한 중간 가격)보다 이 비율을 넘게 비싼 동안 그 카드는 사지 않고, 세트는 기다립니다. 예를 들어 50: 보통 0.10에 팔리는 카드는 0.16에 사지 않습니다. 0이면 끕니다."
+    },
+    "ChatConfirmButtons": {
+      "label": "알림에 승인·거부 버튼",
+      "tip": "거래나 마켓 등록이 승인을 기다린다는 알림이 오면, Telegram과 Discord에 각각 승인과 거부 버튼이 달린 메시지도 옵니다. 누르면 confirm이나 deny를 입력한 것과 같습니다. 인증기가 gamer.farm에 있는 계정만 해당되고, 연결된 내 채팅만 누를 수 있습니다. 버튼은 한 번, 최대 1일 동안 쓸 수 있고, gamer.farm이 다시 시작되면 멈춥니다. Telegram 또는 Discord 명령 받기가 켜져 있어야 합니다."
     }
   }
 }

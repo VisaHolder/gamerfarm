@@ -1453,12 +1453,28 @@ async function act(name, action) {
 async function openBot(name) {
   const data = await api(`/api/bots/${encodeURIComponent(name)}/cards`);
   const bot = state.Bots.find((b) => b.Name === name);
+  // 2.2.3: each game's time left (the same estimate as 'cards' and the status line), what's playing now, and three
+  // buttons - skip it this run, never farm it, farm it first. Each is a console command, sent like any other.
+  const row = (g) => {
+    const marks = (g.Playing ? ` <span class="pill good">${esc(t('playing now'))}</span>` : '')
+      + (g.Skipped ? ` <span class="pill">${esc(t('skipped this run'))}</span>` : '')
+      + (g.First ? ` <span class="pill">${esc(t('farm first'))}</span>` : '');
+    const btn = (what, label, tip, off) => `<button class="ghost small" data-cardgame="${what}" data-bot="${esc(name)}" data-app="${g.AppId}"`
+      + ` data-tip="${esc(tip)}"${off ? ' disabled' : ''}>${esc(label)}</button>`;
+    return `<tr><td>${g.Cards}</td><td>${g.Hours}</td><td>${g.Minutes > 0 ? '~' + hm(g.Minutes) : '-'}</td><td>${esc(g.Name)}${marks}</td>
+      <td><div class="cardgame-acts">${g.Skipped
+        ? btn('unskip', t('Put back'), t('Back in this farming run.'))
+        : btn('skip', t('Skip now'), t('Leaves this game out of this farming run. If it is farming now, the next game goes on.'))}
+      ${btn('never', t('Never'), t('Adds it to "Never play these games" and leaves it out of this run.'), g.Never)}
+      ${btn('first', t('Farm first'), t('Adds it to "Farm these first".'), g.First)}</div></td></tr>`;
+  };
   modal(`
     <h2>${esc(tf('{0} — trading cards', name))}</h2>
     <p class="muted small">${esc(data.Status || '')}</p>
-    ${data.Games.length ? `<div class="tablewrap"><table>
-      <tr><th>${esc(t('Cards'))}</th><th data-tip="${esc(t("How long this account has played this game. Steam drops nothing until it passes the threshold in this account's settings."))}">${esc(t('Hours'))}</th><th>${esc(t('Game'))}</th></tr>
-      ${data.Games.map((g) => `<tr><td>${g.Cards}</td><td>${g.Hours}</td><td>${esc(g.Name)}</td></tr>`).join('')}
+    ${data.Games.length ? `<div class="tablewrap"><table class="cardgames">
+      <tr><th>${esc(t('Cards'))}</th><th data-tip="${esc(t("How long this account has played this game. Steam drops nothing until it passes the threshold in this account's settings."))}">${esc(t('Hours'))}</th>
+        <th data-tip="${esc(t("About how much farming this game has left: its cards at this account's pace, and any playtime it still needs before cards drop."))}">${esc(t('Left'))}</th><th>${esc(t('Game'))}</th><th></th></tr>
+      ${data.Games.map(row).join('')}
       </table></div>` : `<p class="muted">${esc(t('Nothing left to farm on this account.'))}</p>`}
     <div class="actions">
       <button class="ghost" data-act="settings" data-bot="${esc(name)}">${esc(t('Settings'))}</button>
@@ -1467,6 +1483,26 @@ async function openBot(name) {
       <button class="danger" data-act="remove" data-bot="${esc(name)}">${esc(t('Remove'))}</button>
     </div>`);
 }
+
+/// 2.2.3: a card list row's button - one game, added on the app's side under its settings lock: Skip and Put back are
+/// 'drops <account> skip', Never and Farm first 'drops <account> never|first' (Never skips it too). No list is ever sent
+/// from here, so two quick clicks both stay and a settings copy that didn't load can't empty one.
+async function cardGameButton(el) {
+  const name = el.dataset.bot, app = Number(el.dataset.app), what = el.dataset.cardgame;
+  if (!(app > 0) || !['skip', 'unskip', 'never', 'first'].includes(what)) return;
+  el.disabled = true;
+  const run = (line) => post('/api/command', { Line: line }).catch(() => null);
+  const r = await run(what === 'unskip' ? `drops ${name} skip ${app} off` : `drops ${name} ${what} ${app}`);
+  if (r && r.output) toast(r.output);
+  else if (!r || r.error) toast((r && r.error) || t("That didn't work"), true);
+  refresh();
+  openBot(name);
+}
+
+document.addEventListener('click', (e) => {
+  const el = e.target.closest('[data-cardgame]');
+  if (el && !el.disabled) cardGameButton(el);
+});
 
 function showAddAccount() {
   modal(`

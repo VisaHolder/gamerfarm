@@ -76,14 +76,14 @@ public static partial class Commands {
 		new("selfcheck", "[account]", GroupPlaying, "Does a human-mode account look like a bot? A score out of 100 from what other people can see (hours on the profile, what its status shows, comments), with the setting that fixes each tell. Boost accounts are left out unless you name one.", "tells"),
 
 		new("cards", "[account]", GroupCards, "What is still left to farm, and about how long it will take."),
-		new("drops", "<account> [appID|next] [count|all] | <account> off", GroupCards,
-			"You pick a game and how many cards, and it goes first. On a human-mode account it's played in the normal sittings - the main game's share of them, with breaks and bedtime - until that many have dropped. On other accounts it's played non-stop until then. Without an appID, the next game with cards. Automatic card farming (\"When to farm cards\") needs no command."),
+		new("drops", "<account> [appID|next] [count|all] | <account> off | <account> skip [appID] [off] | <account> never|first <appID> [off]", GroupCards,
+			"You pick a game and how many cards, and it goes first. On a human-mode account it's played in the normal sittings - the main game's share of them, with breaks and bedtime - until that many have dropped. On other accounts it's played non-stop until then. Without an appID, the next game with cards. Automatic card farming (\"When to farm cards\") needs no command. 'drops <account> skip <appID>' leaves a game out of this farming run - if it's farming now, it stops and the next game goes on; it's back once the run ends (no cards left anywhere), on a restart, or with 'skip <appID> off'. 'drops <account> skip' lists the games left out. 'drops <account> never <appID>' adds a game to \"Never play these games\" and skips it now; 'drops <account> first <appID>' adds it to \"Farm these first\"; 'off' takes it off the list again. One game at a time - the rest of the list stays as it is."),
 		new("match", "[do]", GroupCards, "Swap duplicate trading cards between your own accounts so sets finish. Only swaps that help both sides, never a card already on an offer. Shows what it would trade; 'match do' sends the offers, and the other account accepts them by itself."),
 		new("sell", "<account> [preview|do|relist] [count]", GroupCards, "Spare trading cards on the market: 'preview' (the default) shows what it would list and what you'd get after Steam's fees - and, with buying cards on, games whose cards are worth more sold than the levels they'd make (buying cards sells those), 'do' lists them (5 by default), 'relist' takes down week-old listings the market has gone under. \"Deal with spare items\" does it by itself (see 'spare')."),
 		new("booster", "[account|all] | <account> <appIDs> | plan [account|all] | open [account|all] | open <account> do", GroupCards, "Gems, and which games can be made into booster packs now. With appIDs it makes those packs straight away; the \"Make booster packs\" setting does it by itself every day. 'booster plan' shows which game automatic would make a pack for next and why - cards held and missing, the pack's price, and roughly how many gems the next badge level takes. 'booster open' shows every sealed pack and whether it would be opened, and why (new, on the market, worth more sealed); 'booster open <account> do' opens those now and says what came out. \"Open booster packs\" does it by itself.", "boosters"),
 		new("spare", "preview [account|all] | on|off <account> | do <account>", GroupCards, "Spare items: 'spare preview' shows exactly what it would turn into gems or sell, and why - item by item, with today's caps and how many are still being priced; nothing it leaves alone. 'spare on <account>' turns it on (the same as the switch in its settings, after its preview), 'spare off <account>' turns it off. 'spare do <account>' does the next few now (only while it's on; on a human-mode account only in its day).", "gems"),
 		new("craft", "now <account> | preview <account>", GroupCards, "'craft now' looks at the account's badges now: crafts every finished set (or, with buying cards on, sells a set worth more than the levels it would buy) instead of waiting for the day's look. Human mode still waits for its own day. 'craft preview' shows each finished set, whether it would be crafted or sold, and why - it crafts and sells nothing."),
-		new("buy", "[account|all] | preview [account|all] | on|off|do <account>", GroupCards, "Buying missing cards: 'buy preview' shows exactly which cards it would buy next, for which badge, at what price, and the XP for the money - and buys nothing. Nothing is ever bought until it's turned on - the switch in the account's settings, after its preview, or 'buy on <account>'; then it buys by itself within its limits (a day's and a week's spending, never more than the wallet holds, only whole sets), and 'buy do <account>' buys the next ones now. 'buy off <account>' turns it off. Bare 'buy' says what each account has spent."),
+		new("buy", "[account|all] | preview [account|all] | on|off|do <account>", GroupCards, "Buying missing cards: 'buy preview' shows exactly which cards it would buy next, for which badge, at what price, and the XP for the money - and buys nothing. Nothing is ever bought until it's turned on - the switch in the account's settings, after its preview, or 'buy on <account>'; then it buys by itself within its limits (a day's and a week's spending, never more than the wallet holds, only whole sets), and 'buy do <account>' buys the next ones now. 'buy off <account>' turns it off. Bare 'buy' says what each account has spent - and, with 'How to buy' set to patient, each open buy order: the card, its bid, how long it has been open and when it's taken back."),
 		new("sets", "[account]", GroupCards, "The cheapest whole card sets on the market right now - for any game, played or owned or not (a badge can be crafted without the game) - with each set's price, its cards, and the XP for the money. With an account, only badges it can still level, priced in its wallet's currency. The set finder behind it reads the market a little at a time (up to 3,000 cards a day) while an account buys the cheapest full sets, and for a day after you type 'sets'; it says how much of the market it has looked at and when. Read-only: buying cards prices every card again on the market before it buys."),
 		new("addmoney", "<account> <amount>", GroupCards, "Before you add money to an account's Steam wallet: what that amount would buy now. 'addmoney new 100' says how many badge levels (and XP) 100 in its wallet currency buys at today's cheapest prices - with what's in the wallet already and less 'Always keep in the wallet' - the level it gets to, and how long buying takes at its 'Spend at most a day' and 'a week' (and human mode's pace). Nothing is bought; prices move, and every card is priced again right before it's bought.", "topup"),
 		new("levelup", "<account> <level> [buy [yes]] | <account> stop", GroupCards, "What reaching a Steam level would cost, at once from the prices already known: the badge levels missing, the ones its own sets make, and the cheapest levels to buy for the rest. 'buy' shows it as a level goal; 'buy yes' starts it - buying cards buys exactly those levels at its own pace, never over the total shown and a tenth, and stops at the level. 'stop' ends a goal.", "lvlup"),
@@ -3259,20 +3259,58 @@ public static partial class Commands {
 			return $"'{args[1]}' isn't a number from 'confirmations {bot.Name}' - or say all.";
 		}
 
+		return (await SettleConfirmationsAsync(bot.Name, items, picked, accept, p => Confirmations.ActAsync(bot, p, accept)).ConfigureAwait(false)).Text;
+	}
+
+	/// <summary>How a confirm or deny ended - for the chat buttons, which answer each one differently.</summary>
+	internal enum ConfirmOutcome {
+		Done,
+		Gone,
+		SteamError,
+		NoAccount
+	}
+
+	/// <summary>
+	/// 2.3.0: the end of 'confirm' and 'deny', shared with the Confirm and Deny buttons in the chats, so a press goes
+	/// through exactly what typing does: picked from a list read fresh just now, gone if it isn't on it any more, and
+	/// Steam's own answer said as it is. <paramref name="act"/> is <see cref="Confirmations.ActAsync"/> (a fake in the checks).
+	/// </summary>
+	internal static async Task<(ConfirmOutcome Outcome, string Text)> SettleConfirmationsAsync(string account, List<Confirmations.Item> items, List<Confirmations.Item> picked,
+		bool accept, Func<IReadOnlyList<Confirmations.Item>, Task<bool>> act) {
 		if (picked.Count == 0) {
-			return items.Count == 0
-				? new Said("{0}: nothing waiting to be confirmed", bot.Name).ToString()
-				: new Said("{0}: that one is gone - 'confirmations {0}' shows what's waiting now", bot.Name).ToString();
+			return (ConfirmOutcome.Gone, items.Count == 0
+				? new Said("{0}: nothing waiting to be confirmed", account).ToString()
+				: new Said("{0}: that one is gone - 'confirmations {0}' shows what's waiting now", account).ToString());
 		}
 
-		if (!await Confirmations.ActAsync(bot, picked, accept).ConfigureAwait(false)) {
-			return new Said("{0}: Steam didn't take it - try again", bot.Name).ToString();
+		if (!await act(picked).ConfigureAwait(false)) {
+			return (ConfirmOutcome.SteamError, new Said("{0}: Steam didn't take it - try again", account).ToString());
 		}
 
 		string what = string.Join(", ", picked.Select(static c => $"{c.TypeName} {c.Headline}".Trim()));
-		Log.Trade(accept ? new Said("confirmed: {0}", what) : new Said("denied: {0}", what), bot.Name, good: accept);
+		Log.Trade(accept ? new Said("confirmed: {0}", what) : new Said("denied: {0}", what), account, good: accept);
 
-		return accept ? new Said("{0}: confirmed {1}", bot.Name, what).ToString() : new Said("{0}: denied {1}", bot.Name, what).ToString();
+		return (ConfirmOutcome.Done, accept ? new Said("{0}: confirmed {1}", account, what).ToString() : new Said("{0}: denied {1}", account, what).ToString());
+	}
+
+	/// <summary>
+	/// 2.3.0: a Confirm or Deny button pressed in a chat. The button names one confirmation by its id and nonce (the
+	/// message it sits under showed it - the list a typed number answers to), and the rest is 'confirm' itself.
+	/// </summary>
+	internal static async Task<(ConfirmOutcome Outcome, string Text)> AnswerConfirmationByIdAsync(BotManager mgr, string account, ulong id, ulong nonce, bool accept, CancellationToken ct) {
+		if (mgr.Get(account) is not { } bot) {
+			return (ConfirmOutcome.NoAccount, NoSuchAccount(mgr, account));
+		}
+
+		(bool ok, string error, List<Confirmations.Item> items) = await Confirmations.ListAsync(bot, ct, fresh: true).ConfigureAwait(false);
+
+		if (!ok) {
+			return (ConfirmOutcome.SteamError, new Said("{0}: couldn't read the confirmations - {1}", bot.Name, error).ToString());
+		}
+
+		List<Confirmations.Item> picked = [.. items.Where(c => (c.Id == id) && (c.Nonce == nonce))];
+
+		return await SettleConfirmationsAsync(bot.Name, items, picked, accept, p => Confirmations.ActAsync(bot, p, accept, ct)).ConfigureAwait(false);
 	}
 
 	/// <summary>
@@ -3907,6 +3945,10 @@ public static partial class Commands {
 			return string.Join(Environment.NewLine, [
 				"drops <account> [appID|next] [count|all]   you pick the game and how many cards - it goes first",
 				"drops <account> off                        stop early and go back to normal",
+				"drops <account> skip <appID> [off]         leave a game out of this run (off: back in)",
+				"drops <account> skip                       the games left out of this run",
+				"drops <account> never <appID> [off]        add a game to \"Never play these games\" (off: take it off)",
+				"drops <account> first <appID> [off]        add a game to \"Farm these first\" (off: take it off)",
 				"  drops new 460920 2       2 cards from Steep first, then back to the usual mix",
 				"  drops new                every card left in the next game with cards",
 				"  drops new next 1         1 card from whatever has cards next",
@@ -3943,6 +3985,14 @@ public static partial class Commands {
 
 		if (BotManager.ModuleOf<CardFarmer>(bot) is not { } farmer) {
 			return $"{bot.Name} has no card farmer running.";
+		}
+
+		if ((args.Length > 1) && args[1].Equals("skip", StringComparison.OrdinalIgnoreCase)) {
+			return DropsSkip(bot, farmer, args[2..]);
+		}
+
+		if ((args.Length > 1) && (args[1].ToLowerInvariant() is "never" or "first")) {
+			return DropsList(bot, farmer, args[1].Equals("never", StringComparison.OrdinalIgnoreCase), args[2..]);
 		}
 
 		// [appID|next] then [count|all], both optional. Two bare numbers read as appID then count.
@@ -4018,6 +4068,106 @@ public static partial class Commands {
 		return $"{bot.Name}: {game} until {want} card(s) drop - about {Fmt.Rough(estimate)}"
 			+ (delay > TimeSpan.Zero ? $", starting in ~{Fmt.Hm((int) Math.Ceiling(delay.TotalMinutes))}" : "")
 			+ $". It stops by itself after {Fmt.Rough((int) cap.TotalMinutes)} if the drops don't come; 'drops {bot.Name} off' stops it now.";
+	}
+
+	/// <summary>
+	/// 'drops &lt;account&gt; skip [appID] [off]': leave a game out of this farming run, or put it back; bare, the games left out.
+	/// </summary>
+	internal static string DropsSkip(Bot bot, CardFarmer farmer, string[] args) {
+		if (args.Length == 0) {
+			IReadOnlyCollection<uint> skipped = farmer.Skipped;
+
+			return skipped.Count == 0
+				? $"{bot.Name}: no game is left out of this run. 'drops {bot.Name} skip <appID>' leaves one out."
+				: $"{bot.Name}: left out of this run - {string.Join(", ", skipped.Select(static a => $"{GameNames.Of(a)} ({a})"))}. 'drops {bot.Name} skip <appID> off' puts one back.";
+		}
+
+		if (!uint.TryParse(args[0], NumberStyles.None, CultureInfo.InvariantCulture, out uint app) || (app == 0)) {
+			return $"'{args[0]}' is not an appID - it's the number in a game's store URL.";
+		}
+
+		string game = GameNames.Of(app);
+
+		if ((args.Length > 1) && args[1].Equals("off", StringComparison.OrdinalIgnoreCase)) {
+			if (!farmer.Unskip(app)) {
+				return $"{bot.Name}: {game} wasn't left out.";
+			}
+
+			Log.Info(new Said("{0} is back in this farming run", game), bot.Name);
+
+			return $"{bot.Name}: {game} is back in this farming run.";
+		}
+
+		if (farmer.Skipped.Contains(app)) {
+			return $"{bot.Name}: {game} is already left out of this run.";
+		}
+
+		if (!farmer.Queue.Any(g => (g.AppId == app) && (g.CardsRemaining > 0))) {
+			return $"{bot.Name}: {game} has no cards left to farm, as of its last look at the badge pages.";
+		}
+
+		if (!farmer.Skip(app)) {
+			return $"{bot.Name}: {game} is already left out of this run.";
+		}
+
+		Log.Info(new Said("skipping {0} for this farming run", game), bot.Name);
+
+		return $"{bot.Name}: {game} is left out of this farming run. It's back once the run ends, on a restart, or with 'drops {bot.Name} skip {app} off'.";
+	}
+
+	/// <summary>
+	/// 'drops &lt;account&gt; never|first &lt;appID&gt; [off]': one game onto (or off) "Never play these games" or "Farm these first" -
+	/// the list read and written under the account's settings lock, so two at once both stay and nothing else on it changes.
+	/// Never also skips it now. The dashboard's card list buttons.
+	/// </summary>
+	internal static string DropsList(Bot bot, CardFarmer? farmer, bool never, string[] args) {
+		SettingDef def = Settings.FindBot(never ? nameof(BotConfig.BlacklistedGames) : nameof(BotConfig.PriorityGames))!;
+
+		if (args.Length == 0) {
+			return $"drops {bot.Name} {(never ? "never" : "first")} <appID> [off]";
+		}
+
+		if (!uint.TryParse(args[0], NumberStyles.None, CultureInfo.InvariantCulture, out uint app) || (app == 0)) {
+			return $"'{args[0]}' is not an appID - it's the number in a game's store URL.";
+		}
+
+		bool off = (args.Length > 1) && args[1].Equals("off", StringComparison.OrdinalIgnoreCase);
+		string game = GameNames.Of(app);
+		bool changed;
+
+		lock (bot.CfgGate) {
+			// A new list, not the saved one changed in place: other threads read it without the lock.
+			List<uint> list = [.. never ? bot.Cfg.BlacklistedGames : bot.Cfg.PriorityGames];
+			changed = off ? list.Remove(app) : !list.Contains(app);
+
+			if (changed && !off) {
+				list.Add(app);
+			}
+
+			if (changed) {
+				if (never) {
+					bot.Cfg.BlacklistedGames = list;
+				} else {
+					bot.Cfg.PriorityGames = list;
+				}
+
+				Settings.Follow(bot.Cfg, [def.Name]);
+				ConfigStore.SaveBot(bot.Name, bot.Cfg);
+			}
+		}
+
+		if (changed) {
+			ApplyBotSideEffects(bot, def);
+		}
+
+		// Never play it means not in this run either.
+		if (never && !off && (farmer != null) && farmer.Queue.Any(g => g.AppId == app)) {
+			farmer.Skip(app);
+		}
+
+		return !changed
+			? (off ? $"{bot.Name}: {game} isn't on \"{def.Label}\"." : $"{bot.Name}: {game} is already on \"{def.Label}\".")
+			: off ? $"{bot.Name}: {game} is off \"{def.Label}\"." : $"{bot.Name}: {game} is on \"{def.Label}\" now.";
 	}
 
 	private static async Task<string> CheevoAsync(BotManager mgr, string[] args) {
@@ -5757,6 +5907,11 @@ public static partial class Commands {
 
 			foreach (FarmTarget g in farmer.Queue.Take(15)) {
 				sb.AppendLine($"    {g.CardsRemaining,3} card(s)  {g.HoursPlayed,6:0.0}h  {g.GameName}");
+			}
+
+			// Not in the counts or the estimate above: left out of this run ('drops <account> skip').
+			if (farmer.SkippedGames is { Count: > 0 } skipped) {
+				sb.AppendLine($"    left out of this run: {string.Join(", ", skipped.Select(static g => $"{g.GameName} ({g.CardsRemaining})"))}");
 			}
 		}
 

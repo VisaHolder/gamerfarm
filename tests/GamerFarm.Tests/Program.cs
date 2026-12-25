@@ -1224,6 +1224,21 @@ await PriceChangeChecks.RunAsync(Check);
 await BuyActionChecks.RunAsync(Check);
 await SaleVoteChecks.RunAsync(Check);
 
+// ── 2.2.3: wallet codes on the store, the drop wait learned per account, "all cards done" sent once (see WalletDropsChecks) ──
+await WalletDropsChecks.RunAsync(Check);
+
+// ── 2.2.3: "Most valuable cards first", and the dashboard card list's buttons (see CardOrderChecks) ─────────────────────
+await CardOrderChecks.RunAsync(Check);
+
+// ── 2.3.1: copying a friend's achievement order and timing (see FriendOrderChecks) ────────────────────────────────────────
+await FriendOrderChecks.RunAsync(Check);
+
+// ── 2.3.0: price history and patient buy orders (see PatientBuyChecks) ─────────────────────────────────────────────────
+await PatientBuyChecks.RunAsync(Check);
+
+// ── 2.3.0: Confirm and Deny buttons in Telegram and Discord alerts (see ChatButtonChecks) ─────────────────────────────────
+await ChatButtonChecks.RunAsync(Check);
+
 // ── 2.1.8: the dashboard's Market page - listings and a price changed where it stands (see MarketPageChecks) ─────────────
 await MarketPageChecks.RunAsync(Check);
 

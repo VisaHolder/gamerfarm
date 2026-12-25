@@ -12,6 +12,10 @@ namespace GamerFarm.Modules;
 /// Some games are set slower - an hour is common. So the estimate starts at
 /// 30 minutes and learns from the drops it actually sees: each game farmed gets its own pace, and the account's
 /// running average (kept across restarts) stands in for the games not farmed yet.
+///
+/// 2.2.3: two more things about the account, kept in the same file. Whether cards drop here without the wait before a
+/// game can drop (<see cref="NoDropWait"/>), learned from a card that dropped before the wait was up. And whether the
+/// account has run out of cards (<see cref="NoteOutOfCards"/>), so "all cards done" is sent once each time it does.
 /// </remarks>
 internal sealed class CardPace(string bot) {
 	public const double SteamDefaultMinutes = 30;
@@ -20,7 +24,9 @@ internal sealed class CardPace(string bot) {
 	private readonly Lock _gate = new();
 	private Saved? _saved;
 
-	private sealed record Saved(double MinutesPerCard, int Drops);
+	/// <param name="NoDropWait">2.2.3: a card has dropped here before the wait was up - this account needs no wait.</param>
+	/// <param name="OutOfCards">2.2.3: true once the account has run out of cards, false while it has some, null until known.</param>
+	private sealed record Saved(double MinutesPerCard, int Drops, bool NoDropWait = false, bool? OutOfCards = null);
 
 	private string PathFor => Path.Combine(ConfigStore.ConfigDir, "state", $"cardpace-{bot}.json");
 
@@ -61,8 +67,60 @@ internal sealed class CardPace(string bot) {
 			_games[appId] = _games.TryGetValue(appId, out double had) ? Blend(had, each) : each;
 
 			Saved now = Load();
-			_saved = new Saved(now.Drops == 0 ? each : Blend(now.MinutesPerCard, each), now.Drops + cards);
+			_saved = now with { MinutesPerCard = now.Drops == 0 ? each : Blend(now.MinutesPerCard, each), Drops = now.Drops + cards };
 			Save(_saved);
+		}
+	}
+
+	/// <summary>2.2.3: a card has dropped on this account before the wait was up, so it needs no wait at all.</summary>
+	public bool NoDropWait {
+		get {
+			lock (_gate) {
+				return Load().NoDropWait;
+			}
+		}
+	}
+
+	/// <summary>A card dropped before the wait was up. True the first time - the moment it's learned.</summary>
+	public bool LearnNoDropWait() {
+		lock (_gate) {
+			Saved now = Load();
+
+			if (now.NoDropWait) {
+				return false;
+			}
+
+			_saved = now with { NoDropWait = true };
+			Save(_saved);
+
+			return true;
+		}
+	}
+
+	/// <summary>
+	/// The wait before a game can drop cards on this account. The setting when it isn't the default - your own value is
+	/// always kept, 0 included. At the default: 0 once a card has dropped here before the wait was up.
+	/// </summary>
+	public static float DropWait(float setting, bool noDropWait) =>
+		noDropWait && (Math.Abs(setting - BotConfig.DefaultHoursUntilCardDrops) < 0.001f) ? 0 : setting;
+
+	/// <summary>
+	/// The badge pages were read: <paramref name="outNow"/> when no card drops are left. True only when the account has
+	/// just run out - it had cards at the last read. Not at every read after, and not the first time it's ever looked
+	/// (an account that had nothing to farm when it was added never "ran out").
+	/// </summary>
+	public bool NoteOutOfCards(bool outNow) {
+		lock (_gate) {
+			Saved now = Load();
+
+			if (now.OutOfCards == outNow) {
+				return false;
+			}
+
+			_saved = now with { OutOfCards = outNow };
+			Save(_saved);
+
+			return outNow && (now.OutOfCards == false);
 		}
 	}
 

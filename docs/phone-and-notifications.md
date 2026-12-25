@@ -84,6 +84,50 @@ works with a `/` in front: `/cards`, `/offers`, `/trade accept myaccount 4`, `/2
 `/remove <account>` and `/exit` need `confirm` on the end (`/remove farm1 confirm`, `/exit confirm`), because
 gamer.farm can't be started again from Telegram.
 
+### Confirm and Deny buttons
+
+When an alert says a trade or a market listing waits for a confirmation, a few seconds later you also get one message
+per confirmation waiting on that account, with **Confirm** and **Deny** buttons. No need to type
+`/confirm myaccount 3`.
+
+- **Telegram:** the buttons come in your connected private chat. Not in a group.
+- **Discord:** the buttons come in a private chat with your own bot (see *Discord commands* above). The webhook
+  can't carry buttons that work, so it keeps posting the alerts as before. If your Discord doesn't take private
+  messages from the bot (no server in common, or private messages turned off), no buttons arrive there.
+
+A press does exactly what typing `confirm` or `deny` does. It reads the account's list fresh from Steam first. Then the
+message changes to say how it went:
+
+| What happened | The message says |
+|---|---|
+| Done | *Confirmed by you at 14:02* (or *Denied*), and the buttons go |
+| Already handled in the Steam app, on the dashboard, or gone | *Already gone*, and the buttons go |
+| Steam refused it or didn't answer | *Not done at 14:02* with Steam's reason. The buttons stay, so press again |
+| Pressed twice quickly | It's done once. The second press gets *Already on it* |
+| Pressed again later, or in the other chat | *Already done*, with what the first press did |
+| An old button (over 1 day, or from before gamer.farm restarted) | *This button has run out*. Send `/confirmations` instead |
+
+Only you can press them: the same check as typed commands (your connected Telegram chat, your connected Discord
+account, and *Take commands from Telegram* or *Discord* on). Anyone else gets "Only the owner of this gamer.farm can
+use these buttons" and nothing happens.
+
+Good to know:
+
+- Only for accounts whose authenticator is in gamer.farm. Without it, gamer.farm can't confirm anything, so the alert
+  stays text only. An account with its authenticator here confirms most of its own offers and listings by itself, so
+  the buttons mostly come for the ones it leaves to you on purpose (a swap with a stranger, an add-on's accept).
+- Only trades, market listings and new market prices. Never an account change like a new phone number or API key.
+- Each confirmation gets buttons once, and at most 5 at a time. The rest is a line saying `/confirmations myaccount`,
+  and they get their buttons with the next alert. One that couldn't be sent (Telegram down, say) is tried again then too.
+- On Telegram, when several accounts alert at once, their messages go one at a time, about a second apart. If Telegram
+  says to slow down, gamer.farm waits as long as it asks.
+- A button holds only a short random code. The account and the confirmation stay on your PC.
+- The alert kind must be switched on (*Send trades*, or *Send problems that need you* for listings).
+
+| Setting | What it does | Default |
+|---|---|---|
+| *Confirm and Deny buttons in alerts* (Show advanced) | Sends the buttons. Off: alerts stay text only | on |
+
 ### What gets sent
 
 `notify test` (or *Send a test message*) checks both. `notify` shows what's set up, whether the Discord bot is
@@ -92,7 +136,7 @@ switch for each kind, under Show advanced:
 
 | Switch | Default |
 |---|---|
-| Send card drops and badges | on |
+| Send card drops and badges (also "all cards farmed", once each time an account runs out) | on |
 | Send free games, items and gifts | on |
 | Send trades | on |
 | Send problems that need you | on |

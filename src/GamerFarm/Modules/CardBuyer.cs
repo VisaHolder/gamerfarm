@@ -43,7 +43,8 @@ public static class CardMarket {
 	public const uint SteamItems = 753;
 
 	/// <summary>A card's sell side: the cheapest price, how many are listed, and each price with its count, cheapest first.</summary>
-	public sealed record Book(long Lowest, int Currency, int Listings, IReadOnlyList<(long Price, int Count)> Levels) {
+	/// <param name="HighestBid">2.3.0: the highest buy order on the card now (amtMaxBuyOrder), in the same money; 0 when none or not said.</param>
+	public sealed record Book(long Lowest, int Currency, int Listings, IReadOnlyList<(long Price, int Count)> Levels, long HighestBid = 0) {
 		/// <summary>What the second-cheapest card costs - the cheapest again when two or more are listed at it.</summary>
 		public long Second {
 			get {
@@ -114,8 +115,21 @@ public static class CardMarket {
 				lowest = levels[0].Item1;
 			}
 
+			// 2.3.0: the buy side's top - amtMaxBuyOrder, or the dearest of rgCompactBuyOrders (price and count in turn).
+			long highest = Math.Max(0, Num(d, "amtMaxBuyOrder"));
+
+			if ((highest <= 0) && d.TryGetProperty("rgCompactBuyOrders", out JsonElement bids) && (bids.ValueKind == JsonValueKind.Array)) {
+				long[] b = [.. bids.EnumerateArray().Select(static e => e.ValueKind == JsonValueKind.Number && e.TryGetInt64(out long v) ? v : -1)];
+
+				for (int i = 0; i + 1 < b.Length; i += 2) {
+					if ((b[i] > 0) && (b[i + 1] > 0)) {
+						highest = Math.Max(highest, b[i]);
+					}
+				}
+			}
+
 			return new Book(listings > 0 ? Math.Max(0, lowest) : 0, (int) Math.Clamp(Num(d, "eCurrency"), 0, int.MaxValue),
-				listings > 0 ? listings : levels.Sum(static l => l.Item2), levels);
+				listings > 0 ? listings : levels.Sum(static l => l.Item2), levels, highest);
 		} catch (JsonException) {
 			return null;
 		}
@@ -341,7 +355,10 @@ public enum BuyResult {
 	/// Waiting for the owner to confirm it in the Steam app (no authenticator here). Nothing is bought until the order is
 	/// sent again with the confirmation, the way Steam's market page does; counted as spent until then.
 	/// </summary>
-	Waiting
+	Waiting,
+
+	/// <summary>2.3.0: a patient buy order placed and still open on the market, nothing bought yet - its id is in the answer.</summary>
+	Open
 }
 
 /// <summary>A purchase still to send: the card, its price (the buyer's, fees in), the tax on the fee, and the wallet it's paid from.</summary>
@@ -354,7 +371,12 @@ public sealed record BuyOrder(uint App, string Hash, long Price, long Tax, CardM
 public sealed record BuyAnswer(BuyResult Result, long Paid, string Message = "", string? Order = null, string? Confirm = null, bool Leftover = false);
 
 /// <summary>1.8.2: one of the account's open buy orders, as the market's front page lists it: its id, the card, the price per card (-1: not read) and how many.</summary>
-public sealed record OpenBuyOrder(string Id, string Hash, long Price, int Quantity);
+/// <param name="Remaining">2.3.0: how many it still has to buy (quantity_remaining; -1 when not said).</param>
+/// <param name="Currency">2.3.0: the wallet currency it's in (0 when not said).</param>
+public sealed record OpenBuyOrder(string Id, string Hash, long Price, int Quantity, int Remaining = -1, int Currency = 0) {
+	/// <summary>2.3.0: what it can still spend: its price for each card still to buy.</summary>
+	public long Holds => Price * Math.Max(0, Remaining >= 0 ? Remaining : Quantity);
+}
 
 /// <summary>What buying cards needs from Steam. A fake in the tests - no test ever reaches Steam.</summary>
 public interface ICardMarket {
@@ -435,6 +457,30 @@ public interface ICardMarket {
 	/// known (or not known here): foil cards aren't weighed then.
 	/// </summary>
 	Task<IReadOnlyDictionary<uint, int>?> FoilLevelsAsync(CancellationToken ct) => Task.FromResult<IReadOnlyDictionary<uint, int>?>(null);
+
+	/// <summary>
+	/// 2.3.0: a card's sale history in <paramref name="currency"/> (Steam's signed-in pricehistory), kept a few hours. Null when
+	/// it couldn't be read (or isn't known here): nothing is decided on it then.
+	/// </summary>
+	Task<PriceHistory?> HistoryAsync(string hash, int currency, CancellationToken ct) => Task.FromResult<PriceHistory?>(null);
+
+	/// <summary>
+	/// 2.3.0, a patient buy order: one card at the order's price, left open on the market. Spends money once it fills.
+	/// <paramref name="placed"/> hears the order's id the moment Steam gives it. Open, Bought (filled at once), Refused,
+	/// NotSent, Gone, Waiting (Steam wants it confirmed in the Steam app - nothing went in) or Unsure.
+	/// </summary>
+	Task<BuyAnswer> PlaceBidAsync(BuyOrder order, Action<string>? placed, CancellationToken ct) =>
+		Task.FromResult(new BuyAnswer(BuyResult.NotSent, 0, "patient buy orders aren't known here"));
+
+	/// <summary>
+	/// 2.3.0: the account's open buy orders for patient buy orders - only from the market's own query (QueryMyBuyOrders), read
+	/// whole. Null when it couldn't be read for certain (or isn't known here): then nothing is taken for gone, taken back or
+	/// placed that round. Never the front page behind it, which on the rebuilt market shows no orders at all.
+	/// </summary>
+	Task<IReadOnlyList<OpenBuyOrder>?> PatientOrdersAsync(CancellationToken ct) => Task.FromResult<IReadOnlyList<OpenBuyOrder>?>(null);
+
+	/// <summary>2.3.0: a patient buy order's status, only asked - never taken back. Null when Steam didn't say.</summary>
+	Task<SteamCardMarket.OrderStatus?> BidStatusAsync(string orderId, string hash, CancellationToken ct) => Task.FromResult<SteamCardMarket.OrderStatus?>(null);
 }
 
 /// <summary>
@@ -1099,8 +1145,13 @@ public sealed class BuyPlan {
 			: packsBought.Contains(app) ? ($"{game}: the booster packs it bought are opened first", $"{game}: the booster packs it bought are opened first - then what's still missing is bought")
 			: null;
 
+		// 2.3.0: a card with a patient buy order open: its set waits for that order (filled, or taken back after its days).
+		HashSet<string> bidCards = ledger.BidCards;
+
 		(string Skip, string Note)? Pending(string game, IEnumerable<string> cards) =>
-			cards.FirstOrDefault(pendingCards.Contains) is { } asked
+			cards.FirstOrDefault(bidCards.Contains) is { } bidding
+				? ($"{game}: a patient buy order for {new BuyCard(bidding, 0).Name} is open", $"{game}: a patient buy order for {new BuyCard(bidding, 0).Name} is open - the set waits for it")
+			: cards.FirstOrDefault(pendingCards.Contains) is { } asked
 				? ($"{game}: {new BuyCard(asked, 0).Name} was asked for and Steam hasn't said yet whether it was bought", $"{game}: waiting to hear whether {new BuyCard(asked, 0).Name} was bought - not asked for again")
 				: null;
 
@@ -1665,7 +1716,7 @@ public sealed class BuyPlan {
 /// whether the owner has turned it on (its go-ahead). Both in config/state/buy-&lt;account&gt;.json, beside the account's
 /// spending, never in its settings: a settings file or a backup can't bring the go-ahead with it.
 /// </summary>
-public sealed class BuyLedger(string path) {
+public sealed partial class BuyLedger(string path) {
 	/// <param name="At">When, on Steam's clock.</param>
 	/// <param name="Pending">Not known yet whether it was bought: counted as spent, at the order's price, until a look finds out.</param>
 	/// <param name="Order">The buy order's id, once Steam gave one - the only orders a look ever takes back.</param>
@@ -1743,6 +1794,9 @@ public sealed class BuyLedger(string path) {
 
 		/// <summary>1.8.2: the level goal under way - null when none.</summary>
 		public LevelGoal? Goal { get; set; }
+
+		/// <summary>2.3.0: patient buy orders open on the market (<see cref="Bid"/>).</summary>
+		public List<Bid> Bids { get; set; } = [];
 	}
 
 	private List<Entry>? _entries;
@@ -1875,12 +1929,15 @@ public sealed class BuyLedger(string path) {
 		}
 	}
 
-	/// <summary>What was spent since then, pending purchases included. An unreadable list counts as everything spent.</summary>
+	/// <summary>
+	/// What was spent since then, pending purchases included. An unreadable list counts as everything spent. 2.3.0: and the
+	/// money patient buy orders still open could spend (<see cref="HeldInBids"/>) - in every window, as it could go any minute.
+	/// </summary>
 	public long SpentSince(DateTime utc) {
 		lock (_gate) {
 			List<Entry> all = Load();
 
-			return _unreadable ? long.MaxValue / 4 : all.Where(e => e.At >= utc).Sum(static e => e.Cents);
+			return _unreadable ? long.MaxValue / 4 : all.Where(e => e.At >= utc).Sum(static e => e.Cents) + HeldLocked();
 		}
 	}
 
@@ -2255,7 +2312,7 @@ public sealed class BuyLedger(string path) {
 		try {
 			Directory.CreateDirectory(Path.GetDirectoryName(path)!);
 			AtomicFile.Write(path, JsonSerializer.Serialize(new Stored { Ok = _ok, Entries = _entries ?? [], Sold = _sold, Waits = _waits, Crafts = _crafts, Lows = _lows,
-				OkDayNoLimit = _okDayNoLimit, OkWeekNoLimit = _okWeekNoLimit, Goal = _goal }));
+				OkDayNoLimit = _okDayNoLimit, OkWeekNoLimit = _okWeekNoLimit, Goal = _goal, Bids = _bids }));
 			_onDisk = true;
 
 			return true;
@@ -2286,6 +2343,7 @@ public sealed class BuyLedger(string path) {
 			_okDayNoLimit = read?.OkDayNoLimit;
 			_okWeekNoLimit = read?.OkWeekNoLimit;
 			_goal = read?.Goal;
+			_bids = [.. (read?.Bids ?? []).Where(static b => (b != null) && !string.IsNullOrEmpty(b.Key)).Select(static b => b.Card == null ? b with { Card = "" } : b)];
 			_ok = read?.Ok ?? false;
 		} catch (Exception e) {
 			// A list that can't be read counts the week as already spent, rather than nothing spent - and no go-ahead.
@@ -2325,7 +2383,7 @@ public sealed class BuyLedger(string path) {
 /// waiting ones are done. What it buys is ranked
 /// by what the next badge level costs, cheapest first; games automatic booster packs is working on are left to the packs.
 /// </remarks>
-public sealed class CardBuyer(Bot bot, ICardMarket? market = null, ICardSwaps? swaps = null, Func<CancellationToken, Task<DateTime>>? clock = null) : BotModule(bot) {
+public sealed partial class CardBuyer(Bot bot, ICardMarket? market = null, ICardSwaps? swaps = null, Func<CancellationToken, Task<DateTime>>? clock = null) : BotModule(bot) {
 	/// <summary>How a look was asked for.</summary>
 	public enum Mode {
 		/// <summary>'buy preview': read only, whatever the settings say.</summary>
@@ -2339,7 +2397,7 @@ public sealed class CardBuyer(Bot bot, ICardMarket? market = null, ICardSwaps? s
 	}
 
 	/// <summary>What one look came to.</summary>
-	public sealed class Result {
+	public sealed partial class Result {
 		public BuyPlan? Plan { get; set; }
 
 		/// <summary>Cards really bought, with what each cost.</summary>
@@ -2689,6 +2747,19 @@ public sealed class CardBuyer(Bot bot, ICardMarket? market = null, ICardSwaps? s
 						Log.Debug(new Said("couldn't look at buying cards: {0}", Log.Describe(e)), Bot.Name);
 						Timer.LookAt(DateTime.UtcNow + Rng.Minutes(45, 90));
 					}
+				}
+			}
+
+			// 2.3.0: patient buy orders open: asked about every hour or so between looks - filled, taken back after their days,
+			// moved up a step a day.
+			if (Bot.IsOnline && Bot.Web.Ready && !Bot.Paused && BidsDue(DateTime.UtcNow)) {
+				try {
+					await BidRoundAsync(ct).ConfigureAwait(false);
+				} catch (OperationCanceledException) when (ct.IsCancellationRequested) {
+					throw;
+				} catch (Exception e) {
+					Log.Debug(new Said("couldn't look at buying cards: {0}", Log.Describe(e)), Bot.Name);
+					_nextBids = DateTime.UtcNow + Rng.Minutes(30, 60);
 				}
 			}
 
@@ -3376,6 +3447,11 @@ public sealed class CardBuyer(Bot bot, ICardMarket? market = null, ICardSwaps? s
 		// Purchases waiting for the owner's phone: sent again (or let go after a day).
 		unsure |= !ct.IsCancellationRequested && await ResumePhoneAsync(ct, resume, result).ConfigureAwait(false);
 
+		// 2.3.0: patient buy orders - filled, cancelled on Steam, taken back after their days, moved up a step.
+		if (!ct.IsCancellationRequested && (Ledger.Bids.Count > 0)) {
+			unsure |= await BidsLockedAsync(ct, result).ConfigureAwait(false);
+		}
+
 		// Still not said by Steam: the inventory decides, if the card has come.
 		if (unsure && (await ProveAsync(justBought: false, ct).ConfigureAwait(false) is int proven and > 0) && (result != null)) {
 			result.Proven += proven;
@@ -3586,7 +3662,8 @@ public sealed class CardBuyer(Bot bot, ICardMarket? market = null, ICardSwaps? s
 			return 0;
 		}
 
-		HashSet<string> known = new(Ledger.All.Select(static e => e.Order).OfType<string>(), StringComparer.Ordinal);
+		// 2.3.0: a patient buy order's own order is never taken for a leftover.
+		HashSet<string> known = new(Ledger.All.Select(static e => e.Order).Concat(Ledger.Bids.Select(static b => b.Order)).OfType<string>(), StringComparer.Ordinal);
 		HashSet<string> taken = new(StringComparer.Ordinal);
 		int settled = 0;
 
@@ -3741,6 +3818,18 @@ public sealed class CardBuyer(Bot bot, ICardMarket? market = null, ICardSwaps? s
 
 				return true;
 			}
+		}
+
+		// 2.3.0: no card of the set at a spike well over what it sold for in the last 30 days - the set waits, the next may go.
+		if (await SpikeAsync(step, currency, ct).ConfigureAwait(false) is { } spike) {
+			result.Problem = spike;
+
+			return true;
+		}
+
+		// 2.3.0: "How to buy" patient - a buy order a little under the cheapest for each card, left open on the market.
+		if (Patient(Bot.Cfg)) {
+			return await BidStepAsync(step, currency, result, ct).ConfigureAwait(false);
 		}
 
 		int got = 0, onPhone = 0;

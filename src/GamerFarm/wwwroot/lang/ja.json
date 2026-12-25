@@ -1,5 +1,11 @@
 {
   "ui": {
+    "Steam says this is a wallet code - adding it to this account's wallet": "Steam によるとこれはウォレットコードです - このアカウントのウォレットに追加します",
+    "wallet code: {0}": "ウォレットコード: {0}",
+    "wallet code not added: {0}": "ウォレットコードを追加できませんでした: {0}",
+    "added a queued wallet code to the wallet  ({0} left in the queue)": "キューのウォレットコードをウォレットに追加しました  (キューに残り {0} 件)",
+    "all cards farmed - no card drops left on this account": "すべてのカードを入手しました - このアカウントでドロップするカードはもうありません",
+    "cards drop on this account without the {0}-hour wait - it skips the wait from now on": "このアカウントでは {0} 時間待たずにカードがドロップします - 今後は待ちません",
     "Set - fine at home, but too short for away from home (that needs {0} or more characters).": "設定済み - 自宅では使えますが、外出先には短すぎます ({0} 文字以上が必要です)。",
     "couldn't note the levelling figures: {0}": "レベル上げの数値を記録できませんでした: {0}",
     "+{0} XP (level {1} -> {2})": "+{0} XP (レベル {1} -> {2})",
@@ -3627,7 +3633,50 @@
     "Steam Replay: off (Sale events → Claim the Steam Replay badge)": "Steam Replay: オフ (セールイベント → Steam Replay のバッジを獲得)",
     "Steam Replay {0}: badge claimed": "Steam Replay {0}: バッジを獲得しました",
     "Steam Replay {0}: already claimed": "Steam Replay {0}: 獲得済みです",
-    "Steam Replay {0}: Steam showed the sign-in page": "Steam Replay {0}: Steam がサインインページを表示しました"
+    "Steam Replay {0}: Steam showed the sign-in page": "Steam Replay {0}: Steam がサインインページを表示しました",
+    "{0} is back in this farming run": "{0} をこの回の収集に戻しました",
+    "skipping {0} for this farming run": "{0} をこの回の収集から外します",
+    "skipped {0} for this run": "{0} をこの回は飛ばしました",
+    "playing now": "プレイ中",
+    "skipped this run": "この回は飛ばし中",
+    "farm first": "先に集める",
+    "Put back": "戻す",
+    "Back in this farming run.": "この回の収集に戻ります。",
+    "Skip now": "今は飛ばす",
+    "Leaves this game out of this farming run. If it is farming now, the next game goes on.": "このゲームをこの回の収集から外します。いま集めている最中なら、次のゲームに移ります。",
+    "Never": "除外",
+    "Adds it to \"Never play these games\" and leaves it out of this run.": "「このゲームはプレイしない」に加え、この回の収集からも外します。",
+    "Farm first": "先に集める",
+    "Adds it to \"Farm these first\".": "「先に集めるゲーム」に加えます。",
+    "About how much farming this game has left: its cards at this account's pace, and any playtime it still needs before cards drop.": "このゲームの残りのおおよその時間です。このアカウントのペースでのカード分と、カードが出るまでにまだ必要なプレイ時間です。",
+    "Left": "残り",
+    "only skipped games have cards left ({0}) - 'drops {1} skip' lists them": "カードが残っているのは飛ばしたゲームだけです（{0}）- 'drops {1} skip' で一覧できます",
+    "skipped - nothing left in the playtime batch": "飛ばしました - プレイ時間をためるゲームはもうありません",
+    "{0}: copying a friend's achievement order": "{0}: フレンドの実績解除の順番をコピーしています",
+    "{0}: no friend's order to copy - rarity order": "{0}: コピーできるフレンドの順番がありません - レア度順",
+    "{0}: friend {1} finished it - copying their order": "{0}: フレンド {1} がクリア済み - その順番をコピーします",
+    "{0}: no friend's order to copy - rarity order ({1} asked: {2})": "{0}: コピーできるフレンドの順番がありません - レア度順 ({1} 人に確認: {2})",
+    "couldn't ask friends about {0}: {1}": "{0} についてフレンドに確認できませんでした: {1}",
+    "couldn't read the friends list: {0}": "フレンドリストを読めませんでした: {0}",
+    "{0}: {1} patient buy order(s) placed · {2} in all · taken back after {3} day(s) if nobody sells": "{0}: 気長な購入注文を {1} 件出しました · 合計 {2} · 誰も売らなければ {3} 日後に取り消します",
+    "buy order for {0} closed on Steam · nothing bought": "{0} の購入注文は Steam 側で閉じられました · 何も買っていません",
+    "buy order for {0} taken back · nothing bought": "{0} の購入注文を取り消しました · 何も買っていません",
+    "buy order for {0} moved up to {1}": "{0} の購入注文を {1} に引き上げました",
+    "its price over the last 7 days and today's are too far apart - kept": "過去 7 日間の価格と今日の価格が離れすぎています - 保持します",
+    "Only the owner of this gamer.farm can use these buttons.": "このボタンを使えるのはこの gamer.farm の持ち主だけです。",
+    "The buttons are turned off in Settings. Send /confirmations instead.": "ボタンは設定でオフになっています。代わりに /confirmations を送ってください。",
+    "Already on it - one moment.": "処理中です - 少々お待ちください。",
+    "Already done: {0}": "処理済み: {0}",
+    "Confirmed by you at {0}": "{0} にあなたが承認",
+    "Denied by you at {0}": "{0} にあなたが拒否",
+    "Not done at {0}: {1}": "{0} に処理できませんでした: {1}",
+    "Already gone - handled somewhere else or no longer waiting.": "もうありません - 別の場所で処理されたか、もう待っていません。",
+    "This button has run out. Send /confirmations to see what's waiting.": "このボタンは期限切れです。/confirmations を送ると待っているものが見られます。",
+    "... and {0} more - send /confirmations {1}": "... ほか {0} 件 - /confirmations {1} を送ってください",
+    "> {0} (pressed a button)": "> {0} (ボタンを押した)",
+    "Working on it...": "処理しています...",
+    "telegram: ignored a button pressed outside the connected chat": "telegram: 接続済みのチャット以外で押されたボタンを無視しました",
+    "discord bot: ignored a button pressed by someone who isn't the connected Discord account": "Discord ボット: 接続済みの Discord アカウント以外の人が押したボタンを無視しました"
   },
   "settings": {
     "BackupToTelegram": {
@@ -3964,8 +4013,8 @@
     },
     "FarmingOrder": {
       "label": "この順で集める",
-      "tip": "どのゲームから集めるかです。「残りカードの少ない順」はバッジが最も早くそろいます。「プレイ時間の長い順」はライブラリに加わる新しいプレイ時間が最も少なくなります。",
-      "choices": "0 プレイ時間の長い順 | 1 プレイ時間の短い順 | 2 残りカードの少ない順 | 3 残りカードの多い順 | 4 ランダム | 5 名前順"
+      "tip": "どのゲームから集めるかです。「残りカードの少ない順」はバッジが最も早くそろいます。「プレイ時間の長い順」はライブラリに加わる新しいプレイ時間が最も少なくなります。「カードの高い順」は、すでに読んでいるマーケット価格をもとに、カードが一番高く売れるゲームから集めます。たとえばカードが0.40で売れるゲームを0.05のゲームより先にします。各ゲームの価格は1日に1回まで、ゆっくり調べ、価格のわからないゲームは価格のあるゲームの後になります。",
+      "choices": "0 プレイ時間の長い順 | 1 プレイ時間の短い順 | 2 残りカードの少ない順 | 3 残りカードの多い順 | 4 ランダム | 5 名前順 | 6 カードの高い順"
     },
     "FarmOffline": {
       "label": "オフライン表示のまま集める",
@@ -4639,6 +4688,10 @@
       "label": "実際のプレイ時間でペース配分",
       "tip": "各ゲームが普通のプレイヤーでどのくらいかかるかを調べ（SteamSpy の公開データ。送るのはゲーム ID だけ）、実績のペースを合わせます。レア実績はそのゲームの速さで開き、章ごとに相応の時間が必要で、「クリア」はほぼ 1 周分を遊ぶまで来ません。"
     },
+    "AchievementCopyFriend": {
+      "label": "フレンドの順番をコピー",
+      "tip": "Steam のフレンドが解除した順番で、同じ長い間隔と短い間隔をこのアカウント自身のペースに合わせて、ゲームの実績を解除します。対象はゲームを 100% クリアし、プロフィールが公開で、解除が 1 日以上に分散しているフレンドだけです。確認するのは最大 8 人まで、数秒おきに、2 週間に 1 回です。そういうフレンドがいなければ、いつも通り多くの人が持つ実績から進めます。通常の待ち時間より速くなることはなく、ほかのルールもすべてそのままです。"
+    },
     "SendAroundHour": {
       "label": "アイテムを送る時刻",
       "tip": "送信する時刻。たとえば早朝です。その時間内のランダムな分に、「アイテムを送る間隔」が許す日に送ります。時刻を決めない: オンにした時から一定時間ごと。"
@@ -5196,6 +5249,35 @@
     "FarmWebAllowed": {
       "label": "farm.gamer.mom からこのダッシュボードを開けるようにする",
       "tip": "farm.gamer.mom の Web サイトが、この PC のブラウザーでこのダッシュボードを表示できるようにします。ブックマークするアドレスが 1 つで済みます。この PC の gamer.farm と直接通信し、gamer.mom を経由するものはありません。ブラウザーごとに最初に確認します: 6 文字のコードがページとここに表示され、このダッシュボードで許可します。そこからはほぼすべてができますが、アイテムを送り出すことや、アカウントのサインイン方法に触れることは決してできません。トレード、確認、アイテムの送信、Steam Guardコード、ログイン情報とシークレット、金額の上限、更新、アドオンはここだけです。オンの間は、アカウントの設定が済むと、トレイアイコンと「起動時にブラウザを開く」がそこで開きます。アカウントの追加とサインインは常にここで行います。画面のある PC への新規インストールではオン、既存のもの、Docker、サーバーではオフです。オフ: farm.gamer.mom は gamer.farm にまったく届きません。"
+    },
+    "BuyOrderMode": {
+      "label": "買い方",
+      "tip": "すぐに買う: 各カードをマーケットの最安値でその場で買います。気長に買う: それより少し安い購入注文を出し、売り手を最大数日待ちます - 多くの場合 5〜15% 安くなりますが、セットがそろうまで時間がかかります。例えば 0.10 のカード: すぐに買うなら今 0.10 を払い、気長に買うなら 0.09 で注文して待ちます。気長な注文は開いている間、1 日と 1 週間の上限に数えられ、「気長な注文: 取り消すまでの日数」が過ぎると取り消されます。",
+      "choices": "0 すぐに買う | 1 気長に買う"
+    },
+    "BuyPatientUnderPct": {
+      "label": "気長な注文: 最安値より下げる割合",
+      "tip": "気長な購入注文が最安の出品よりどれだけ下で注文するか (%) - すでにある最高の購入注文より 1 セント上のほうが高ければそちら。すぐに買う場合の値段を超えることはありません。例えば 10: 最安が 0.20 なら 0.18 で注文します。"
+    },
+    "BuyPatientDays": {
+      "label": "気長な注文: 取り消すまでの日数",
+      "tip": "この日数が過ぎても開いている気長な購入注文は取り消され、お金はまた使えるようになります。例えば 3: 月曜に出した注文は、誰も売らなければ木曜に取り消されます。"
+    },
+    "BuyPatientRaise": {
+      "label": "気長な注文: 毎日 1 段階上げる",
+      "tip": "気長な購入注文が開いている間、毎日 1 段階上げます - 1 セント、高めのカードなら 2% - ただし最安の出品も、注文を出したときのカードの値段も超えません。オフ: 最初の値段のままです。"
+    },
+    "BuyPatientMaxOrders": {
+      "label": "気長な注文: 同時に開ける最大数",
+      "tip": "同時に開いておける気長な購入注文の最大数。Steam も開いている注文の合計をウォレットの約 10 倍までしか認めません。それもウォレット自体も超えることはありません。例えば 10: 足りないカードが 5 枚のセット 2 つ分。"
+    },
+    "BuySpikePct": {
+      "label": "価格の急騰時は買わない (超過率)",
+      "tip": "最安の出品が過去 30 日間の売値 (売れた数で重みをつけた中央の値段) よりこの割合を超えて高い間、そのカードは買いません。そのセットは待ちます。例えば 50: ふだん 0.10 で売れるカードは 0.16 では買いません。0 でオフ。"
+    },
+    "ChatConfirmButtons": {
+      "label": "通知に承認・拒否ボタンを付ける",
+      "tip": "トレードやマーケットの出品が承認待ちだと通知されたとき、Telegram と Discord にそれぞれ承認と拒否のボタン付きメッセージも届きます。押すと confirm や deny を入力したのと同じです。認証機能が gamer.farm にあるアカウントだけで、押せるのは接続済みのあなたのチャットだけです。ボタンは 1 回だけ、最長 1 日使え、gamer.farm を再起動すると使えなくなります。Telegram か Discord からのコマンド受付が必要です。"
     }
   }
 }

@@ -49,6 +49,8 @@ public static class SettingsCopy {
 		nameof(BotConfig.BuyBooster),
 		nameof(BotConfig.PointsBuySeasonalBadge), nameof(BotConfig.PointsBuyOlderBadges), nameof(BotConfig.PointsBadgeMaxLevel), nameof(BotConfig.PointsKeepAtLeast),
 		nameof(BotConfig.PointsWeeklyCap), nameof(BotConfig.BuyStopAtLevel), nameof(BotConfig.BuyKeepInWallet),
+		nameof(BotConfig.BuyOrderMode), nameof(BotConfig.BuyPatientUnderPct), nameof(BotConfig.BuyPatientDays), nameof(BotConfig.BuyPatientRaise),
+		nameof(BotConfig.BuyPatientMaxOrders), nameof(BotConfig.BuySpikePct),
 		// money limits, in the wallet's own currency
 		nameof(BotConfig.BuyMaxLevelPrice), nameof(BotConfig.BuyHumanSetsPerLook), nameof(BotConfig.BuyHumanGapMinMinutes), nameof(BotConfig.BuyHumanGapMaxMinutes),
 		nameof(BotConfig.BuyDailyLimit), nameof(BotConfig.BuyWeeklyLimit), nameof(BotConfig.CardSwapMaxLoss), nameof(BotConfig.SpareMaxPrice), nameof(BotConfig.SpareDailyValue),
@@ -114,7 +116,7 @@ public static class SettingsCopy {
 		nameof(BotConfig.AchievementGrindGapMaxMinutes), nameof(BotConfig.AchievementBoost), nameof(BotConfig.AchievementBoostGames),
 		nameof(BotConfig.BoostSessionHours), nameof(BotConfig.BoostWeight), nameof(BotConfig.BoostGamesInRotation), nameof(BotConfig.BoostHoursPerDay),
 		nameof(BotConfig.BoostSwitchFromPct), nameof(BotConfig.BoostSwitchToPct), nameof(BotConfig.BoostRestDaysMin), nameof(BotConfig.BoostRestDaysMax),
-		nameof(BotConfig.AchievementRealLength), nameof(BotConfig.BoostMinReviews), nameof(BotConfig.BoostOnlyPlayedGames),
+		nameof(BotConfig.AchievementRealLength), nameof(BotConfig.AchievementCopyFriend), nameof(BotConfig.BoostMinReviews), nameof(BotConfig.BoostOnlyPlayedGames),
 		// Family
 		nameof(BotConfig.IncludeFamilyLibrary), nameof(BotConfig.YieldToFamily), nameof(BotConfig.BorrowFamilyCopy), nameof(BotConfig.FamilyWaitMinutes),
 		// Extras

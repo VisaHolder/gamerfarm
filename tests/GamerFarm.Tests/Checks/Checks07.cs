@@ -339,11 +339,15 @@ internal static void Block122() {
 	int unlockAt = pacerSrc.IndexOf("int nowUnlocked = already + 1;", StringComparison.Ordinal);
 	string gapSrc = unlockAt < 0 ? "" : pacerSrc[unlockAt..pacerSrc.IndexOf("g.NextAllow = DateTime.UtcNow.AddMinutes(Paced(gap));", unlockAt, StringComparison.Ordinal)];
 	Check("bursts: after every unlock, normal or grind, a burst starts or carries on only when the next may burst; else the full wait",
-		gapSrc.Contains("bool burstNext = NextMayBurst(eligible, pick, later, burstMin);", StringComparison.Ordinal)
+		gapSrc.Contains("bool burstNext = copyOrder != null ? FriendOrder.NextMayBurst(eligible, pick, copyOrder, later, burstMin) : NextMayBurst(eligible, pick, later, burstMin);", StringComparison.Ordinal)
 		&& gapSrc.Contains("int burstChance = grind ? 25 : onboarding ? 45 : 12;", StringComparison.Ordinal)
-		&& gapSrc.Contains("if (burstNext && (g.BurstLeft > 0)) {", StringComparison.Ordinal)
-		&& gapSrc.Contains("} else if (burstNext && (_rng.Next(100) < burstChance)) {", StringComparison.Ordinal)
-		&& gapSrc.Contains("gap = quick ? _rng.Next(1, 5) : FullGap(grind, onboarding, prof);", StringComparison.Ordinal)
+		&& gapSrc.Contains("(quick, g.BurstLeft) = NextBurst(burstNext, copied, g.BurstLeft, burstChance, _rng);", StringComparison.Ordinal)
+		// 2.3.1: a friend's cluster only allows a burst - the same count down and the same chance roll, friend or not
+		&& pacerSrc.Contains("bool may = burstNext && (copied is not { } step || step.Cluster);", StringComparison.Ordinal)
+		&& pacerSrc.Contains("if (may && (burstLeft > 0)) {\n\t\t\treturn (true, burstLeft - 1);", StringComparison.Ordinal)
+		&& pacerSrc.Contains("if (may && (rng.Next(100) < burstChance)) {\n\t\t\treturn (true, rng.Next(1, 3));", StringComparison.Ordinal)
+		&& !gapSrc.Contains("BurstLeft = quick ? 1 : 0", StringComparison.Ordinal)
+		&& gapSrc.Contains("gap = quick ? _rng.Next(1, 5) : copied is { } friendStep ? friendStep.Minutes : FullGap(grind, onboarding, prof);", StringComparison.Ordinal)
 		&& (System.Text.RegularExpressions.Regex.Matches(gapSrc, @"_rng\.Next\(1, 5\)").Count == 1) && !gapSrc.Contains("if (grind) {", StringComparison.Ordinal));
 	Check("bursts: a rare pick in a burst (it changed since the last look, or a restart) isn't unlocked - the burst ends and it waits the full time",
 		pacerSrc.Contains("if (((g.BurstLeft > 0) || g.Quick) && !MayBurst(pick, burstMin)) {", StringComparison.Ordinal)

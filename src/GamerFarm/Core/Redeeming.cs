@@ -1,11 +1,14 @@
 using System.Globalization;
+using System.Text.Json;
 using SteamKit2;
 using SteamKit2.Internal;
 
 namespace GamerFarm.Core;
 
 /// <summary>What Steam said when a key was handed to it.</summary>
-public readonly record struct RedeemResult(EPurchaseResultDetail Detail, string Message, List<uint> Packages) {
+/// <param name="Wallet">2.2.3: the answer is about a Steam wallet code, redeemed on the store after Steam said the key
+/// couldn't go through the client (<see cref="Redeeming.WalletIfClientRefusedAsync"/>).</param>
+public readonly record struct RedeemResult(EPurchaseResultDetail Detail, string Message, List<uint> Packages, bool Wallet = false) {
 	public bool Ok => Detail == EPurchaseResultDetail.NoDetail;
 
 	/// <summary>
@@ -21,6 +24,15 @@ public readonly record struct RedeemResult(EPurchaseResultDetail Detail, string 
 		or EPurchaseResultDetail.DoesNotOwnRequiredApp
 		or EPurchaseResultDetail.CannotRedeemCodeFromClient
 
+		// 2.2.3: a wallet code in another currency or for another country, or an account with no wallet to put it in -
+		// the code is fine, another account may take it. So may one whose wallet isn't full or locked.
+		or EPurchaseResultDetail.WalletCurrencyMismatch
+		or EPurchaseResultDetail.StoreBillingCountryMismatch
+		or EPurchaseResultDetail.RegionNotSupported
+		or EPurchaseResultDetail.NoWallet
+		or EPurchaseResultDetail.WouldExceedMaxWallet
+		or EPurchaseResultDetail.AccountLocked
+
 		// These two say nothing about the key - they say this ACCOUNT can't answer right now, which is the
 		// clearest possible reason to hand the key to the next one. Stopping the walk here meant one account
 		// sitting in Steam's hour-long activation cooldown blocked every other account from trying.
@@ -31,7 +43,11 @@ public readonly record struct RedeemResult(EPurchaseResultDetail Detail, string 
 	public bool NotForThisAccount => Detail is EPurchaseResultDetail.AlreadyPurchased
 		or EPurchaseResultDetail.RestrictedCountry
 		or EPurchaseResultDetail.DoesNotOwnRequiredApp
-		or EPurchaseResultDetail.CannotRedeemCodeFromClient;
+		or EPurchaseResultDetail.CannotRedeemCodeFromClient
+		or EPurchaseResultDetail.WalletCurrencyMismatch
+		or EPurchaseResultDetail.StoreBillingCountryMismatch
+		or EPurchaseResultDetail.RegionNotSupported
+		or EPurchaseResultDetail.NoWallet;
 }
 
 /// <summary>
@@ -122,7 +138,10 @@ public static class Redeeming {
 					Log.Debug($"key activation refused: {result.Detail} ({result.Message})", bot.Name);
 				}
 
-				return result;
+				// 2.2.3: a Steam wallet code comes back "can't redeem from the client" - on every account. It goes to this
+				// account's wallet on the store instead, the way ASF does with AssumeWalletKeyOnBadActivationCode.
+				return await WalletIfClientRefusedAsync(result, key, (url, form, referer, token) => bot.Web.PostTrackedAsync(url, form, referer, token, errorVerdict: true),
+					bot.Name, ct).ConfigureAwait(false);
 			}
 		} catch (Exception e) {
 			Log.Failed("key activation failed", e, bot.Name);
@@ -130,6 +149,130 @@ public static class Redeeming {
 			return new RedeemResult(EPurchaseResultDetail.Timeout, Log.Scrub(e.Message), []);
 		}
 	}
+
+	/// <summary>A signed-in POST to the store: the answer's body, and whether the request ever left this PC.</summary>
+	public delegate Task<(string? Body, bool Sent)> StorePost(Uri url, Dictionary<string, string> form, Uri referer, CancellationToken ct);
+
+	/// <summary>The store's own "Redeem a Steam Wallet code" page, and the call its button makes.</summary>
+	internal static readonly Uri WalletPage = new(WebSession.Store, "/account/redeemwalletcode");
+
+	internal static readonly Uri WalletRedeem = new(WebSession.Store, "/account/ajaxredeemwalletcode");
+
+	/// <summary>
+	/// 2.2.3: Steam refused the key in the client as a code the client can't redeem - which is what it says about every
+	/// Steam wallet code. Passed to the next account, it said the same there, and on every account after. So it goes to
+	/// THIS account's wallet instead, on the store (POST /account/ajaxredeemwalletcode with wallet_code; the web session
+	/// adds the sessionid). Any other answer comes back as it was.
+	/// </summary>
+	internal static async Task<RedeemResult> WalletIfClientRefusedAsync(RedeemResult keyResult, string code, StorePost post, string account, CancellationToken ct) {
+		if (keyResult.Detail != EPurchaseResultDetail.CannotRedeemCodeFromClient) {
+			return keyResult;
+		}
+
+		Log.Info(new Said("Steam says this is a wallet code - adding it to this account's wallet"), account);
+
+		RedeemResult wallet;
+
+		try {
+			(string? body, bool sent) = await post(WalletRedeem, new Dictionary<string, string> { ["wallet_code"] = code.Trim() }, WalletPage, ct).ConfigureAwait(false);
+			wallet = ReadWalletReply(body, sent);
+		} catch (OperationCanceledException) when (ct.IsCancellationRequested) {
+			throw;
+		} catch (Exception e) {
+			Log.Debug($"wallet code: {Log.Describe(e)}", account);
+			wallet = new RedeemResult(EPurchaseResultDetail.Timeout, "no answer from the Steam store", [], true);
+		}
+
+		if (wallet.Ok) {
+			Log.Good(new Said("wallet code: {0}", wallet.Message), account);
+		} else {
+			Log.Info(new Said("wallet code not added: {0}", wallet.Message), account);
+			Log.Debug($"wallet code refused: {wallet.Detail}", account);
+		}
+
+		return wallet;
+	}
+
+	/// <summary>
+	/// The store's answer to a wallet code: <c>{"success":1,"detail":0,"formattednewwalletbalance":"$25.00"}</c> when it went
+	/// in. Its "success" can say 1 when it didn't, so "detail" decides; a failure with no reason is a bad code, and only
+	/// Steam's rate limit (84) is "try later". No answer, or one that isn't that JSON (a sign-in page), is "try again later":
+	/// it never reached the code.
+	/// </summary>
+	internal static RedeemResult ReadWalletReply(string? body, bool sent) {
+		if (body == null) {
+			return new RedeemResult(EPurchaseResultDetail.Timeout, sent ? "no answer from the Steam store" : "couldn't reach the Steam store - not signed in to it right now", [], true);
+		}
+
+		int success = 0, detail = 0;
+		string balance = "";
+
+		try {
+			using JsonDocument doc = JsonDocument.Parse(body);
+			JsonElement root = doc.RootElement;
+
+			if (root.ValueKind != JsonValueKind.Object) {
+				return Unreadable();
+			}
+
+			if (!root.TryGetProperty("success", out _)) {
+				return Unreadable();   // not the redeem call's answer at all
+			}
+
+			success = Number(root, "success");
+			detail = Number(root, "detail");
+
+			if (root.TryGetProperty("formattednewwalletbalance", out JsonElement b) && (b.ValueKind == JsonValueKind.String)) {
+				balance = b.GetString()?.Trim() ?? "";
+
+				if (balance.Length > 40) {
+					balance = balance[..40];
+				}
+			}
+		} catch (JsonException) {
+			return Unreadable();
+		}
+
+		if ((detail == 0) && (success == 1)) {
+			return new RedeemResult(EPurchaseResultDetail.NoDetail, balance.Length > 0 ? $"added to the wallet - balance now {Log.Scrub(balance)}" : "added to the wallet", [], true);
+		}
+
+		// Steam's "rate limit exceeded" (84), as the result or as the reason: this account, not now.
+		if ((success == 84) || (detail == 84)) {
+			return new RedeemResult(EPurchaseResultDetail.RateLimited, DescribeWallet(EPurchaseResultDetail.RateLimited), [], true);
+		}
+
+		if (detail == 0) {
+			// Failed with no reason given: a bad code, as ArchiSteamFarm takes it. Left for later instead, it was tried on every
+			// account, round after round - each try one of that account's failed redeems, until Steam locks it out of redeeming.
+			return new RedeemResult(EPurchaseResultDetail.BadActivationCode, $"the Steam store refused the code (result {success.ToString(CultureInfo.InvariantCulture)})", [], true);
+		}
+
+		EPurchaseResultDetail why = (EPurchaseResultDetail) detail;
+
+		return new RedeemResult(why, DescribeWallet(why), [], true);
+
+		static RedeemResult Unreadable() => new(EPurchaseResultDetail.Timeout, "the Steam store's answer couldn't be read", [], true);
+
+		static int Number(JsonElement root, string name) =>
+			root.TryGetProperty(name, out JsonElement v) && (v.ValueKind == JsonValueKind.Number) && v.TryGetInt32(out int n) ? n
+			: root.TryGetProperty(name, out v) && (v.ValueKind == JsonValueKind.String) && int.TryParse(v.GetString(), NumberStyles.Integer, CultureInfo.InvariantCulture, out n) ? n
+			: 0;
+	}
+
+	/// <summary>The store's refusals of a wallet code, in words.</summary>
+	private static string DescribeWallet(EPurchaseResultDetail detail) => detail switch {
+		EPurchaseResultDetail.BadActivationCode => "that isn't a valid wallet code",
+		EPurchaseResultDetail.DuplicateActivationCode => "that wallet code has already been used",
+		EPurchaseResultDetail.WalletCurrencyMismatch => "the code is in a different currency from this account's wallet",
+		EPurchaseResultDetail.StoreBillingCountryMismatch or EPurchaseResultDetail.RegionNotSupported or EPurchaseResultDetail.RestrictedCountry
+			=> "the code is for another country or region",
+		EPurchaseResultDetail.NoWallet => "this account has no Steam wallet yet",
+		EPurchaseResultDetail.WouldExceedMaxWallet => "it would take this account's wallet over Steam's limit",
+		EPurchaseResultDetail.AccountLocked => "this account is locked",
+		EPurchaseResultDetail.RateLimited => "Steam has rate-limited this account's codes - it needs about an hour",
+		_ => Describe(detail, "")
+	};
 
 	/// <summary>Steam's result codes in words, because "EPurchaseResultDetail.RateLimited" helps nobody.</summary>
 	private static string Describe(EPurchaseResultDetail detail, string itemName) => detail switch {
@@ -249,6 +392,13 @@ public static class Redeeming {
 			first = false;
 
 			RedeemResult result = await RedeemAsync(bot, key, ct).ConfigureAwait(false);
+
+			if (result.Ok && result.Wallet) {
+				Log.Good(new Said("added a queued wallet code to the wallet  ({0} left in the queue)", KeyQueue.Count - 1), bot.Name);
+				KeyQueue.Done(key);
+
+				return;
+			}
 
 			if (result.Ok) {
 				Log.Reward(result.Packages.Count > 0

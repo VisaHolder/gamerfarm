@@ -1,5 +1,11 @@
 {
   "ui": {
+    "Steam says this is a wallet code - adding it to this account's wallet": "Steam bunun bir cüzdan kodu olduğunu söylüyor - bu hesabın cüzdanına ekleniyor",
+    "wallet code: {0}": "cüzdan kodu: {0}",
+    "wallet code not added: {0}": "cüzdan kodu eklenmedi: {0}",
+    "added a queued wallet code to the wallet  ({0} left in the queue)": "kuyruktaki bir cüzdan kodu cüzdana eklendi  (kuyrukta {0} kaldı)",
+    "all cards farmed - no card drops left on this account": "tüm kartlar toplandı - bu hesapta düşecek kart kalmadı",
+    "cards drop on this account without the {0}-hour wait - it skips the wait from now on": "bu hesapta kartlar {0} saatlik bekleme olmadan düşüyor - artık beklemiyor",
     "Set - fine at home, but too short for away from home (that needs {0} or more characters).": "Ayarlı - evde yeterli, ama ev dışı için çok kısa (bunun için {0} veya daha fazla karakter gerekir).",
     "couldn't note the levelling figures: {0}": "seviye rakamları not edilemedi: {0}",
     "+{0} XP (level {1} -> {2})": "+{0} XP (seviye {1} -> {2})",
@@ -3627,7 +3633,50 @@
     "Steam Replay: off (Sale events → Claim the Steam Replay badge)": "Steam Replay: kapalı (İndirim etkinlikleri → Steam Replay rozetini al)",
     "Steam Replay {0}: badge claimed": "Steam Replay {0}: rozet alındı",
     "Steam Replay {0}: already claimed": "Steam Replay {0}: zaten alındı",
-    "Steam Replay {0}: Steam showed the sign-in page": "Steam Replay {0}: Steam giriş sayfasını gösterdi"
+    "Steam Replay {0}: Steam showed the sign-in page": "Steam Replay {0}: Steam giriş sayfasını gösterdi",
+    "{0} is back in this farming run": "{0} bu toplama turuna geri döndü",
+    "skipping {0} for this farming run": "{0} bu toplama turunda atlanıyor",
+    "skipped {0} for this run": "{0} bu tur atlandı",
+    "playing now": "şu an oynanıyor",
+    "skipped this run": "bu tur atlandı",
+    "farm first": "önce topla",
+    "Put back": "Geri al",
+    "Back in this farming run.": "Bu toplama turuna geri döndü.",
+    "Skip now": "Şimdi atla",
+    "Leaves this game out of this farming run. If it is farming now, the next game goes on.": "Bu oyunu bu toplama turunun dışında bırakır. Şu an toplanıyorsa sıradaki oyuna geçer.",
+    "Never": "Asla",
+    "Adds it to \"Never play these games\" and leaves it out of this run.": "“Bu oyunları asla oynama” listesine ekler ve bu turun dışında bırakır.",
+    "Farm first": "Önce topla",
+    "Adds it to \"Farm these first\".": "“Önce bunları topla” listesine ekler.",
+    "About how much farming this game has left: its cards at this account's pace, and any playtime it still needs before cards drop.": "Bu oyunun yaklaşık ne kadar toplama süresi kaldığı: bu hesabın hızıyla kartları, artı kart düşmeden önce hâlâ gereken oynama süresi.",
+    "Left": "Kalan",
+    "only skipped games have cards left ({0}) - 'drops {1} skip' lists them": "yalnızca atlanan oyunlarda kart kaldı ({0}) - 'drops {1} skip' bunları listeler",
+    "skipped - nothing left in the playtime batch": "atlandı - oynama süresi grubunda oyun kalmadı",
+    "{0}: copying a friend's achievement order": "{0}: bir arkadaşın başarım sırası kopyalanıyor",
+    "{0}: no friend's order to copy - rarity order": "{0}: kopyalanacak arkadaş sırası yok - nadirlik sırası",
+    "{0}: friend {1} finished it - copying their order": "{0}: arkadaş {1} oyunu bitirmiş - onun sırası kopyalanıyor",
+    "{0}: no friend's order to copy - rarity order ({1} asked: {2})": "{0}: kopyalanacak arkadaş sırası yok - nadirlik sırası ({1} kişiye soruldu: {2})",
+    "couldn't ask friends about {0}: {1}": "{0} için arkadaşlara sorulamadı: {1}",
+    "couldn't read the friends list: {0}": "arkadaş listesi okunamadı: {0}",
+    "{0}: {1} patient buy order(s) placed · {2} in all · taken back after {3} day(s) if nobody sells": "{0}: {1} sabırlı alış emri verildi · toplam {2} · kimse satmazsa {3} gün sonra geri alınır",
+    "buy order for {0} closed on Steam · nothing bought": "{0} için alış emri Steam'de kapandı · hiçbir şey alınmadı",
+    "buy order for {0} taken back · nothing bought": "{0} için alış emri geri alındı · hiçbir şey alınmadı",
+    "buy order for {0} moved up to {1}": "{0} için alış emri {1} fiyatına yükseltildi",
+    "its price over the last 7 days and today's are too far apart - kept": "son 7 günlük fiyatı ile bugünkü birbirinden çok uzak - tutuldu",
+    "Only the owner of this gamer.farm can use these buttons.": "Bu düğmeleri yalnızca bu gamer.farm'ın sahibi kullanabilir.",
+    "The buttons are turned off in Settings. Send /confirmations instead.": "Düğmeler Ayarlar'da kapalı. Bunun yerine /confirmations gönder.",
+    "Already on it - one moment.": "Zaten yapılıyor - bir saniye.",
+    "Already done: {0}": "Zaten yapıldı: {0}",
+    "Confirmed by you at {0}": "{0} saatinde senin tarafından onaylandı",
+    "Denied by you at {0}": "{0} saatinde senin tarafından reddedildi",
+    "Not done at {0}: {1}": "{0} saatinde yapılamadı: {1}",
+    "Already gone - handled somewhere else or no longer waiting.": "Artık yok - başka yerde halledildi ya da artık beklemiyor.",
+    "This button has run out. Send /confirmations to see what's waiting.": "Bu düğmenin süresi doldu. Neyin beklediğini görmek için /confirmations gönder.",
+    "... and {0} more - send /confirmations {1}": "... ve {0} tane daha - /confirmations {1} gönder",
+    "> {0} (pressed a button)": "> {0} (düğmeye basıldı)",
+    "Working on it...": "Yapılıyor...",
+    "telegram: ignored a button pressed outside the connected chat": "telegram: bağlı sohbetin dışında basılan bir düğme yok sayıldı",
+    "discord bot: ignored a button pressed by someone who isn't the connected Discord account": "Discord botu: bağlı Discord hesabı olmayan birinin bastığı düğme yok sayıldı"
   },
   "settings": {
     "BackupToTelegram": {
@@ -3964,8 +4013,8 @@
     },
     "FarmingOrder": {
       "label": "Bu sırayla topla",
-      "tip": "Önce hangi oyunun toplanacağı. “En az kart kalanlar” rozetleri en çabuk bitirir. “En çok oynananlar önce” kütüphanene en az yeni oynama süresi ekler.",
-      "choices": "0 en çok oynananlar önce | 1 en az oynananlar önce | 2 en az kart kalanlar | 3 en çok kart kalanlar | 4 rastgele | 5 alfabetik"
+      "tip": "Önce hangi oyunun toplanacağı. “En az kart kalanlar” rozetleri en çabuk bitirir. “En çok oynananlar önce” kütüphanene en az yeni oynama süresi ekler. “En değerli kartlar önce”, zaten okuduğu pazar fiyatlarına göre kartları en pahalıya satılan oyunları önce toplar - örneğin kartları 0,40'a satılan bir oyunu 0,05'lik bir oyundan önce. Her oyuna günde en fazla bir kez, yavaşça bakar; fiyatı bilinmeyen oyunlar fiyatı olanlardan sonra gelir.",
+      "choices": "0 en çok oynananlar önce | 1 en az oynananlar önce | 2 en az kart kalanlar | 3 en çok kart kalanlar | 4 rastgele | 5 alfabetik | 6 en değerli kartlar önce"
     },
     "FarmOffline": {
       "label": "Çevrimdışı görünerek topla",
@@ -4639,6 +4688,10 @@
       "label": "Oyunların gerçek süresine göre tempo",
       "tip": "Her oyunun sıradan bir oyuncuda ne kadar sürdüğüne bakar (SteamSpy'ın herkese açık rakamları - yalnızca oyunun kimliği gönderilir) ve başarımları buna göre ayarlar: nadir olanlar o oyunun hızında açılır, bir bölüm saatlerden payını ister ve \"oyunu bitir\" bir oynanışın çoğundan önce gelmez."
     },
+    "AchievementCopyFriend": {
+      "label": "Bir arkadaşın sırasını kopyala",
+      "tip": "Bir oyunun başarımlarını bir Steam arkadaşının açtığı sırayla, aynı uzun ve kısa aralarla, bu hesabın kendi hızına göre ölçekleyerek açar. Yalnızca oyunu bitirmiş, profili herkese açık ve açışları bir günden uzun süreye yayılmış bir arkadaş. En fazla 8 arkadaşa, birkaç saniye arayla, 2 haftada bir sorulur. Böyle bir arkadaş yoksa her zamanki gibi en yaygınlardan başlar. Hiçbir zaman normal beklemelerden hızlı gitmez ve diğer tüm kurallar geçerli kalır."
+    },
     "SendAroundHour": {
       "label": "Eşyaları şu saat civarında gönder",
       "tip": "Gönderim saati - örneğin sabaha karşı. O saatin rastgele bir dakikasında, \"Eşyaları şu aralıkla gönder\" ayarının izin verdiği günlerde gider. Belirli saat yok: açıldığı andan itibaren her şu kadar saatte bir."
@@ -5196,6 +5249,35 @@
     "FarmWebAllowed": {
       "label": "farm.gamer.mom bu panoyu açabilsin",
       "tip": "farm.gamer.mom web sitesinin bu panoyu bu bilgisayardaki bir tarayıcıda göstermesine izin verir; böylece yer imlerine tek bir adres eklersin. Doğrudan bu bilgisayardaki gamer.farm ile konuşur - hiçbir şey gamer.mom üzerinden geçmez. Her tarayıcı önce sorar: sayfada ve burada 6 karakterlik bir kod görünür ve sen bu panoda izin verirsin. Oradan neredeyse her şeyi yapabilir, ama asla eşyaları başka yere gönderemez ya da hesapların nasıl giriş yaptığına dokunamaz: takaslar, onaylar, eşya gönderme, Steam Guard kodları, girişler ve gizli bilgiler, para sınırları, güncellemeler ve eklentiler burada kalır. Açıkken, bir hesap kurulduktan sonra tepsi simgesi ve \"Başlangıçta tarayıcıyı aç\" onu orada açar; hesap eklemek ve giriş yapmak her zaman burada olur. Ekranı olan bir bilgisayardaki yeni kurulumda açık, mevcut kurulumda, Docker'da ve sunucuda kapalı. Kapalı: farm.gamer.mom gamer.farm'a hiç ulaşamaz."
+    },
+    "BuyOrderMode": {
+      "label": "Nasıl alınsın",
+      "tip": "Hemen, her kartı pazardaki en ucuz fiyattan anında alır. Sabırlı, biraz altına bir alış emri verir ve birkaç güne kadar satıcı bekler - çoğu zaman %5 ile %15 daha ucuz, ama bir set daha uzun sürer. Örneğin 0.10'luk bir kart: hemen şimdi 0.10 öder; sabırlı 0.09 teklif eder ve bekler. Sabırlı bir emir açık kaldığı sürece günlük ve haftalık sınırlara sayılır ve \"Sabırlı emirler: geri almadan önceki gün\" dolunca geri alınır.",
+      "choices": "0 hemen | 1 sabırlı"
+    },
+    "BuyPatientUnderPct": {
+      "label": "Sabırlı emirler: en ucuzun bu kadar altına teklif",
+      "tip": "Sabırlı bir alış emrinin en ucuz ilanın yüzde kaç altına teklif verdiği - ya da zaten var olan en yüksek alış emrinin bir kuruş üstü, bu daha fazlaysa. Hemen almanın tutacağından asla fazla değil. Örneğin 10: en ucuz 0.20 iken 0.18 teklif eder."
+    },
+    "BuyPatientDays": {
+      "label": "Sabırlı emirler: geri almadan önceki gün",
+      "tip": "Bu kadar gün sonra hâlâ açık olan sabırlı bir alış emri geri alınır ve para yeniden serbest kalır. Örneğin 3: pazartesi verilen bir emir, kimse ona satmadıysa perşembe günü geri alınır."
+    },
+    "BuyPatientRaise": {
+      "label": "Sabırlı emirler: her gün bir adım yükselt",
+      "tip": "Sabırlı bir alış emri açık kaldığı her gün bir adım yükselir - 1 kuruş, daha pahalı kartlarda %2 - asla en ucuz ilanın ya da emir verildiğinde kartın fiyatının üstüne çıkmaz. Kapalı: ilk fiyatında kalır."
+    },
+    "BuyPatientMaxOrders": {
+      "label": "Sabırlı emirler: aynı anda en çok açık",
+      "tip": "Aynı anda açık olabilecek en çok sabırlı alış emri. Steam ayrıca açık emirlerin toplamına en fazla cüzdanın yaklaşık 10 katı kadar izin verir; bunu da, cüzdanın kendisini de asla aşmaz. Örneğin 10: 5 kartı eksik 2 set."
+    },
+    "BuySpikePct": {
+      "label": "Şu oranın üstünde fiyat sıçramasında alma",
+      "tip": "Bir kartın en ucuz ilanı, son 30 günde satıldığı fiyattan (satışa göre ağırlıklı orta fiyat) bu yüzdeden fazla yüksekken kart alınmaz; seti bekler. Örneğin 50: genelde 0.10'a satılan bir kart 0.16'ya alınmaz. 0 kapatır."
+    },
+    "ChatConfirmButtons": {
+      "label": "Uyarılarda Onayla ve Reddet düğmeleri",
+      "tip": "Bir uyarı bir takasın ya da pazar ilanının onay beklediğini söylediğinde, Telegram ve Discord her biri için Onayla ve Reddet düğmeli bir mesaj da alır. Basmak confirm ya da deny yazmakla aynıdır. Yalnızca doğrulayıcısı gamer.farm'da olan hesaplar için, ve yalnızca kendi bağlı sohbetin basabilir. Bir düğme bir kez, en fazla 1 gün çalışır ve gamer.farm yeniden başlayınca durur. Telegram'dan ya da Discord'dan komut almanın açık olması gerekir."
     }
   }
 }

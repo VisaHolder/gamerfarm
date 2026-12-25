@@ -129,6 +129,28 @@ public sealed partial class WebSession : IDisposable {
 		return await SendAsync(new Uri(Api, $"/{service}/{method}/v1/?{string.Join('&', query)}"), null, null, true, ct).ConfigureAwait(false);
 	}
 
+	/// <summary>
+	/// 2.3.1: <see cref="ApiGetAsync"/>, also saying what HTTP status Steam answered with - for the few methods whose error
+	/// status means something of its own (GetPlayerAchievements: 403 for a private profile, 400 for a game the player
+	/// doesn't have). Status 0: nothing went out, or no answer came (no token, a timeout, the network).
+	/// </summary>
+	public async Task<(string? Body, HttpStatusCode Status)> ApiGetWithStatusAsync(string service, string method, Dictionary<string, string>? args, CancellationToken ct = default) {
+		if (!await RefreshAsync(false, ct).ConfigureAwait(false) || string.IsNullOrEmpty(_accessToken)) {
+			return (null, 0);
+		}
+
+		List<string> query = [$"access_token={Uri.EscapeDataString(_accessToken)}"];
+
+		foreach ((string key, string value) in args ?? []) {
+			query.Add($"{key}={Uri.EscapeDataString(value)}");
+		}
+
+		SendNote note = new();
+		string? body = await SendAsync(new Uri(Api, $"/{service}/{method}/v1/?{string.Join('&', query)}"), null, null, true, ct, note: note).ConfigureAwait(false);
+
+		return (body, note.Status);
+	}
+
 	/// <summary>The same as <see cref="ApiGetAsync"/>, for the Web API methods that only take a POST.</summary>
 	public async Task<string?> ApiPostAsync(string service, string method, Dictionary<string, string>? form, CancellationToken ct = default) {
 		if (!await RefreshAsync(false, ct).ConfigureAwait(false)) {

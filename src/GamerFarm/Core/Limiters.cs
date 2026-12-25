@@ -252,6 +252,15 @@ public static class Limiters {
 		}
 	}
 
+	/// <summary>2.3.0: how many signed-in market requests <paramref name="account"/> may still send this hour - optional reads (price history) give way when it's low.</summary>
+	public static int MarketLeft(string account, DateTime nowUtc) {
+		Queue<DateTime> asked = MarketAsked.GetOrAdd(account, static _ => new Queue<DateTime>());
+
+		lock (asked) {
+			return Math.Max(0, MarketPerHour - asked.Count(t => nowUtc - t < TimeSpan.FromHours(1)));
+		}
+	}
+
 	/// <summary>Only the checks: forget the market requests counted for an account.</summary>
 	public static void ForgetMarketTurns(string account) => MarketAsked.TryRemove(account, out _);
 

@@ -48,12 +48,13 @@ public static class LogShow {
 		("accepted a Steam wallet gift card", Free), ("couldn't accept a Steam wallet gift card", Free), ("wallet gift card", Free), ("{x} was gifted", Free),
 		("{x} - trying again around ", Free), ("{x} - not trying again", Free), ("activated a queued key", Free), ("dropping a queued key", Free),
 		("Steam Points", Free), ("spent {x} Steam Points", Free),
+		("Steam says this is a wallet code", Free), ("added a queued wallet code", Free),
 
 		// ── buying cards ──
 		("bought ", Buying), ("would buy ", Buying), ("would have bought ", Buying), ("wallet ", Buying), ("it spends at most ", Buying),
 		("buying waits ", Buying), ("Buying cards is off", Buying), ("buy preview", Buying), ("preview only - nothing is bought", Buying),
 		("{x} not bought", Buying), ("{x} card purchase", Buying), ("an order for {x} was left open", Buying), ("{x}: a buy order for it", Buying),
-		("more cards wait", Buying), ("{x} is next \\(", Buying), ("that's enough prices for one look", Buying), ("{x}: the price of {x} moved", Buying),
+		("buy order for ", Buying), ("{x}: {x} patient buy order", Buying), ("more cards wait", Buying), ("{x} is next \\(", Buying), ("that's enough prices for one look", Buying), ("{x}: the price of {x} moved", Buying),
 		("Steam didn't say for sure whether {x} was bought", Buying), ("level goal", Buying), ("level price", Buying), ("{x}: craft - buying cards is off", Buying),
 		("{x}: {x} (foil )?cards worth more than their level", Buying),
 
@@ -93,6 +94,7 @@ public static class LogShow {
 		("all cards in", Drops), ("farming {x} · ", Drops), ("{x} games, {x} cards to farm", Drops), ("drop run", Drops), ("{x}: all {x} card drop", Drops),
 		("going for ", Drops), ("still going for ", Drops), ("{x} first: {x} card drop", Drops), ("stopped the {x} drop run", Drops),
 		("grinding {x} for {x}, then back to normal", Drops), ("the cards aren't sent before logging out", Drops),
+		("{x} is back in this farming run", Drops), ("skipping {x} for this farming run", Drops), ("all cards farmed", Drops), ("cards drop on this account without the ", Drops),
 
 		// ── what it's doing: playing, idling, sittings, settling in, breaks, bed, the day's plan ──
 		("grinding ", Doing), ("playing ", Doing), ("farming cards on ", Doing), ("idling", Doing), ("idle rotation", Doing), ("asleep", Doing),

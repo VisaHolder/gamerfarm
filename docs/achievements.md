@@ -118,6 +118,32 @@ player's hours from SteamSpy's public figures (only the game's ID is sent) and p
 waits until the account has played most of a normal playthrough, chapter 5 of 10 waits for about 40% of it, and a
 long game's rare achievements open more slowly than a short game's.
 
+### Copying a friend's order
+
+Most players first is what most players do, but no one player earns a game exactly like that. *Copy a friend's order*
+(on, behind Show advanced) has a game follow a real player instead: one of the account's own Steam friends who
+finished the game (100%) and has a public profile. Their unlock order becomes the order, and the gaps between their
+unlocks become the waits.
+
+- Only the account's own friends are asked, never strangers, and never one of your other accounts. At most 8 per game,
+  a few seconds apart, in the background. The game is asked about again after 2 weeks - or after a day if Steam timed
+  out or had an error for everyone. Just after signing in, before Steam has sent the friends list, nothing is asked and
+  nothing is noted: it tries again at the next look.
+- A friend's history is only used when it covers at least 80% of what this account would unlock, its unlocks are
+  spread over more than a day (not most of them in one minute - that's an unlock tool, not a player), and no unlock
+  time is impossible (0, in the future, or from before October 2007, when Steam got achievements). Steam doesn't say
+  when each achievement was added, so an unlock from before a later update can't be caught.
+- The order only picks among the achievements that may go now. The rarity floor, the order rules, DLC holds,
+  multiplayer and server-side skips, refusals, the stop point and the hunter's rest days all still hold. An achievement
+  the friend doesn't have goes into the most-players-first order around it.
+- The waits: the friend's usual gap is the game's usual wait, and a gap twice as long is twice as long (up to three
+  times the longest normal wait). Never shorter than the normal shortest wait or the play needed. When the friend got
+  the next one within minutes, it may come as a quick follow-up, but only where the quick-burst rules allow it, at the
+  usual chance, and two or three at most before the full wait and the play needed again.
+- What's found is kept with the game. The log says "copying a friend's achievement order" when one is used. With no
+  usable friend it quietly keeps the most-players-first order (a Debug line says so). Whose order it is is only in the
+  Debug log.
+
 Some games' achievements are set by Steam's servers rather than the client. Counter-Strike 2 is one. Nothing can
 unlock those, and the log says so.
 

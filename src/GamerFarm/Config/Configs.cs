@@ -128,6 +128,9 @@ public sealed class GlobalConfig {
 	/// <summary>Take slash commands from Discord - in a private chat with the bot or in a server it's in.</summary>
 	public bool DiscordCommands { get; set; } = true;
 
+	/// <summary>2.3.0: Confirm and Deny buttons under an alert about a confirmation waiting, in Telegram and Discord (Core/ChatButtons.cs).</summary>
+	public bool ChatConfirmButtons { get; set; } = true;
+
 	/// <summary>The one Discord user the bot obeys - filled in by /connect with the code the dashboard shows.</summary>
 	public string DiscordOwnerId { get; set; } = "";
 
@@ -538,7 +541,13 @@ public sealed class BotConfig {
 
 	// ── trading cards ──
 	public bool FarmCards { get; set; } = true;
-	public float HoursUntilCardDrops { get; set; } = 3;
+	/// <summary>
+	/// Hours a game is played before it can drop cards. Left at the default, an account where a card drops sooner stops
+	/// waiting (2.2.3, <see cref="Modules.CardPace.DropWait"/>); any other value is kept as it is.
+	/// </summary>
+	public float HoursUntilCardDrops { get; set; } = DefaultHoursUntilCardDrops;
+
+	public const float DefaultHoursUntilCardDrops = 3;
 	public int FarmingOrder { get; set; }
 	public List<uint> PriorityGames { get; set; } = [];
 	public bool FarmPriorityOnly { get; set; }
@@ -617,6 +626,9 @@ public sealed class BotConfig {
 
 	/// <summary>Paces each game's achievements by how long that game really takes (see Core/Playtime).</summary>
 	public bool AchievementRealLength { get; set; } = true;
+
+	/// <summary>2.3.1: earns in the order and rhythm of a Steam friend who finished the game, when one passes the checks (see Modules/FriendOrder).</summary>
+	public bool AchievementCopyFriend { get; set; } = true;
 	public bool IncludeFamilyLibrary { get; set; }
 	public bool YieldToFamily { get; set; } = true;
 
@@ -970,6 +982,27 @@ public sealed class BotConfig {
 
 	/// <summary>How often it looks, in hours.</summary>
 	public int BuyCheckHours { get; set; } = 12;
+
+	/// <summary>
+	/// 2.3.0, "How to buy": 0 instant - a buy order at the cheapest listing's price, filled at once (as before); 1 patient - a
+	/// buy order a little under it, left open for days (<see cref="BuyPatientUnderPct"/>, <see cref="BuyPatientDays"/>).
+	/// </summary>
+	public int BuyOrderMode { get; set; }
+
+	/// <summary>2.3.0: a patient buy order bids this many percent under the cheapest listing (or a cent over the highest buy order, if that's more).</summary>
+	public int BuyPatientUnderPct { get; set; } = 10;
+
+	/// <summary>2.3.0: a patient buy order still open after this many days is taken back.</summary>
+	public int BuyPatientDays { get; set; } = 3;
+
+	/// <summary>2.3.0: a patient buy order still open moves up one step a day (never over the cheapest listing).</summary>
+	public bool BuyPatientRaise { get; set; } = true;
+
+	/// <summary>2.3.0: the most patient buy orders open at once.</summary>
+	public int BuyPatientMaxOrders { get; set; } = 10;
+
+	/// <summary>2.3.0: a card isn't bought while its cheapest listing is more than this many percent over its 30-day median price. 0: off.</summary>
+	public int BuySpikePct { get; set; } = 50;
 
 	/// <summary>
 	/// Retired "Sell duplicate cards" switch - read from a file from before 1.8.0 only, for the carry-over to

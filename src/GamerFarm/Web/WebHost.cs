@@ -2681,16 +2681,39 @@ public sealed partial class WebHost : IAsyncDisposable {
 				return Results.Json(new { Status = "", Games = Array.Empty<object>() });
 			}
 
-			return Results.Json(new {
-				Status = farmer.Status,
-				Games = farmer.Queue.Select(static g => new {
-					AppId = g.AppId,
-					Name = g.GameName,
-					Cards = g.CardsRemaining,
-					Hours = Math.Round(g.HoursPlayed, 1)
-				})
-			});
+			return Results.Json(CardsAnswer(bot!, farmer));
 		}));
+	}
+
+	/// <summary>
+	/// An account's card list for the dashboard: each game's cards, hours, about how long it has left (the same estimate as
+	/// 'cards' and the status line, one game at a time), whether it's playing now, and whether it's skipped this run, on
+	/// "Never play these games" or on "Farm these first" - what the row's buttons go by.
+	/// </summary>
+	internal static object CardsAnswer(Bot bot, CardFarmer farmer) {
+		IReadOnlyList<uint> playing = bot.PlayingApps;
+		IReadOnlyCollection<uint> skipped = farmer.Skipped;
+		HashSet<uint> never, first;
+
+		lock (bot.CfgGate) {
+			never = [.. bot.Cfg.BlacklistedGames];
+			first = [.. bot.Cfg.PriorityGames];
+		}
+
+		return new {
+			Status = farmer.Status,
+			Games = farmer.Queue.Concat(farmer.SkippedGames).Select(g => new {
+				AppId = g.AppId,
+				Name = g.GameName,
+				Cards = g.CardsRemaining,
+				Hours = Math.Round(g.HoursPlayed, 1),
+				Minutes = farmer.EstimateMinutesFor(g),
+				Playing = playing.Contains(g.AppId),
+				Skipped = skipped.Contains(g.AppId),
+				Never = never.Contains(g.AppId),
+				First = first.Contains(g.AppId)
+			}).ToList()
+		};
 	}
 
 	/// <summary>

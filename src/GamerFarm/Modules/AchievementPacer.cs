@@ -200,6 +200,9 @@ public sealed class AchievementPacer(Bot bot) : BotModule(bot) {
 		public bool MetaLook = true;    // look on the next tick, outside the spacing, for a "for having the others" one with nothing left to wait for - see MetaLookAsync
 		public double PlayedFactor = 1; // 1.8.8: this unlock's share of the play needed (1-1.6), drawn after each unlock - see PlayedWait
 		public int AccountGap;          // 1.8.8: minutes (15-40) any game waits after an unlock in this one, drawn with it, counted from WroteOkAt - see AccountWaitEnds
+		public FriendTemplate? Tpl;     // 2.3.1: a friend's unlock order and timing to copy (AchievementCopyFriend); null = the rarity order - see CopyOrder
+		public DateTime TplAt;          // 2.3.1: when friends were last asked for one (MinValue: never)
+		public bool TplSoon;            // 2.3.1: Steam gave no clear answers then - asked again in a day, not two weeks
 	}
 
 	/// <summary>
@@ -1297,7 +1300,11 @@ public sealed class AchievementPacer(Bot bot) : BotModule(bot) {
 		}
 
 		Func<Achievement, bool> later = a => sorted.Later.Contains(a.Name);
-		Achievement pick = NextPick(eligible, later, _rng.Next(100) < 20, skip);
+
+		// 2.3.1: a friend's order to copy, when one passed the checks - otherwise the rarity order, as ever (see CopyOrder).
+		// Either way it picks among the eligible ones only: every rule above still holds.
+		(FriendTemplate? tpl, List<string>? copyOrder) = CopyOrder(app, g, sorted, ct);
+		Achievement pick = copyOrder != null ? FriendOrder.Pick(eligible, copyOrder, later, skip) : NextPick(eligible, later, _rng.Next(100) < 20, skip);
 		int burstMin = Bot.Cfg.AchievementBurstMinPct;
 
 		// In a burst, and this one is too rare to come a few minutes after the last (what's open moved since then, say): the
@@ -1353,7 +1360,11 @@ public sealed class AchievementPacer(Bot bot) : BotModule(bot) {
 
 		// Whether the one after this may come a few minutes later: only one common enough (AchievementBurstMinPct). Worked
 		// out from what's open now, as the next look would pick it - with the wobble and without.
-		bool burstNext = NextMayBurst(eligible, pick, later, burstMin);
+		bool burstNext = copyOrder != null ? FriendOrder.NextMayBurst(eligible, pick, copyOrder, later, burstMin) : NextMayBurst(eligible, pick, later, burstMin);
+
+		// 2.3.1: the friend's gap after this one, scaled to this game's own range - never under its shortest (see FriendOrder.Pace).
+		(int gapLo, int gapHi) = GapRange(grind, onboarding, prof);
+		FriendOrder.Step? copied = tpl != null ? FriendOrder.Pace(tpl, pick.Name, gapLo, gapHi, _rng) : null;
 
 		lock (_gate) {
 			g.MinsAtLastUnlock = g.PlayedMins;
@@ -1375,18 +1386,9 @@ public sealed class AchievementPacer(Bot bot) : BotModule(bot) {
 			int burstChance = grind ? 25 : onboarding ? 45 : 12;
 			bool quick;
 
-			if (burstNext && (g.BurstLeft > 0)) {
-				g.BurstLeft--;
-				quick = true;
-			} else if (burstNext && (_rng.Next(100) < burstChance)) {
-				g.BurstLeft = _rng.Next(1, 3);
-				quick = true;
-			} else {
-				g.BurstLeft = 0;
-				quick = false;
-			}
+			(quick, g.BurstLeft) = NextBurst(burstNext, copied, g.BurstLeft, burstChance, _rng);
 
-			gap = quick ? _rng.Next(1, 5) : FullGap(grind, onboarding, prof);
+			gap = quick ? _rng.Next(1, 5) : copied is { } friendStep ? friendStep.Minutes : FullGap(grind, onboarding, prof);
 			g.Quick = quick;
 			g.NextAllow = DateTime.UtcNow.AddMinutes(Paced(gap));
 			g.PacedFrom = DateTime.UtcNow;
@@ -1398,6 +1400,11 @@ public sealed class AchievementPacer(Bot bot) : BotModule(bot) {
 			// 1.8.8: the next one's share of the play needed, and how long every other game waits after this one.
 			g.PlayedFactor = DrawPlayedFactor(_rng);
 			g.AccountGap = DrawAccountGap(_rng);
+
+			// 2.3.1: a long gap in the friend's history asks for more play too - never less than the game's own figure.
+			if (copied is { } played) {
+				g.PlayedFactor = Math.Clamp(Math.Max(g.PlayedFactor, played.PlayedFactor), 1.0, 1.6);
+			}
 		}
 
 		Said rarity = pick.GlobalPercent is { } percent ? new Said("{0}% have it", percent.ToString("0.#")) : default;
@@ -2029,14 +2036,202 @@ public sealed class AchievementPacer(Bot bot) : BotModule(bot) {
 
 	/// <summary>The full wait after an unlock, in minutes before the pace: the grind's gap, or the game's onboarding or steady one.</summary>
 	private int FullGap(bool grind, bool onboarding, Profile prof) {
+		(int lo, int hi) = GapRange(grind, onboarding, prof);
+
+		return _rng.Next(lo, hi + 1);
+	}
+
+	/// <summary>The range the full wait is drawn from, in minutes before the pace: the grind's, or the game's onboarding or steady one.</summary>
+	private (int Lo, int Hi) GapRange(bool grind, bool onboarding, Profile prof) {
 		if (grind) {
 			int glo = Math.Max(1, Bot.Cfg.AchievementGrindGapMinMinutes);
-			int ghi = Math.Max(glo, Bot.Cfg.AchievementGrindGapMaxMinutes);
 
-			return _rng.Next(glo, ghi + 1);
+			return (glo, Math.Max(glo, Bot.Cfg.AchievementGrindGapMaxMinutes));
 		}
 
-		return onboarding ? _rng.Next(prof.OnboardGapLo, prof.OnboardGapHi + 1) : _rng.Next(prof.SteadyGapLo, prof.SteadyGapHi + 1);
+		return onboarding ? (prof.OnboardGapLo, prof.OnboardGapHi) : (prof.SteadyGapLo, prof.SteadyGapHi);
+	}
+
+	// ── 2.3.1: copying a friend's order ─────────────────────────────────────
+
+	/// <summary>Games friends are being asked about right now, in the background.</summary>
+	private readonly HashSet<uint> _tplHunts = [];
+
+	/// <summary>Games whose kind of order (a friend's, or rarity) was already said this run - said once each.</summary>
+	private readonly Dictionary<uint, bool> _tplSaid = [];
+
+	/// <summary>
+	/// The friend's template for this game and the order it gives (see <see cref="FriendOrder.Order"/>), when copying is on
+	/// and a template kept for the game still covers what this account would unlock - or (null, null): the rarity order.
+	/// With none, friends are asked in the background when it's due (<see cref="FriendOrder.LookDue"/>); this look goes by
+	/// rarity, silently, and so does every look until one is found.
+	/// </summary>
+	private (FriendTemplate? Template, List<string>? Order) CopyOrder(uint app, GameState g, Sorted sorted, CancellationToken ct) {
+		if (!Bot.Cfg.AchievementCopyFriend) {
+			return (null, null);
+		}
+
+		HashSet<string> wanted = FriendOrder.Wanted(sorted.Reach);
+		FriendTemplate? tpl;
+		bool due;
+		bool said;
+		bool usable;
+
+		lock (_gate) {
+			tpl = g.Tpl;
+			usable = (tpl != null) && FriendOrder.Covers(tpl, wanted);
+			due = FriendOrder.LookDue(g.TplAt, g.TplSoon, DateTime.UtcNow);
+			said = _tplSaid.TryGetValue(app, out bool saidCopy) && (saidCopy == usable);
+		}
+
+		if (usable && (tpl != null)) {
+			if (!said) {
+				lock (_gate) {
+					_tplSaid[app] = true;
+				}
+
+				Log.Info(new Said("{0}: copying a friend's achievement order", GameNames.Of(app)), Bot.Name);
+			}
+
+			return (tpl, FriendOrder.Order(sorted.Candidates, tpl));
+		}
+
+		if (due) {
+			StartTemplateHunt(app, wanted, ct);
+		} else if (!said) {
+			lock (_gate) {
+				_tplSaid[app] = false;
+			}
+
+			Log.Debug(new Said("{0}: no friend's order to copy - rarity order", GameNames.Of(app)), Bot.Name);
+		}
+
+		return (null, null);
+	}
+
+	/// <summary>
+	/// Asks the account's own Steam friends, in the background and gently (a few seconds apart, <see cref="FriendOrder.MaxFriends"/>
+	/// at most), for one who finished the game with a public profile. Never anyone else: no friends, and the game keeps the
+	/// rarity order. Whatever is found is kept with the game; whose it was is only ever said at Debug.
+	/// </summary>
+	private void StartTemplateHunt(uint app, HashSet<string> wanted, CancellationToken ct) {
+		List<ulong> friends = FriendIds();
+
+		// No friends - or Steam hasn't sent the list yet, just after signing in: nothing is noted, so the next look tries
+		// again. Noted as "none found", copying was off for this game for two weeks because of a list not yet in.
+		if (friends.Count == 0) {
+			return;
+		}
+
+		lock (_gate) {
+			if (!_tplHunts.Add(app)) {
+				return;
+			}
+		}
+
+		_ = Task.Run(async () => {
+			try {
+				// With the HTTP status: Steam answers a private profile with a 403 and a game the friend doesn't have with a
+				// 400, and no body for either (see FriendOrder.Classify).
+				FriendOrder.Found found = await FriendOrder.FindAsync(friends,
+					async (id, c) => {
+						(string? body, System.Net.HttpStatusCode status) = await Bot.Web.ApiGetWithStatusAsync("ISteamUserStats", "GetPlayerAchievements", new Dictionary<string, string> {
+							["steamid"] = id.ToString(CultureInfo.InvariantCulture),
+							["appid"] = app.ToString(CultureInfo.InvariantCulture)
+						}, c).ConfigureAwait(false);
+
+						return (body, (int) status);
+					},
+					async (id, c) => {
+						(string? body, System.Net.HttpStatusCode status) = await Bot.Web.GetWithStatusAsync(new Uri(WebSession.Community,
+							$"/profiles/{id.ToString(CultureInfo.InvariantCulture)}/stats/{app.ToString(CultureInfo.InvariantCulture)}/achievements/?xml=1"), c).ConfigureAwait(false);
+
+						return (body, (int) status);
+					},
+					wanted, DateTime.UtcNow, c => Task.Delay(TimeSpan.FromSeconds(Random.Shared.Next(4, 10)), c), ct).ConfigureAwait(false);
+
+				GameState g = StateFor(app);
+
+				lock (_gate) {
+					g.Tpl = found.Template;
+					g.TplAt = DateTime.UtcNow;
+					g.TplSoon = found.OnlyErrors;
+					_tplSaid.Remove(app);
+				}
+
+				if (found.Template != null) {
+					Log.Debug(new Said("{0}: friend {1} finished it - copying their order", GameNames.Of(app), found.From), Bot.Name);
+				} else {
+					Log.Debug(new Said("{0}: no friend's order to copy - rarity order ({1} asked: {2})", GameNames.Of(app), found.Asked, found.Why), Bot.Name);
+
+					lock (_gate) {
+						_tplSaid[app] = false;
+					}
+				}
+
+				Save();
+			} catch (OperationCanceledException) when (ct.IsCancellationRequested) {
+				// signing out - asked again next time
+			} catch (Exception e) {
+				Log.Debug(new Said("couldn't ask friends about {0}: {1}", GameNames.Of(app), Log.Describe(e)), Bot.Name);
+			} finally {
+				lock (_gate) {
+					_tplHunts.Remove(app);
+				}
+			}
+		}, CancellationToken.None);
+	}
+
+	/// <summary>The account's Steam friends (real friends, not requests or blocks), never one of your own accounts - shuffled.</summary>
+	private List<ulong> FriendIds() {
+		List<ulong> ids = [];
+
+		if (Bot.Friends is not { } friends) {
+			return ids;
+		}
+
+		HashSet<ulong> own = [.. (BotManager.Instance?.All ?? []).Select(static b => b.SteamId).Where(static id => id != 0)];
+		own.Add(Bot.SteamId);
+
+		try {
+			int count = friends.GetFriendCount();
+
+			for (int i = 0; i < count; i++) {
+				SteamKit2.SteamID id = friends.GetFriendByIndex(i);
+
+				if (id.IsIndividualAccount && (friends.GetFriendRelationship(id) == SteamKit2.EFriendRelationship.Friend) && !own.Contains(id.ConvertToUInt64())) {
+					ids.Add(id.ConvertToUInt64());
+				}
+			}
+		} catch (Exception e) {
+			Log.Debug(new Said("couldn't read the friends list: {0}", Log.Describe(e)), Bot.Name);
+
+			return [];
+		}
+
+		return [.. ids.OrderBy(_ => Random.Shared.Next())];
+	}
+
+	/// <summary>
+	/// Whether the next one comes as a quick follow-up, and how many more of the cluster may follow after it: a cluster
+	/// that's going on carries on, counting down (two or three in all, then the full wait and the play needed again); a new
+	/// one starts at <paramref name="burstChance"/> percent. Only when the next one may burst (<paramref name="burstNext"/>).
+	/// 2.3.1: copying a friend, a cluster in their history is only permission - with a long gap there instead, no burst at
+	/// all - never more: the same chance and the same count down, so 30 achievements a friend got in one sitting still come
+	/// two or three at a time, with the full wait and the play needed in between.
+	/// </summary>
+	internal static (bool Quick, int BurstLeft) NextBurst(bool burstNext, FriendOrder.Step? copied, int burstLeft, int burstChance, Random rng) {
+		bool may = burstNext && (copied is not { } step || step.Cluster);
+
+		if (may && (burstLeft > 0)) {
+			return (true, burstLeft - 1);
+		}
+
+		if (may && (rng.Next(100) < burstChance)) {
+			return (true, rng.Next(1, 3));
+		}
+
+		return (false, 0);
 	}
 
 	/// <summary>How close the second most common has to be to the first for the wobble to step to it.</summary>
@@ -3367,6 +3562,12 @@ public sealed class AchievementPacer(Bot bot) : BotModule(bot) {
 		// of 0 counts as the shortest, 15 minutes, from the game's last unlock (WroteOkAt, kept since before).
 		public double PlayedFactor { get; set; }
 		public int AccountGap { get; set; }
+
+		// 2.3.1. Absent from older files: none, and never asked - friends are asked the next time the game is worked on.
+		public List<string>? TplNames { get; set; }
+		public List<long>? TplTimes { get; set; }
+		public DateTime TplAt { get; set; }
+		public bool TplSoon { get; set; }
 	}
 
 	private static string PathFor(string bot) => Path.Combine(ConfigStore.ConfigDir, "state", $"cheevo-{bot}.json");
@@ -3427,7 +3628,10 @@ public sealed class AchievementPacer(Bot bot) : BotModule(bot) {
 						Strikes = s.Strikes ?? [],
 						MetaLook = !s.MetasLooked,
 						PlayedFactor = s.PlayedFactor is >= 1.0 and <= 1.6 ? s.PlayedFactor : DrawPlayedFactor(_rng),
-						AccountGap = s.AccountGap
+						AccountGap = s.AccountGap,
+						Tpl = (s.TplNames is { Count: > 1 } names) && (s.TplTimes is { } times) && (times.Count == names.Count) ? new FriendTemplate(names, times) : null,
+						TplAt = s.TplAt,
+						TplSoon = s.TplSoon
 					};
 
 					// A file written before outcomes existed says nothing about them, and a finished or capped game
@@ -3625,6 +3829,10 @@ public sealed class AchievementPacer(Bot bot) : BotModule(bot) {
 					MetasLooked = !kv.Value.MetaLook,
 					PlayedFactor = kv.Value.PlayedFactor,
 					AccountGap = kv.Value.AccountGap,
+					TplNames = kv.Value.Tpl?.Names,
+					TplTimes = kv.Value.Tpl?.Times,
+					TplAt = kv.Value.TplAt,
+					TplSoon = kv.Value.TplSoon,
 					Multiplayer = kv.Value.Multiplayer,
 					Rules = kv.Value.Rules,
 					// A copy: the tick changes the live one while this is written out. Only the last week's - older ones
