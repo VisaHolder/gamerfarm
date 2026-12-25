@@ -4737,6 +4737,22 @@
       "label": "Ignorer les succès multijoueur",
       "tip": "Ne débloque jamais les succès qui demandent d'autres joueurs : multijoueur, coopération, zombies, versus, classé et en ligne. Ces jeux gardent une trace de chaque partie, et un succès sans partie derrière se remarque. Activé pour un compte en mode humain, désactivé pour un robot. Activer ou désactiver le mode humain le règle en conséquence."
     },
+    "AllowCoopAchievements": {
+      "label": "Autoriser les succès dans les jeux coopératifs sûrs",
+      "tip": "Désactivé par défaut. Lève uniquement le blocage des jeux solo possédés qui listent aussi la coopération/multijoueur, sans anti-triche ni service en ligne (ni gratuit, MMO, achats intégrés ni compte éditeur). Risque : le serveur peut refuser un succès sans partie réelle. Anti-triche, service en ligne et jeux familiaires restent bloqués sans leurs propres interrupteurs ; les jeux non renseignés, DLC/outils, sans mode solo et sans bibliothèque le restent toujours. Si Steam répond stats_failed_validation, le jeu est mis en pause une semaine. « Ignorer les succès multijoueur » filtre toujours chaque succès."
+    },
+    "AllowAntiCheatAchievements": {
+      "label": "Autoriser les succès dans les jeux avec anti-triche",
+      "tip": "Désactivé par défaut et risqué : VAC, Ricochet, EAC, BattlEye et compagnie vérifient eux-mêmes la partie ; un succès sans partie réelle peut entraîner un bannissement de l'éditeur sans appel, et les écritures refusées laissent une trace. Lève uniquement le blocage anti-triche : service en ligne, coopération et famille demandent chacun leur interrupteur ; les jeux non renseignés, DLC/outils, sans mode solo et sans bibliothèque ne sont jamais autorisés. Si Steam répond stats_failed_validation, le jeu est mis en pause une semaine."
+    },
+    "AllowServiceAchievements": {
+      "label": "Autoriser les succès dans les jeux en ligne avec service",
+      "tip": "Désactivé par défaut et risqué : les jeux gratuits, MMO, à achats intégrés ou à compte éditeur (Activision, EA, Ubisoft, Wargaming...) ont leurs propres serveurs et avis de compte derrière les succès ; une écriture du client peut être refusée ou notée. Lève uniquement le blocage du service en ligne : anti-triche, coopération et famille demandent chacun leur interrupteur ; les jeux non renseignés, DLC/outils, sans mode solo et sans bibliothèque ne sont jamais autorisés. Si Steam répond stats_failed_validation, le jeu est mis en pause une semaine."
+    },
+    "AllowFamilyAchievements": {
+      "label": "Autoriser les succès dans les jeux partagés en famille",
+      "tip": "Désactivé par défaut et risqué : selon les règles de Steam Family, ce qui arrive dans un jeu emprunté touche aussi le compte du prêteur et peut faire perdre le partage familial. Lève uniquement le blocage des jeux empruntés : anti-triche, service en ligne et coopération demandent chacun leur interrupteur ; les jeux non renseignés, DLC/outils, sans mode solo et sans bibliothèque ne sont jamais autorisés. Si Steam répond stats_failed_validation, le jeu est mis en pause une semaine."
+    },
     "HealthAlertBans": {
       "label": "Alerter en cas de nouveau bannissement",
       "tip": "Vous prévient quand un nouveau bannissement apparaît - VAC, de jeu, d'échange ou de communauté. Par exemple, un nouveau bannissement de jeu dans un jeu : vous recevez un message, une seule fois. Les bannissements sont vérifiés toutes les quelques heures de toute façon : les jeux où le compte est banni restent hors de ses échanges, et la carte du compte les montre. Désactivé : un nouveau bannissement est seulement écrit dans le journal."

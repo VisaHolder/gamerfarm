@@ -7,6 +7,16 @@ static void Check(string name, bool ok, string detail = "") => Checks.Check(name
 // Every temp folder and file the checks make goes in one folder of their own, looked at and deleted at the end.
 TestTemp.Begin();
 
+// Focused achievement/safety run: dotnet run -c Release -- --safety
+if (args.Contains("--safety")) {
+	await SafetyChecks.RunAsync(Check);
+	await CoopOptInChecks.RunAsync(Check);
+	List<string> leftFocused = await TestTemp.EndAsync();
+	Check("temp: every check deletes the temp folders and files it made", leftFocused.Count == 0, string.Join(", ", leftFocused));
+	Console.WriteLine(Checks.Fails == 0 ? "all passed" : $"{Checks.Fails} failed");
+	return Checks.Fails;
+}
+
 // ── Rng.HumanMinutes ─────────────────────────────────────────────────────────
 const int N = 200_000;
 double sum = 0, below = 0, min = double.MaxValue, max = double.MinValue;
@@ -1213,6 +1223,9 @@ Checks.Block297();
 
 // ── safety audit (2026-12): see SafetyChecks ──────────────────────────────────────────────────────────────────────────
 await SafetyChecks.RunAsync(Check);
+
+// ── per-risk achievement opt-ins (2026-12): see CoopOptInChecks ─────────────────────────────────────────────────────
+await CoopOptInChecks.RunAsync(Check);
 
 // ── issues #15-#18 (2026-12): see IssueChecks ────────────────────────────────────────────────────────────────────────────
 IssueChecks.Run(Check);

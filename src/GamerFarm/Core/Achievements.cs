@@ -144,6 +144,21 @@ public static class Achievements {
 	private static readonly Dictionary<uint, Dictionary<string, double>> GlobalCache = [];
 
 	/// <summary>
+	/// Games where Steam answered "stats_failed_validation" (put the stat back) on a client write, parked for a week.
+	/// A server that rejects one stat is deciding this account's achievements itself; trying another achievement in the
+	/// same game would be a second refused write on record rather than a retry. Applies whatever risk switches are on.
+	/// </summary>
+	private static readonly System.Collections.Concurrent.ConcurrentDictionary<(string Bot, uint App), DateTime> ServerRefused = [];
+
+	/// <summary>Whether this game is parked after a server-validation refusal.</summary>
+	internal static bool IsServerRefused(Bot bot, uint app) =>
+		ServerRefused.TryGetValue((bot.Name, app), out DateTime until) && (DateTime.UtcNow < until);
+
+	/// <summary>Park the whole game for a week after Steam put a stat back - called on every write path's chokepoint.</summary>
+	internal static void ParkForServerRefusal(Bot bot, uint app) =>
+		ServerRefused[(bot.Name, app)] = DateTime.UtcNow.AddDays(7);
+
+	/// <summary>
 	/// What a refused write says about the achievement. <see cref="PutBack"/> and <see cref="NotSettable"/> are about the
 	/// achievement itself; the pacer leaves one refused like that alone for a week (see AchievementPacer.ParkRefusal).
 	/// </summary>
@@ -415,6 +430,12 @@ public static class Achievements {
 			return (false, "not connected", 0, Refusal.NotAsked);
 		}
 
+		// A game that answered "stats_failed_validation" is parked for a week, whatever the risk switches say - see
+		// ParkForServerRefusal. No second write in that game, from any path, until the park runs out.
+		if (unlock && IsServerRefused(bot, set.AppId)) {
+			return (false, new Said("{0}: nothing unlocked - Steam put its stats back in this game; left alone for a week", GameNames.Of(set.AppId)).ToString(), 0, Refusal.PutBack);
+		}
+
 		// Never in an online game, one with anti-cheat, or one borrowed from the family - whoever asked (see
 		// AchievementSafety). Locking again is always allowed: that only takes back what was written.
 		if (unlock && (await AchievementSafety.CheckAsync(bot, set.AppId, ct).ConfigureAwait(false) is var verdict and not AchievementSafety.Verdict.Safe)) {
@@ -447,6 +468,14 @@ public static class Achievements {
 	private static async Task<(bool Ok, string Message, int Changed, Refusal Refused)> SetLatestAsync(Bot bot, AchievementSet set, IEnumerable<Achievement> which, bool unlock, CancellationToken ct) {
 		if (bot.Stats == null) {
 			return (false, "not connected", 0, Refusal.NotAsked);
+		}
+
+		// Checked again under the write gate, from what the catalogue knows - no path internal to this class may write
+		// outside the enabled risk switches, even if the caller's answer was taken before a setting changed.
+		if (unlock && !AchievementSafety.Allow(bot.Cfg, GameCatalog.Known(set.AppId), AchievementSafety.Borrowed(bot, set.AppId))) {
+			Refusal notAsked = Refusal.NotAsked;   // Steam was never asked - no strike for the achievement
+
+			return (false, $"{GameNames.Of(set.AppId)}: nothing unlocked - not allowed for this account", 0, notAsked);
 		}
 
 		CMsgClientGetUserStatsResponse? latest = await bot.Stats.GetUserStatsAsync(set.AppId, bot.SteamId, ct).ConfigureAwait(false);
@@ -504,13 +533,18 @@ public static class Achievements {
 			return (false, $"Steam refused it ({result})", 0, RefusalOf(result));
 		}
 
-		// OK, but with stats Steam put back as they were ("failed validation"): the achievements in those weren't set - and
-		// that is Steam saying a client can't set them. Taken as unlocked before, they were logged and counted while still
-		// locked on the profile.
+		// OK, but with stats Steam put back as they were ("stats_failed_validation"): the achievements in those weren't set
+		// - and that is Steam saying a client can't set them. Taken as unlocked before, they were logged and counted while
+		// still locked on the profile. Park the whole game whatever the risk switches say: a second achievement tried in
+		// it would be another refused write on record.
 		int refused = putBack.Distinct().Where(perStat.ContainsKey).Sum(id => perStat[id]);
 
 		if (refused > 0) {
 			Log.Debug($"achievement write for {set.AppId}: Steam put back {refused} achievement(s) in {putBack.Count} stat(s)", bot.Name);
+
+			if (unlock) {
+				ParkForServerRefusal(bot, set.AppId);
+			}
 		}
 
 		int done = touched - refused;
@@ -601,7 +635,7 @@ public static class Achievements {
 /// Both are job-based: the request carries a job id and the response quotes it back, so several games can be
 /// read at once without their answers being confused for one another.
 /// </summary>
-public sealed class UserStatsHandler : ClientMsgHandler {
+public class UserStatsHandler : ClientMsgHandler {
 	private readonly Dictionary<JobID, TaskCompletionSource<CMsgClientGetUserStatsResponse>> _pendingGets = [];
 	private readonly Dictionary<JobID, TaskCompletionSource<(EResult, IReadOnlyCollection<uint>)>> _pendingStores = [];
 
@@ -638,7 +672,7 @@ public sealed class UserStatsHandler : ClientMsgHandler {
 		}
 	}
 
-	public async Task<CMsgClientGetUserStatsResponse?> GetUserStatsAsync(uint appId, ulong steamId, CancellationToken ct = default) {
+	public virtual async Task<CMsgClientGetUserStatsResponse?> GetUserStatsAsync(uint appId, ulong steamId, CancellationToken ct = default) {
 		if (Client == null) {
 			return null;
 		}
@@ -668,7 +702,7 @@ public sealed class UserStatsHandler : ClientMsgHandler {
 	}
 
 	/// <summary>Store the stats: Steam's answer, and the stats it put back as they were (refused one by one).</summary>
-	public async Task<(EResult Result, IReadOnlyCollection<uint> PutBack)> StoreUserStatsAsync(uint appId, ulong steamId, Dictionary<uint, uint> statValues, uint crcStats, CancellationToken ct = default) {
+	public virtual async Task<(EResult Result, IReadOnlyCollection<uint> PutBack)> StoreUserStatsAsync(uint appId, ulong steamId, Dictionary<uint, uint> statValues, uint crcStats, CancellationToken ct = default) {
 		if (Client == null) {
 			return (EResult.NoConnection, []);
 		}

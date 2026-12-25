@@ -4737,6 +4737,22 @@
       "label": "Pomijaj osiągnięcia wieloosobowe",
       "tip": "Nigdy nie odblokowuje osiągnięć, które wymagają innych graczy: wieloosobowych, kooperacji, zombie, versus, rankingowych i online. Takie gry zapisują każdy mecz, a osiągnięcie bez meczu za nim rzuca się w oczy. Włączone dla konta w trybie ludzkim, wyłączone dla robota. Włączenie lub wyłączenie trybu ludzkiego ustawia je odpowiednio."
     },
+    "AllowCoopAchievements": {
+      "label": "Zezwalaj na osiągnięcia w bezpiecznych grach kooperacyjnych",
+      "tip": "Domyślnie wyłączone. Zdejmuje tylko blokadę dla własnych gier jednoosobowych z kooperacją/wieloma graczami, bez antycheatu i bez usługi online (nie F2P, MMO, zakupy w aplikacji ani konto wydawcy). Ryzyko: serwer może odrzucić osiągnięcie bez prawdziwej rozgrywki. Antycheat, usługa online i gry rodzinne pozostają zablokowane bez własnych przełączników; gry bez odpowiedzi sklepu, DLC/narzędzia, bez trybu jednoosobowego i bez biblioteki są zawsze blokowane. Przy stats_failed_validation cała gra jest wstrzymana na tydzień. „Pomijaj osiągnięcia wieloosobowe” nadal filtruje pojedynczo."
+    },
+    "AllowAntiCheatAchievements": {
+      "label": "Zezwalaj na osiągnięcia w grach z antycheatem",
+      "tip": "Domyślnie wyłączone i ryzykowne: VAC, Ricochet, EAC, BattlEye i podobne same rejestrują rozgrywkę, więc osiągnięcie bez meczu może skutkować banem wydawcy bez odwołania, a odrzucone zapisy też zostają w historii. Zdejmuje tylko blokadę antycheatu: usługa online, kooperacja i gry rodzinne wymagają własnych przełączników; gry bez odpowiedzi sklepu, DLC/narzędzia, bez trybu jednoosobowego i bez biblioteki nigdy nie są dozwolone. Przy stats_failed_validation cała gra jest wstrzymana na tydzień."
+    },
+    "AllowServiceAchievements": {
+      "label": "Zezwalaj na osiągnięcia w grach z usługą online",
+      "tip": "Domyślnie wyłączone i ryzykowne: gry F2P, MMO, z zakupami w aplikacji lub kontem wydawcy (Activision, EA, Ubisoft, Wargaming itd.) mają własne serwery i powiadomienia o koncie za osiągnięciami; zapis z klienta może zostać odrzucony lub odnotowany. Zdejmuje tylko blokadę usługi online: antycheat, kooperacja i gry rodzinne wymagają własnych przełączników; gry bez odpowiedzi sklepu, DLC/narzędzia, bez trybu jednoosobowego i bez biblioteki nigdy nie są dozwolone. Przy stats_failed_validation cała gra jest wstrzymana na tydzień."
+    },
+    "AllowFamilyAchievements": {
+      "label": "Zezwalaj na osiągnięcia w grach udostępnionych przez rodzinę",
+      "tip": "Domyślnie wyłączone i ryzykowne: zgodnie z zasadami Steam Family naruszenie w pożyczonej grze dotyczy też konta właściciela i może pozbawić rodzinę udostępniania. Zdejmuje tylko blokadę gier pożyczonych: antycheat, usługa online i kooperacja wymagają własnych przełączników; gry bez odpowiedzi sklepu, DLC/narzędzia, bez trybu jednoosobowego i bez biblioteki nigdy nie są dozwolone. Przy stats_failed_validation cała gra jest wstrzymana na tydzień."
+    },
     "HealthAlertBans": {
       "label": "Alert o nowym banie",
       "tip": "Mówi ci, gdy pojawi się nowa blokada - VAC, w grze, wymian albo społeczności. Na przykład nowa blokada w jednej grze: dostajesz jedną wiadomość, raz. Blokady i tak są sprawdzane co kilka godzin: gry, w których konto ma blokadę, nie trafiają do jego wymian, a karta konta je pokazuje. Wyłączone: nowa blokada trafia tylko do logów."
