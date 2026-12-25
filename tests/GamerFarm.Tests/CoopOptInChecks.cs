@@ -242,6 +242,44 @@ static class CoopOptInChecks {
 			Check("coop opt-in: AllowAntiCheatAchievements reaches the write gate, and a validation failure parks that game too",
 				vacFirst && vacSecond && stats.Writes == 3 && Achievements.IsServerRefused(bot, writeVacApp));
 
+			// ── under-gate race: two callers pass the early check before either has parked ──
+			const uint raceApp = 4_100_000_020;
+			GameCatalog.PutForTests(raceApp, coop);
+			await using Bot raceBot = new("coop-optin-race", Only("AllowCoopAchievements"));
+			typeof(Library).GetProperty(nameof(Library.Ready), BindingFlags.Instance | BindingFlags.Public)!.SetValue(raceBot.Library, true);
+			((Dictionary<uint, Library.Entry>) typeof(Library).GetField("_byApp", Priv)!.GetValue(raceBot.Library)!)[raceApp] =
+				new Library.Entry(raceApp, "Owned", 100, DateTime.UtcNow, 0);
+			FakeStats raceStats = new() { BlockFirstStore = true };
+			typeof(Bot).GetProperty("Stats", Priv)!.SetValue(raceBot, raceStats);
+			typeof(Bot).GetProperty(nameof(Bot.SteamId), BindingFlags.Instance | BindingFlags.Public)!.SetValue(raceBot, 76561198000000004ul);
+
+			SemaphoreSlim raceGate = Achievements.GateOf(raceBot, raceApp);
+			// A holds the gate and blocks inside StoreUserStatsAsync, before it can park the game.
+			Task<(bool Ok, string Message, int Changed, Achievements.Refusal Refused)> raceA =
+				Achievements.SetCheckedAsync(raceBot, SetOf(raceApp, "ACH_RACE_1"), [One(raceApp, "ACH_RACE_1")], true);
+			await raceStats.StoreEntered.Task.WaitAsync(TimeSpan.FromSeconds(10));
+			// B passes the early IsServerRefused check (still false) and CheckAsync, then waits on the gate.
+			Task<(bool Ok, string Message, int Changed, Achievements.Refusal Refused)> raceB =
+				Achievements.SetCheckedAsync(raceBot, SetOf(raceApp, "ACH_RACE_2"), [One(raceApp, "ACH_RACE_2")], true);
+			bool bAtGate = false;
+			for (int i = 0; i < 200 && !bAtGate; i++) {
+				bAtGate = HasAsyncWaiter(raceGate);
+				if (!bAtGate) {
+					await Task.Delay(5);
+				}
+			}
+			raceStats.StoreRelease.TrySetResult();
+			var results = await Task.WhenAll(raceA, raceB).WaitAsync(TimeSpan.FromSeconds(10));
+			var aResult = results[0];
+			var bResult = results[1];
+			Check("coop opt-in: under-gate recheck stops a second refused store when two callers pass the early check",
+				bAtGate && raceStats.Writes == 1 && raceStats.Gets == 1
+				&& aResult.Refused == Achievements.Refusal.PutBack
+				&& bResult.Ok == false && bResult.Refused == Achievements.Refusal.PutBack
+				&& bResult.Message.Contains("left alone for a week", StringComparison.Ordinal)
+				&& Achievements.IsServerRefused(raceBot, raceApp),
+				$"bAtGate={bAtGate}, stores={raceStats.Writes}, gets={raceStats.Gets}, A={aResult.Refused}, B={bResult.Refused}");
+
 			// ── SettingsCopy classification: risk opt-ins are never copied ──
 			Check("coop opt-in: all four switches are in SettingsCopy.KeptAsTheyAre and nowhere else",
 				names.All(n => SettingsCopy.KeptAsTheyAre.Contains(n)
@@ -275,20 +313,39 @@ static class CoopOptInChecks {
 		}
 	}
 
-	/// <summary>Fake Steam stats handler: counts writes and answers with stats_failed_validation on every store.</summary>
-	private sealed class FakeStats : UserStatsHandler {
-		public int Writes;
+	/// <summary>Whether an async caller is queued on a per-game write gate (SemaphoreSlim's async waiter list).</summary>
+	private static bool HasAsyncWaiter(SemaphoreSlim gate) {
+		FieldInfo? head = typeof(SemaphoreSlim).GetField("m_asyncHead", BindingFlags.Instance | BindingFlags.NonPublic);
+		return head?.GetValue(gate) != null;
+	}
 
-		public override Task<CMsgClientGetUserStatsResponse?> GetUserStatsAsync(uint appId, ulong steamId, CancellationToken ct = default) =>
-			Task.FromResult<CMsgClientGetUserStatsResponse?>(new CMsgClientGetUserStatsResponse {
+	/// <summary>
+	/// Fake Steam stats handler: counts reads and writes, answers with stats_failed_validation on every store,
+	/// and can hold its first store on a signal so a second caller is deterministically queued on the gate.
+	/// </summary>
+	private sealed class FakeStats : UserStatsHandler {
+		public int Gets;
+		public int Writes;
+		public bool BlockFirstStore;
+		public readonly TaskCompletionSource StoreEntered = new(TaskCreationOptions.RunContinuationsAsynchronously);
+		public readonly TaskCompletionSource StoreRelease = new(TaskCreationOptions.RunContinuationsAsynchronously);
+
+		public override Task<CMsgClientGetUserStatsResponse?> GetUserStatsAsync(uint appId, ulong steamId, CancellationToken ct = default) {
+			Interlocked.Increment(ref Gets);
+			return Task.FromResult<CMsgClientGetUserStatsResponse?>(new CMsgClientGetUserStatsResponse {
 				eresult = (int) EResult.OK,
 				crc_stats = 123,
 				stats = { new CMsgClientGetUserStatsResponse.Stats { stat_id = 1, stat_value = 0 } }
 			});
+		}
 
-		public override Task<(EResult Result, IReadOnlyCollection<uint> PutBack)> StoreUserStatsAsync(uint appId, ulong steamId, Dictionary<uint, uint> statValues, uint crcStats, CancellationToken ct = default) {
-			Writes++;
-			return Task.FromResult((EResult.OK, (IReadOnlyCollection<uint>) [.. statValues.Keys]));
+		public override async Task<(EResult Result, IReadOnlyCollection<uint> PutBack)> StoreUserStatsAsync(uint appId, ulong steamId, Dictionary<uint, uint> statValues, uint crcStats, CancellationToken ct = default) {
+			if (Interlocked.Increment(ref Writes) == 1 && BlockFirstStore) {
+				StoreEntered.TrySetResult();
+				await StoreRelease.Task.WaitAsync(TimeSpan.FromSeconds(10)).ConfigureAwait(false);
+			}
+
+			return (EResult.OK, [.. statValues.Keys]);
 		}
 	}
 }

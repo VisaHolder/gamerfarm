@@ -470,6 +470,13 @@ public static class Achievements {
 			return (false, "not connected", 0, Refusal.NotAsked);
 		}
 
+		// Rechecked under the gate: two callers can both pass the early fast path before either has parked the game.
+		// Whichever gets the gate first parks it on stats_failed_validation; the next one must not send a second
+		// refused store, so it leaves with PutBack without asking Steam anything.
+		if (unlock && IsServerRefused(bot, set.AppId)) {
+			return (false, new Said("{0}: nothing unlocked - Steam put its stats back in this game; left alone for a week", GameNames.Of(set.AppId)).ToString(), 0, Refusal.PutBack);
+		}
+
 		// Checked again under the write gate, from what the catalogue knows - no path internal to this class may write
 		// outside the enabled risk switches, even if the caller's answer was taken before a setting changed.
 		if (unlock && !AchievementSafety.Allow(bot.Cfg, GameCatalog.Known(set.AppId), AchievementSafety.Borrowed(bot, set.AppId))) {
