@@ -2998,6 +2998,10 @@ public sealed partial class CardBuyer(Bot bot, ICardMarket? market = null, ICard
 		BuyLedger ledger = Ledger;
 		DearCards.Extra extra = new(inventory == null ? null : LevelPlanner.FoilCards(inventory), await _market.FoilLevelsAsync(ct).ConfigureAwait(false),
 			[.. Ledger.SoldSince(now - SetSale.NotBoughtFor).Where(a => !dear.Contains(a))], (a, f) => ledger.WaitingSince(a, f, BuyLedger.DearSource)) {
+			// Seasonal sale cards expire on a date (item_expiration): weigh those first, and don't keep an incomplete set
+			// past the point where its badge could be finished.
+			Expires = (app, foil) => inventory == null ? null : Spare.ExpiryOf(inventory, app, foil),
+
 			// 1.8.2: each game weighed against the levels money buys without its own (its missing cards are counted as kept's cost),
 			// what's left of a set sold never under what the set was weighed at, a bought card never under what it cost, and a
 			// card never for less than its gems or "Only sell if you get at least".

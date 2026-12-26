@@ -707,6 +707,11 @@ crafting crafts a normal badge:
   confirmation in the Steam app, like any listing. A card whose price fell by more than a tenth since the set was
   weighed isn't listed. Buying cards then spends the money inside its own limits, and doesn't buy that game's cards
   back for a month.
+- **Partial sets and expiring cards:** the same switch also weighs cards of sets you haven't finished (a game's cards
+  worth more sold than the levels they'd make). Seasonal sale cards disappear on a date Steam puts in the inventory
+  (`item_expiration` - Winter Sale 2026 cards are valid until 4 Feb 2027), so sets expiring within 60 days are weighed
+  ahead of permanent games even when their cards are worth little, and a set you can't finish in the last 14 days isn't
+  kept for a badge it can never make. The log says the expiry date with the reason.
 
 `buy preview myaccount` (and the popup when you turn buying on) shows any set it would sell instead of crafting, and
 what that money buys. `craft preview myaccount` goes through every finished set the account has now - craft, sell or
