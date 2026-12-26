@@ -106,7 +106,8 @@ public static class UnlockEverything {
 			}
 
 			// Online, anti-cheat or borrowed from the family: never, not even here (AchievementSafety) - a throwaway still
-			// gets its game bans, and a borrowed game's owner shares them.
+			// gets its game bans, and a borrowed game's owner shares them. Only the account's own per-risk switches can
+			// lift one of those blocks, and a game parked by stats_failed_validation is skipped by SetAsync below.
 			if (await AchievementSafety.CheckAsync(bot, app, CancellationToken.None).ConfigureAwait(false) != AchievementSafety.Verdict.Safe) {
 				unsafeGames++;
 				await Breathe().ConfigureAwait(false);

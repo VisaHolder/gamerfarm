@@ -1,5 +1,6 @@
 {
   "ui": {
+    "{0}: nothing unlocked - Steam put its stats back in this game; left alone for a week": "{0}: nada desbloqueado - Steam devolvió las estadísticas de este juego; se deja en paz una semana",
     "Steam says this is a wallet code - adding it to this account's wallet": "Steam dice que es un código de saldo - se añade al monedero de esta cuenta",
     "wallet code: {0}": "código de saldo: {0}",
     "wallet code not added: {0}": "código de saldo no añadido: {0}",
@@ -4789,6 +4790,22 @@
     "AchievementSkipMultiplayer": {
       "label": "Omitir logros de multijugador",
       "tip": "Nunca desbloquea logros que necesitan a otros jugadores: multijugador, cooperativo, zombis, versus, clasificatorias y en línea. Esos juegos guardan un registro de cada partida, y un logro sin partida detrás llama la atención. Activado en una cuenta en modo humano, desactivado en un robot. Activar o desactivar el modo humano lo ajusta a juego."
+    },
+    "AllowCoopAchievements": {
+      "label": "Permitir logros en juegos cooperativos seguros",
+      "tip": "Desactivado por defecto. Levanta solo el bloqueo de juegos propios de un jugador con cooperativo/multijugador, sin anti-cheat ni servicio en línea (ni gratis, MMO, compras integradas ni cuenta de editor). Riesgo: el servidor puede rechazar un logro sin partida real. Anti-cheat, servicio en línea y juegos compartidos siguen bloqueados salvo con sus propios interruptores; los no consultados, DLC/herramientas, sin modo individual y sin biblioteca siempre lo están. Si Steam responde stats_failed_validation, el juego queda pausado una semana. «Omitir logros multijugador» sigue filtrando uno a uno."
+    },
+    "AllowAntiCheatAchievements": {
+      "label": "Permitir logros en juegos con anti-cheat",
+      "tip": "Desactivado por defecto y arriesgado: VAC, Ricochet, EAC, BattlEye y similares registran la partida por su cuenta; un logro sin partida real puede acarrear un baneo del editor sin apelación, y los intentos rechazados quedan registrados. Levanta solo el bloqueo de anti-cheat: servicio en línea, cooperativo y familia necesitan cada uno su propio interruptor; los no consultados, DLC/herramientas, sin modo individual y sin biblioteca nunca se permiten. Si Steam responde stats_failed_validation, el juego queda pausado una semana."
+    },
+    "AllowServiceAchievements": {
+      "label": "Permitir logros en juegos de servicio en línea",
+      "tip": "Desactivado por defecto y arriesgado: los juegos gratis, MMO, con compras integradas o con cuenta de editor (Activision, EA, Ubisoft, Wargaming...) tienen sus propios servidores y avisos de cuenta tras los logros; un escrito del cliente puede ser rechazado o anotado. Levanta solo el bloqueo de servicio en línea: anti-cheat, cooperativo y familia necesitan cada uno su propio interruptor; los no consultados, DLC/herramientas, sin modo individual y sin biblioteca nunca se permiten. Si Steam responde stats_failed_validation, el juego queda pausado una semana."
+    },
+    "AllowFamilyAchievements": {
+      "label": "Permitir logros en juegos compartidos en familia",
+      "tip": "Desactivado por defecto y arriesgado: según las normas de Steam Family, lo que ocurra en un juego prestado recae también sobre la cuenta del prestamista y puede costar la compartición familiar. Levanta solo el bloqueo de juegos compartidos: anti-cheat, servicio en línea y cooperativo necesitan cada uno su propio interruptor; los no consultados, DLC/herramientas, sin modo individual y sin biblioteca nunca se permiten. Si Steam responde stats_failed_validation, el juego queda pausado una semana."
     },
     "HealthAlertBans": {
       "label": "Avisar de un baneo nuevo",
