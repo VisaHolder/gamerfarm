@@ -34,6 +34,34 @@ chicken coop", "an online forum" and "a Master-ranked weapon" don't, and "versus
 Machine") doesn't either. Skipped ones don't count towards *Never complete more of a game than*. Turning human mode on or off sets it
 to match - unless you change it in the same save; after that it stays what you set.
 
+### Per-risk opt-ins (advanced, all off by default)
+
+By default, achievements are only ever written in owned, single-player games the store says have nothing online: no co-op or
+multiplayer, no anti-cheat, no online service (free to play, an MMO, in-app purchases or a publisher account), and nothing
+borrowed from Steam Family. Four separate per-account switches, all under *Earning* with Show advanced ticked, let you accept
+one specific risk each - for example, a single-player game that also offers online co-op, with no anti-cheat and no publisher
+service:
+
+| Switch | What it lifts | What the risk is |
+|---|---|---|
+| *Allow achievements in safe co-op games* | Only `Multiplayer` - a single-player game that also lists co-op/multiplayer, with no anti-cheat and no online service | The game's servers can disagree with an achievement that has no real match behind it |
+| *Allow achievements in games with anti-cheat* | Only `AntiCheat` (VAC, Ricochet, EasyAntiCheat, BattlEye) | Publisher bans with no appeal; refused writes to a protected game are a record too |
+| *Allow achievements in online-service games* | Only `Service` (free to play, MMO, in-app purchases, publisher account) | The game's own servers and publisher account notices sit behind its achievements |
+| *Allow achievements in family-shared games* | Only `Borrowed` | Under Steam Family rules a violation reaches the lender's account and can cost family sharing |
+
+Each switch lifts only its own block. A game with two risks needs both switches; turning one on never turns on another. Four
+blocks are never opted into: the store hasn't answered yet (`Unknown`), not a game (`NotAGame`, e.g. DLC, demo, soundtrack or
+tool), no single-player mode (`NotSingle`), and waiting for this account's library (`NoLibrary`). These switches also never
+copy across when you copy settings from another account.
+
+If Steam answers `stats_failed_validation` (puts a stat back) on a write in any game, that whole game is parked for a week
+whatever the switches say, and no second write is attempted in it. A server that rejects a client's stats is deciding that
+account's achievements itself.
+
+*Skip multiplayer achievements* is a separate, independent safety net: even with *Allow achievements in safe co-op games*
+on, it still skips individual achievements whose name or description says they need other players (see above). Turning it off
+is another deliberate choice; the per-risk switches only decide which games may be written in at all.
+
 ### How fast
 
 *How fast* stretches or shortens every wait between two unlocks in a game, and nothing else. Two waits apply, and the

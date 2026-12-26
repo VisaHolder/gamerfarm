@@ -37,9 +37,11 @@ namespace GamerFarm.Modules;
 ///
 /// The main game came across as "never touched" and isn't any more: it earns like every other game unless
 /// <c>AchievementIncludeMainGame</c> is turned off (see <see cref="CurrentGames"/>), and a deliberate grind earns it either way.
-/// Games are excluded if you list them under <c>AchievementNeverGames</c> - and, whatever the settings, every game that
-/// isn't plainly single-player and offline, or is borrowed from the family (<see cref="AchievementSafety"/>): an online
-/// game's achievements are its servers' business, and a write from outside is what their anti-cheat looks for.
+/// Games are excluded if you list them under <c>AchievementNeverGames</c> - and, by default, every game that isn't plainly
+/// single-player and offline, or is borrowed from the family (<see cref="AchievementSafety"/>): an online
+/// game's achievements are its servers' business, and a write from outside is what their anti-cheat looks for. An account
+/// can accept each of those risks separately with its own opt-in; games the store hasn't answered for, DLC/tools, games
+/// with no single-player mode and games waiting on the library stay hard-blocked.
 /// </remarks>
 public sealed class AchievementPacer(Bot bot) : BotModule(bot) {
 	/// <summary>
@@ -687,8 +689,8 @@ public sealed class AchievementPacer(Bot bot) : BotModule(bot) {
 
 		List<uint> running = CurrentGames();
 
-		// Only games an achievement may ever be written in: single-player, nothing online, owned rather than borrowed
-		// (AchievementSafety). The rest are played as ever, but earn nothing here and don't count towards it.
+		// Only games an achievement may ever be written in under this account's safety switches (AchievementSafety).
+		// The rest are played as ever, but earn nothing here and don't count towards it.
 		(running, uint leftAlone, AchievementSafety.Verdict leftWhy) = await SafeOnlyAsync(running, ct).ConfigureAwait(false);
 
 		// The minutes this app runs a game without playing it for achievements - a night idle on a human-mode account, the
@@ -1337,7 +1339,11 @@ public sealed class AchievementPacer(Bot bot) : BotModule(bot) {
 				TurnedDown(g, pick.Name, refusal, shared, DateTime.UtcNow);
 			}
 
-			Back(g, TimeSpan.FromMinutes(_rng.Next(30, 90)));
+			if (refusal == Achievements.Refusal.PutBack) {
+				ParkServerRefused(app, g);   // Steam's servers said no - leave the whole game alone, whatever the switches
+			} else {
+				Back(g, TimeSpan.FromMinutes(_rng.Next(30, 90)));
+			}
 
 			return false;
 		}
@@ -1536,7 +1542,9 @@ public sealed class AchievementPacer(Bot bot) : BotModule(bot) {
 				}
 			}
 
-			if (backOff) {
+			if (refusal == Achievements.Refusal.PutBack) {
+				ParkServerRefused(app, g);
+			} else if (backOff) {
 				Back(g, TimeSpan.FromMinutes(_rng.Next(30, 90)));
 			}
 
@@ -1590,6 +1598,20 @@ public sealed class AchievementPacer(Bot bot) : BotModule(bot) {
 
 	/// <summary>How long an achievement Steam refused to set is left alone before it is tried again.</summary>
 	private static readonly TimeSpan RefusedFor = TimeSpan.FromDays(7);
+
+	/// <summary>
+	/// Steam put a stat back ("stats_failed_validation"): the game's servers are deciding this account's achievements,
+	/// so leave the whole game alone for a week - whatever per-risk switches are on. Achievements.ParkForServerRefusal
+	/// holds the same park at the write gate, so no other path writes in it either. Called when a write was refused.
+	/// </summary>
+	private void ParkServerRefused(uint app, GameState g) {
+		lock (_gate) {
+			g.Last = Outcome.SteamOnly;
+			StopUntil(app, g, DateTime.UtcNow.Add(RefusedFor));
+		}
+
+		Back(g, TimeSpan.FromHours(_rng.Next(8, 25)));
+	}
 
 	/// <summary>
 	/// A write that didn't go through: a strike, and parked or stepped past once - see the caller. Not when Steam was never
