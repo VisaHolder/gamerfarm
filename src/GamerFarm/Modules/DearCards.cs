@@ -49,6 +49,16 @@ public static class DearCards {
 	/// <summary>Card prices asked a look, at most.</summary>
 	public const int MaxQuotesALook = 30;
 
+	/// <summary>
+	/// Sets expiring within this long go first in a look, whatever their market worth: seasonal sale cards disappear on a
+	/// date, so a partial set that would buy more levels sold than kept must be weighed before permanent games use up the
+	/// look's slots (Winter Sale 2026 cards expire 4 Feb 2027).
+	/// </summary>
+	public static readonly TimeSpan ExpiryHorizon = TimeSpan.FromDays(60);
+
+	/// <summary>Once this close to expiry, an incomplete set can't be finished in time - its cards have no badge value left.</summary>
+	public static readonly TimeSpan ExpirySoon = TimeSpan.FromDays(14);
+
 	/// <summary>A normal game badge's top level.</summary>
 	private const int MaxLevel = 5;
 
@@ -66,7 +76,7 @@ public static class DearCards {
 	/// most). <paramref name="Slow"/>: not sure because a card hardly sells - how long it has waited counts.
 	/// </summary>
 	public sealed record Verdict(uint App, string Game, int Currency, bool Dear, bool Unsure, int Kept, long KeepCost, long Proceeds, int Sold, int SoldSaving,
-		string Why, IReadOnlyList<Card> Cards, bool Foil = false, bool Slow = false) {
+		string Why, IReadOnlyList<Card> Cards, bool Foil = false, bool Slow = false, DateTime? Expires = null) {
 		/// <summary>What selling brings in, written out ("5.67 CAD").</summary>
 		public string Money => BuyPlan.Money(Proceeds, Currency);
 
@@ -105,6 +115,9 @@ public static class DearCards {
 
 		public Func<string, int>? BoughtCopies { get; init; }
 
+		/// <summary>When Steam deletes this game's cards (from <c>item_expiration</c> in the inventory description), or null.</summary>
+		public Func<uint, bool, DateTime?>? Expires { get; init; }
+
 		/// <summary>1.8.2: "Only sell if you get at least", in the wallet's money.</summary>
 		public int MinReceive { get; init; }
 
@@ -137,6 +150,19 @@ public static class DearCards {
 	private static Verdict NotSure(uint app, string game, int currency, Said why, int kept = 0) =>
 		new(app, game, currency, false, true, kept, 0, 0, 0, 0, why.ToEnglish(), []) { Reason = why };
 
+	/// <summary>Note the expiry date on a verdict whose set vanishes within <see cref="ExpiryHorizon"/> (local date, as Steam shows it).</summary>
+	private static Verdict WithExpiry(Verdict v, DateTime? expiry, DateTime now) {
+		if (expiry is not DateTime at || (at - now > ExpiryHorizon)) {
+			return v with { Expires = expiry };
+		}
+
+		return v with {
+			Expires = expiry,
+			Why = new Said("{0} · cards expire {1}", (Func<string>) v.Reason.ToEnglish, DateOnly.FromDateTime(at.ToLocalTime())).ToEnglish(),
+			Reason = new Said("{0} · cards expire {1}", v.Reason, DateOnly.FromDateTime(at.ToLocalTime()))
+		};
+	}
+
 	/// <summary>
 	/// The decision, on its own. <paramref name="set"/>: every card of the game's normal set; <paramref name="held"/>: the
 	/// copies held of each; <paramref name="quotes"/>: each card's price now (missing or null: no answer) - every card held
@@ -154,22 +180,30 @@ public static class DearCards {
 	/// <param name="boughtCopies">1.8.2: how many copies of a card were bought (the rest of those held came some other way).</param>
 	/// <param name="forSale">1.8.5: the copies of each card that can go on the market, now or once Steam's lock ends (null: every
 	/// copy held) - a card locked for good still makes its levels, but is never counted as money.</param>
+	/// <param name="expiry">When Steam deletes these cards (from <c>item_expiration</c>), or null for an ordinary set.</param>
 	public static Verdict Decide(uint app, string game, int currency, int level, IReadOnlyList<string> set, IReadOnlyDictionary<string, int> held,
 		IReadOnlyDictionary<string, MarketQuote?> quotes, IReadOnlyList<long> costs, int dumpPct, bool foil = false, bool waited = false, bool leftover = false,
 		int minReceive = 0, Func<string, decimal?>? gemsWorth = null, IReadOnlyDictionary<string, int>? weighed = null, Func<string, long>? paid = null,
-		Func<string, int>? boughtCopies = null, IReadOnlyDictionary<string, int>? forSale = null) {
+		Func<string, int>? boughtCopies = null, IReadOnlyDictionary<string, int>? forSale = null, DateTime? expiry = null) {
+		DateTime now = DateTime.UtcNow;
+		bool soon = expiry is DateTime at && (at - now <= ExpirySoon);
+
+		// An incomplete set close to expiry can't be finished in time - no badge level is kept, only the cards' market value.
+		Verdict Finish(Verdict v) => WithExpiry(v, expiry, now);
+
 		if (currency <= 0) {
-			return NotSure(app, game, currency, new Said("no price in its wallet's currency")) with { Foil = foil };
+			return Finish(NotSure(app, game, currency, new Said("no price in its wallet's currency")) with { Foil = foil });
 		}
 
-		int kept = leftover ? 0 : KeptLevels(level, set, held, foil ? 1 : MaxLevel);
+		int kept = leftover || (soon && !set.All(c => held.GetValueOrDefault(c) > 0))
+			? 0 : KeptLevels(level, set, held, foil ? 1 : MaxLevel);
 		int Selling(string hash) => Math.Min(held.GetValueOrDefault(hash), forSale?.GetValueOrDefault(hash) ?? int.MaxValue);
 
 		// 1.8.5: none of its cards held can ever go on the market: kept for the badge.
 		if (!set.Any(c => Selling(c) > 0)) {
 			Said locked = new("Steam doesn't let its cards be sold - kept for the badge");
 
-			return new Verdict(app, game, currency, false, false, kept, 0, 0, 0, 0, locked.ToEnglish(), [], foil) { Reason = locked };
+			return Finish(new Verdict(app, game, currency, false, false, kept, 0, 0, 0, 0, locked.ToEnglish(), [], foil) { Reason = locked });
 		}
 
 		List<Card> cards = [];
@@ -179,11 +213,11 @@ public static class DearCards {
 			string name = Seller.CardName(hash);
 
 			if ((quotes.GetValueOrDefault(hash) is not { } quote) || (quote.Currency != currency) || (quote.Lowest is not int lowest)) {
-				return NotSure(app, game, currency, new Said("no market price for {0} right now", name), kept) with { Foil = foil };
+				return Finish(NotSure(app, game, currency, new Said("no market price for {0} right now", name), kept) with { Foil = foil });
 			}
 
 			if (ListingPrice.For(quote.Price, 3, dumpPct).Cents is not int buyer) {
-				return NotSure(app, game, currency, new Said("{0}: its price isn't clear right now", name), kept) with { Foil = foil };
+				return Finish(NotSure(app, game, currency, new Said("{0}: its price isn't clear right now", name), kept) with { Foil = foil });
 			}
 
 			int receive = Seller.ReceiveFor(buyer);
@@ -226,22 +260,22 @@ public static class DearCards {
 
 		// What's left of a set sold instead of crafted: the set was weighed - the rest would only sit, so it's sold.
 		if (leftover) {
-			return sure > 0 ? Word(true, new Said("what's left of a set sold instead of crafted - it pays {0}", BuyPlan.Money(sure, currency)))
+			return Finish(sure > 0 ? Word(true, new Said("what's left of a set sold instead of crafted - it pays {0}", BuyPlan.Money(sure, currency)))
 				: (thin is { } slowCard) ? NotSure(app, game, currency, new Said("{0} sold only {1} time(s) in the last day", slowCard.Name, slowCard.Sales)) with { Foil = foil, Slow = true }
-				: Word(false, new Said("what's left of a set sold instead of crafted pays nothing"));
+				: Word(false, new Said("what's left of a set sold instead of crafted pays nothing")));
 		}
 
 		if (Wins(saving, kept)) {
-			return Word(true, new Said("selling buys about {0} levels, keeping makes {1}", saving, kept));
+			return Finish(Word(true, new Said("selling buys about {0} levels, keeping makes {1}", saving, kept)));
 		}
 
 		// A card that hardly sells, and the verdict hangs on it: not sure - never listed to hang, never decided without it (until
 		// it has waited long enough).
 		if ((thin is { } few) && Wins(LevelsFor(all + keepCost, costs), kept)) {
-			return NotSure(app, game, currency, new Said("{0} sold only {1} time(s) in the last day", few.Name, few.Sales), kept) with { Foil = foil, Slow = true };
+			return Finish(NotSure(app, game, currency, new Said("{0} sold only {1} time(s) in the last day", few.Name, few.Sales), kept) with { Foil = foil, Slow = true });
 		}
 
-		return Word(false, new Said("keeping makes {0} level(s), selling buys about {1}", kept, saving));
+		return Finish(Word(false, new Said("keeping makes {0} level(s), selling buys about {1}", kept, saving)));
 	}
 
 	/// <summary>
@@ -258,8 +292,8 @@ public static class DearCards {
 		return usd <= 0 ? 0 : rate is double r ? WalletRate.ToWallet(usd, r) : usd;
 	}
 
-	/// <summary>One game's cards a look may weigh: normal or foil, the copies held, and its badge's level and top level.</summary>
-	private sealed record Candidate(uint App, bool Foil, Dictionary<string, int> Held, int Level, int Top, bool Marked, bool Leftover, long Worth);
+	/// <summary>One game's cards a look may weigh: normal or foil, the copies held, its badge's level and top level, and expiry.</summary>
+	private sealed record Candidate(uint App, bool Foil, Dictionary<string, int> Held, int Level, int Top, bool Marked, bool Leftover, long Worth, DateTime? Expires = null);
 
 	/// <summary>
 	/// Each game worth weighing, priced now and weighed - nothing listed, bought or written down here. A game marked dear
@@ -294,11 +328,12 @@ public static class DearCards {
 		// Normal cards of a badge it's still levelling, foil cards of a foil badge not made yet - never the keep list's games
 		// or cards, nor a game just bought for.
 		List<Candidate> games = [.. plan.Held.Where(h => h.Value.Values.Any(static n => n > 0) && (plan.BadgeLevels.GetValueOrDefault(h.Key) < MaxLevel) && !Kept(h.Key, h.Value))
-			.Select(h => new Candidate(h.Key, false, h.Value, plan.BadgeLevels.GetValueOrDefault(h.Key), MaxLevel, marked.Contains(h.Key), leftovers.Contains(h.Key) && !marked.Contains(h.Key), Worth(h.Value)))];
+			.Select(h => new Candidate(h.Key, false, h.Value, plan.BadgeLevels.GetValueOrDefault(h.Key), MaxLevel, marked.Contains(h.Key),
+				leftovers.Contains(h.Key) && !marked.Contains(h.Key), Worth(h.Value), extra?.Expires?.Invoke(h.Key, false)))];
 
 		if ((extra?.Foils is { } foils) && (extra.FoilLevels is { } foilLevels)) {
 			games.AddRange(foils.Where(h => h.Value.Values.Any(static n => n > 0) && (foilLevels.GetValueOrDefault(h.Key) < 1) && !Kept(h.Key, h.Value))
-				.Select(h => new Candidate(h.Key, true, h.Value, foilLevels.GetValueOrDefault(h.Key), 1, false, false, Worth(h.Value))));
+				.Select(h => new Candidate(h.Key, true, h.Value, foilLevels.GetValueOrDefault(h.Key), 1, false, false, Worth(h.Value), extra?.Expires?.Invoke(h.Key, true))));
 		}
 
 		if (games.Count == 0) {
@@ -314,7 +349,17 @@ public static class DearCards {
 		HashSet<uint> passed = [];
 		int reads = 0, asked = 0;
 
-		foreach (Candidate g in games.OrderByDescending(static g => g.Marked || g.Leftover).ThenByDescending(static g => g.Worth)
+		// Expiring sets go first, but never take every slot of a look: one is always left for the other games, or two
+		// seasonal sets (normal and foil) would keep every permanent game from being weighed for up to 60 days.
+		int deadlines = 0;
+
+		DateTime now = DateTime.UtcNow;
+
+		foreach (Candidate g in games
+			.OrderByDescending(g => g.Expires is DateTime e && (e - now <= ExpiryHorizon))
+			.ThenBy(g => (g.Expires is DateTime e && e - now <= ExpiryHorizon) ? e : DateTime.MaxValue)
+			.ThenByDescending(static g => g.Marked || g.Leftover)
+			.ThenByDescending(static g => g.Worth)
 			.ThenByDescending(static g => g.Held.Values.Sum()).ThenBy(static g => g.App).ThenBy(static g => g.Foil)) {
 			if ((verdicts.Count >= MaxGamesALook) || (reads >= MaxSetReads)) {
 				break;
@@ -339,10 +384,14 @@ public static class DearCards {
 			}
 
 			// What's left of a set sold: only while no whole set is held again - a whole set is weighed as any.
-			bool leftover = g.Leftover && !set.Cards.All(c => held.GetValueOrDefault(c) > 0);
-			int kept = KeptLevels(g.Level, set.Cards, held, g.Top);
+			bool complete = set.Cards.All(c => held.GetValueOrDefault(c) > 0);
+			bool leftover = g.Leftover && !complete;
+			bool deadline = g.Expires is DateTime e && (e - now <= ExpiryHorizon) && (deadlines < MaxGamesALook - 1);
+			bool soon = g.Expires is DateTime soonAt && (soonAt - now <= ExpirySoon);
+			int kept = leftover || (soon && !complete) ? 0 : KeptLevels(g.Level, set.Cards, held, g.Top);
 
-			if ((kept <= 0) && !leftover) {
+			// An expiring incomplete set is always decided on its merits before the cards disappear, even with no level kept.
+			if ((kept <= 0) && !leftover && !deadline) {
 				passed.Add(g.App);
 
 				continue;
@@ -364,7 +413,7 @@ public static class DearCards {
 			// Nothing known at all about what its cards are worth (a foil card no price was ever seen for): priced to find out.
 			bool known = set.Cards.Any(c => (held.GetValueOrDefault(c) > 0) && (Known(c, cur, rate, normal) > 0));
 
-			if (!g.Marked && !leftover && known && !Wins(LevelsFor(guess * 3 / 2, gameCosts), kept)) {
+			if (!g.Marked && !leftover && !deadline && known && !Wins(LevelsFor(guess * 3 / 2, gameCosts), kept)) {
 				passed.Add(g.App);
 
 				continue;
@@ -399,10 +448,14 @@ public static class DearCards {
 
 			bool waited = (extra?.WaitingSince?.Invoke(g.App, g.Foil) is DateTime since) && (DateTime.UtcNow - since >= SetSale.WaitAtMost);
 			Verdict v = stopped && set.Cards.Any(c => (held.GetValueOrDefault(c) > 0) && (quotes.GetValueOrDefault(c) == null))
-				? NotSure(g.App, set.Game, cur, new Said("couldn't price its cards"), kept) with { Foil = g.Foil }
+				? WithExpiry(NotSure(g.App, set.Game, cur, new Said("couldn't price its cards"), kept) with { Foil = g.Foil }, g.Expires, now)
 				: Decide(g.App, set.Game, cur, g.Level, set.Cards, held, quotes, gameCosts, dump, g.Foil, waited, leftover, extra?.MinReceive ?? 0, extra?.GemsWorth,
-					leftover ? extra?.Weighed?.Invoke(g.App) : null, extra?.Paid, extra?.BoughtCopies, extra?.ForSale?.Invoke(g.App, g.Foil));
+					leftover ? extra?.Weighed?.Invoke(g.App) : null, extra?.Paid, extra?.BoughtCopies, extra?.ForSale?.Invoke(g.App, g.Foil), g.Expires);
 			verdicts.Add(v);
+
+			if (deadline) {
+				deadlines++;
+			}
 
 			if (stopped) {
 				break;

@@ -1,5 +1,6 @@
 {
   "ui": {
+    "{0} · cards expire {1}": "{0} · カードの期限 {1}",
     "{0}: nothing unlocked - Steam put its stats back in this game; left alone for a week": "{0}: 解除なし - Steamがこのゲームの統計を元に戻しました。1週間そのままにします",
     "Steam says this is a wallet code - adding it to this account's wallet": "Steam によるとこれはウォレットコードです - このアカウントのウォレットに追加します",
     "wallet code: {0}": "ウォレットコード: {0}",

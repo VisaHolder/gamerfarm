@@ -1,5 +1,6 @@
 {
   "ui": {
+    "{0} · cards expire {1}": "{0} · Karten verfallen am {1}",
     "{0}: nothing unlocked - Steam put its stats back in this game; left alone for a week": "{0}: nichts freigeschaltet - Steam hat die Werte in diesem Spiel zurückgesetzt; eine Woche in Ruhe gelassen",
     "Steam says this is a wallet code - adding it to this account's wallet": "Steam sagt, das ist ein Guthabencode - er wird dem Guthaben dieses Kontos hinzugefügt",
     "wallet code: {0}": "Guthabencode: {0}",

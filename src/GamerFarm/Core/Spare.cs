@@ -306,6 +306,42 @@ public static partial class Spare {
 		return null;
 	}
 
+	/// <summary>
+	/// When Steam will delete an item - seasonal sale cards carry <c>item_expiration</c> in their inventory description
+	/// (Winter Sale 2026: "2027-02-04T17:00:00Z", shown to the owner as "Valid until 4 Feb, 2027 @ 9:00am"). UTC, or null
+	/// for an ordinary item that doesn't expire. Not <c>cache_expiration</c>: that is the trade lock in <see cref="LockEnds"/>.
+	/// </summary>
+	public static DateTime? Expires(JsonElement description) {
+		const DateTimeStyles Utc = DateTimeStyles.AssumeUniversal | DateTimeStyles.AdjustToUniversal;
+
+		return DateTime.TryParse(InventoryContents.Text(description, "item_expiration"), CultureInfo.InvariantCulture, Utc, out DateTime at) ? at : null;
+	}
+
+	/// <summary>The soonest expiry among this game's normal (or foil) trading cards held, or null when none expire.</summary>
+	public static DateTime? ExpiryOf(InventoryContents inventory, uint app, bool foil = false) {
+		string game = app.ToString(CultureInfo.InvariantCulture);
+		HashSet<string> held = [.. inventory.Assets.Select(InventoryContents.KeyOf)];
+		DateTime? soonest = null;
+
+		foreach ((string key, JsonElement d) in inventory.Descriptions) {
+			if (!held.Contains(key) || (InventoryContents.Text(d, "market_fee_app") != game)) {
+				continue;
+			}
+
+			SpareKind kind = KindOf(d);
+
+			if ((kind is not (SpareKind.Card or SpareKind.FoilCard)) || ((kind == SpareKind.FoilCard) != foil)) {
+				continue;
+			}
+
+			if (Expires(d) is { } at && (soonest == null || at < soonest)) {
+				soonest = at;
+			}
+		}
+
+		return soonest;
+	}
+
 	[GeneratedRegex(@"(?:Tradable|Marketable)[^:\[]*?After:?\s*(.+)", RegexOptions.IgnoreCase)]
 	private static partial Regex LockLine();
 
