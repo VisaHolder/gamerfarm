@@ -143,9 +143,35 @@ public sealed partial class Library(Bot bot) {
 		}
 	}
 
-	/// <summary>Ask Steam again, but only if what we have has gone stale.</summary>
-	public async Task<bool> RefreshIfStaleAsync(TimeSpan maxAge, CancellationToken ct) =>
-		(Ready && (DateTime.UtcNow - RefreshedAt < maxAge)) || await RefreshAsync(ct).ConfigureAwait(false);
+	/// <summary>A read that failed waits longer each time before the next stale-check tries again. Unstamped, two loops
+	/// asking every 30 seconds sent GetOwnedGames to Steam every 30 seconds for as long as it kept failing.</summary>
+	private DateTime _retryAt = DateTime.MinValue;
+	private int _failures;
+
+	/// <summary>Ask Steam again, but only if what we have has gone stale - and not while a failed read is waiting out its gap.</summary>
+	public async Task<bool> RefreshIfStaleAsync(TimeSpan maxAge, CancellationToken ct) {
+		if (Ready && (DateTime.UtcNow - RefreshedAt < maxAge)) {
+			return true;
+		}
+
+		if (DateTime.UtcNow < _retryAt) {
+			return Ready;   // what we have, stale or not, until the gap is over
+		}
+
+		bool ok = await RefreshAsync(ct).ConfigureAwait(false);
+
+		if (ok) {
+			_failures = 0;
+			_retryAt = DateTime.MinValue;
+		} else if (bot.IsOnline && (bot.SteamId != 0) && !ct.IsCancellationRequested) {
+			// 5, 10, 20 ... up to 160 minutes, with some spread. Signed out isn't a failed read - it wasn't tried.
+			_failures = Math.Min(_failures + 1, 6);
+			int minutes = 5 << (_failures - 1);
+			_retryAt = DateTime.UtcNow + Rng.Seconds(minutes * 60, minutes * 90);
+		}
+
+		return ok;
+	}
 
 	/// <summary>The read of the library that is under way, if one is - everybody who asks meanwhile waits for that one.</summary>
 	private Task<bool>? _refreshing;

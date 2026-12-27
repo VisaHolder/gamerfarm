@@ -311,6 +311,15 @@ public sealed partial class BadgeCraft(Bot bot) : BotModule(bot) {
 			// extra request during a craft run is what pushes Steam into extending the rate limit.
 			foreach (Craftable c in ready) {
 				ct.ThrowIfCancellationRequested();
+
+				// Human mode: the account's day is asked again before each next badge - it may have gone to bed, or you may have
+				// come on it, during the gap. The rest wait for a later sweep.
+				if (Bot.Cfg.LegitMode && (made > 0) && !Gate.OpenForARound) {
+					_moreToCraft = true;
+
+					break;
+				}
+
 				_status = new Said("crafting ({0}/{1})", made, ready.Count);
 
 				if (!await CraftAsync(c, ct).ConfigureAwait(false)) {
@@ -334,7 +343,7 @@ public sealed partial class BadgeCraft(Bot bot) : BotModule(bot) {
 					BuyLedger.Of(Bot.Name).Crafted(c.AppId, DateTime.UtcNow);
 				}
 
-				bool more = await Sleep(Bot.Cfg.LegitMode ? Rng.Seconds(15, 45) : Rng.Seconds(CraftGapLowSeconds, CraftGapHighSeconds), ct).ConfigureAwait(false);   // human mode: a click, the page, the next
+				bool more = await Sleep(Bot.Cfg.LegitMode ? Rng.Seconds(15, 90) : Rng.Seconds(CraftGapLowSeconds, CraftGapHighSeconds), ct).ConfigureAwait(false);   // human mode: a click, the page, the next
 
 				// Handed back after the gap, not the moment it's crafted: a send that read the inventory just before the
 				// craft still lists the copies it ate, and finding them claimed a few seconds longer keeps them out of its

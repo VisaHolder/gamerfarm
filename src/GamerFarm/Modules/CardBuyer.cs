@@ -755,6 +755,10 @@ public sealed class BuyPlan {
 	/// </summary>
 	public const int MinBookReads = 30, MaxBookReads = 60;
 
+	/// <summary>A look's card price reads, at least and at most: half as many on a human-mode account (15 to 30) - a person
+	/// doesn't open 60 card pages in a row.</summary>
+	public static (int Min, int Max) BookReads(BotConfig cfg) => cfg.LegitMode ? (MinBookReads / 2, MaxBookReads / 2) : (MinBookReads, MaxBookReads);
+
 	/// <summary>1.9.0: booster pack prices one look reads at most, for "Buy booster packs when they're cheaper" - on top of the cards'.</summary>
 	public const int PackReads = 5;
 
@@ -987,7 +991,7 @@ public sealed class BuyPlan {
 
 		long fixedCap = cfg.BuyMaxLevelPrice > 0 ? Cents(cfg.BuyMaxLevelPrice) : 0;
 		string limitName = plan.DayLimit <= plan.WeekLimit ? "day's" : "week's";
-		int books = 0, budget = MinBookReads;
+		int books = 0, budget = BookReads(cfg).Min;
 		bool asking = false;   // 1.8.2, an estimate: whether the candidate being priced may ask the market at all
 		bool stopped = false;
 		Dictionary<string, CardMarket.Book> read = new(StringComparer.Ordinal);
@@ -1375,7 +1379,7 @@ public sealed class BuyPlan {
 		}
 
 		// 1.9.0: room for a few booster pack prices on top, so they never crowd out the cards' own.
-		budget = Math.Clamp(wanted + 5, MinBookReads, MaxBookReads) + (cfg.BuyBooster ? PackReads : 0);
+		budget = Math.Clamp(wanted + 5, BookReads(cfg).Min, BookReads(cfg).Max) + (cfg.BuyBooster ? PackReads : 0);
 
 		List<BuyStep> priced = [];
 		List<Candidate> unpriced = [];
@@ -2683,6 +2687,9 @@ public sealed partial class CardBuyer(Bot bot, ICardMarket? market = null, ICard
 
 	private SemaphoreSlim BusyGate => Busy.GetOrAdd(Bot.Name, static _ => new SemaphoreSlim(1, 1));
 
+	/// <summary>A human-mode account's next sweep of orders while it isn't buying (outside its day, or buying off).</summary>
+	private DateTime _nextSweep = DateTime.MinValue;
+
 	/// <summary>
 	/// The games left to booster packs: a pack waiting to open for them (<see cref="BoosterPick.Busy(Bot)"/>) - and, 1.8.2, the games
 	/// whose cards from a pack made to sell are still to be sold: those copies are for the market, never counted as cards held
@@ -2700,7 +2707,9 @@ public sealed partial class CardBuyer(Bot bot, ICardMarket? market = null, ICard
 		}
 
 		while (!ct.IsCancellationRequested) {
-			if (Bot.IsOnline && Bot.Web.Ready && !Bot.Paused && Timer.Due(DateTime.UtcNow)) {
+			// A human-mode account's sweep outside buying keeps its own clock (_nextSweep): it used to count as the day's look
+			// and pushed the next real one 12 hours on - an order asked about at night meant no buying the next morning.
+			if (Bot.IsOnline && Bot.Web.Ready && !Bot.Paused && Timer.Due(DateTime.UtcNow) && ((DateTime.UtcNow >= _nextSweep) || (On(Bot) && Gate.Open))) {
 				bool buying = On(Bot) && Gate.Open;
 
 				// Off, or outside its day: an order it placed whose outcome isn't known is still asked about and taken back
@@ -2708,13 +2717,18 @@ public sealed partial class CardBuyer(Bot bot, ICardMarket? market = null, ICard
 				// 1.9.0: and booster packs it bought are opened (OpenPacksStoppedAsync), whatever stopped the buying.
 				if (buying || (Ledger.OpenOrders.Count > 0) || (Ledger.OnPhone.Count > 0) || (Ledger.Unplaced.Count > 0)
 					|| Ledger.All.Any(static e => e is { Pack: true, Pending: false, Opened: false })) {
-					Timer.Looked(DateTime.UtcNow);
+					if (buying || !Bot.Cfg.LegitMode) {
+						Timer.Looked(DateTime.UtcNow);
+					} else {
+						_nextSweep = DateTime.UtcNow + Rng.Minutes(45, 90);
+					}
 
 					try {
 						if (buying) {
 							Result result = await LookAsync(Mode.Auto, ct).ConfigureAwait(false);
 
-							if (result.Bought.Count > 0) {
+							// Patient orders placed show on the account too.
+							if (result.Bought.Count + result.Placed.Count > 0) {
 								Gate.Space(30, 120);
 							}
 
@@ -2752,6 +2766,12 @@ public sealed partial class CardBuyer(Bot bot, ICardMarket? market = null, ICard
 
 			// 2.3.0: patient buy orders open: asked about every hour or so between looks - filled, taken back after their days,
 			// moved up a step a day.
+			// A human-mode account: only in its own day (BidsLockedAsync waits for it too), and the first round after it wakes
+			// comes a random while later, not at the first minute.
+			if (Bot.Cfg.LegitMode && BidsDue(DateTime.UtcNow) && !HumanMode.UpFor(Bot)) {
+				_nextBids = DateTime.UtcNow + Rng.Minutes(10, 40);
+			}
+
 			if (Bot.IsOnline && Bot.Web.Ready && !Bot.Paused && BidsDue(DateTime.UtcNow)) {
 				try {
 					await BidRoundAsync(ct).ConfigureAwait(false);
@@ -2899,7 +2919,7 @@ public sealed partial class CardBuyer(Bot bot, ICardMarket? market = null, ICard
 		// 1.8.2: a human-mode look that bought leaves its dear cards for a later look - listed seconds after buying, before
 		// its day's spacing (Gate.Space) had even started, it was a burst on the market.
 		if ((mode != Mode.Preview) && (result.Dear.Count > 0)) {
-			if (Bot.Cfg.LegitMode && (result.Bought.Count + result.Waiting.Count > 0)) {
+			if (Bot.Cfg.LegitMode && (result.Bought.Count + result.Waiting.Count + result.Placed.Count > 0)) {
 				Log.Debug($"cards worth more sold than kept: this look bought - listed at a later look ({result.Dear.Count} game(s))", Bot.Name);
 			} else {
 				await SellDearAsync(result, ct).ConfigureAwait(false);

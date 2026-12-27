@@ -73,6 +73,82 @@ public sealed partial class WebSession : IDisposable {
 		_http.DefaultRequestHeaders.TryAddWithoutValidation("User-Agent", Browser.UserAgent);   // see Browser for why this matters
 	}
 
+	/// <summary>
+	/// The Accept and Accept-Language a browser sends with a request: a request with neither is a script. The page kind for a
+	/// plain page it opens and "anything" for the data its own scripts ask for, whose answer never depends on it; English,
+	/// which is what every page is read in already. Nothing for the market: it answers 429 to some header mixes it doesn't
+	/// expect (see Browser), and its signed-in requests work as they are.
+	/// </summary>
+	private void AddBrowserHeaders(HttpRequestMessage request, Uri url, bool post) {
+		// Human mode only: a robot's requests stay exactly as they were.
+		if (!_bot.Cfg.LegitMode || IsMarket(url)) {
+			return;
+		}
+
+		request.Headers.TryAddWithoutValidation("Accept", !post && LooksLikePage(url) ? "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8" : "*/*");
+		request.Headers.TryAddWithoutValidation("Accept-Language", "en-US,en;q=0.9");
+	}
+
+	/// <summary>A community or store page a person opens (a profile, the badges, the inventory page) - not a script's data request.</summary>
+	internal static bool LooksLikePage(Uri url) {
+		if (!url.Host.Equals(Community.Host, StringComparison.OrdinalIgnoreCase) && !url.Host.Equals(Store.Host, StringComparison.OrdinalIgnoreCase)) {
+			return false;
+		}
+
+		string path = url.AbsolutePath;
+
+		return !IsMarket(url)
+			&& !path.Contains("ajax", StringComparison.OrdinalIgnoreCase)
+			&& !path.Contains("json", StringComparison.OrdinalIgnoreCase)
+			&& !path.Contains("render", StringComparison.OrdinalIgnoreCase)
+			&& !path.Contains("xml", StringComparison.OrdinalIgnoreCase)
+			&& !path.StartsWith("/inventory/", StringComparison.OrdinalIgnoreCase)
+			&& !path.StartsWith("/mobileconf/", StringComparison.OrdinalIgnoreCase)
+			&& !path.StartsWith("/actions/", StringComparison.OrdinalIgnoreCase)
+			&& !url.Query.Contains("xml=", StringComparison.OrdinalIgnoreCase);
+	}
+
+	// Human mode: the account's own requests one at a time, with a person's pause between them (see PacedAsync).
+	private readonly SemaphoreSlim _humanTurn = new(1, 1);
+	private DateTime _humanNext = DateTime.MinValue;
+
+	/// <summary>
+	/// Human mode: send <paramref name="send"/> in the account's turn - after the one before it, and a pause of a second or
+	/// few (now and then half a minute) once that one is done. Two modules of one account interleaved their pages at the
+	/// limiter's even 0.4 s, which is a script's rhythm. Robots go straight through. Holds the turn only around the request
+	/// itself - nothing inside it sends another, so a retry or a session refresh after it never waits on itself.
+	/// </summary>
+	private async Task<T?> PacedAsync<T>(Func<Task<T?>> send, CancellationToken ct) {
+		if (!_bot.Cfg.LegitMode) {
+			return await send().ConfigureAwait(false);
+		}
+
+		await _humanTurn.WaitAsync(ct).ConfigureAwait(false);
+
+		try {
+			TimeSpan wait = _humanNext - DateTime.UtcNow;
+
+			if (wait > TimeSpan.Zero) {
+				await Task.Delay(wait, ct).ConfigureAwait(false);
+			}
+
+			return await send().ConfigureAwait(false);
+		} finally {
+			_humanNext = DateTime.UtcNow + (Rng.Next(0, 100) < 4 ? Rng.Seconds(10, 40) : TimeSpan.FromMilliseconds(Rng.Next(1000, 4001)));
+			_humanTurn.Release();
+		}
+	}
+
+	/// <summary>
+	/// Human mode: wait out the account's own pause before taking a lock other accounts share (the market's one read at a
+	/// time), so its pause never holds up anyone else. PacedAsync still checks it as a backstop.
+	/// </summary>
+	internal async Task HumanTurnDueAsync(CancellationToken ct) {
+		if (_bot.Cfg.LegitMode && ((_humanNext - DateTime.UtcNow) is { Ticks: > 0 } wait)) {
+			await Task.Delay(wait, ct).ConfigureAwait(false);
+		}
+	}
+
 	/// <summary>Build the cookies for an access token. Local only - no network call happens here.</summary>
 	public void Init(ulong steamId, string accessToken) {
 		string steamLoginSecure = $"{steamId}||{accessToken}";
@@ -271,8 +347,9 @@ public sealed partial class WebSession : IDisposable {
 		string? body = null;
 
 		try {
-			response = await Limiters.WebAsync(url.Host, async () => {
+			response = await PacedAsync(() => Limiters.WebAsync(url.Host, async () => {
 				using HttpRequestMessage request = new(form == null ? HttpMethod.Get : HttpMethod.Post, url);
+				AddBrowserHeaders(request, url, form != null);
 
 				if (form != null) {
 					string? cookieSession = CookieValue(url, "sessionid");
@@ -310,7 +387,7 @@ public sealed partial class WebSession : IDisposable {
 				}
 
 				return await _http.SendAsync(request, HttpCompletionOption.ResponseContentRead, ct).ConfigureAwait(false);
-			}).ConfigureAwait(false);
+			}), ct).ConfigureAwait(false);
 
 			if (response == null) {
 				NoteSkippedForRateLimit(url);
@@ -419,8 +496,9 @@ public sealed partial class WebSession : IDisposable {
 		}
 
 		try {
-			string? answer = await Limiters.WebAsync(url.Host, async () => {
+			string? answer = await PacedAsync(() => Limiters.WebAsync(url.Host, async () => {
 				using HttpRequestMessage request = new(HttpMethod.Post, url);
+				AddBrowserHeaders(request, url, true);
 				string? cookieSession = CookieValue(url, "sessionid");
 
 				if (string.IsNullOrEmpty(cookieSession)) {
@@ -464,7 +542,7 @@ public sealed partial class WebSession : IDisposable {
 				Limiters.NoteWebOk(url.Host, IsMarket(url));
 
 				return await response.Content.ReadAsStringAsync(ct).ConfigureAwait(false);
-			}).ConfigureAwait(false);
+			}), ct).ConfigureAwait(false);
 
 			if (answer == null) {
 				NoteSkippedForRateLimit(url);
@@ -515,7 +593,8 @@ public sealed partial class WebSession : IDisposable {
 	/// past its day went on being sent: the community bounced it to /login and it was renewed there, but a page that
 	/// shows a signed-out version instead of bouncing never renewed it - and only the next API call or bounce did.
 	/// </summary>
-	private bool NeedsRefresh => !Ready || (TokenValidUntil is { } until && until <= DateTime.UtcNow.AddMinutes(5));
+	// Human mode also renews early, at a waking moment (Bot.RenewEarlyDue) - not only when the token is nearly spent.
+	private bool NeedsRefresh => !Ready || (TokenValidUntil is { } until && until <= DateTime.UtcNow.AddMinutes(5)) || _bot.RenewEarlyDue;
 
 	private string? CookieValue(Uri url, string name) {
 		foreach (Cookie c in _cookies.GetCookies(url).Cast<Cookie>()) {
@@ -544,7 +623,7 @@ public sealed partial class WebSession : IDisposable {
 		await _refreshLock.WaitAsync(ct).ConfigureAwait(false);
 
 		try {
-			if (!force && Ready && (TokenValidUntil == null || TokenValidUntil > DateTime.UtcNow.AddMinutes(5))) {
+			if (!force && Ready && (TokenValidUntil == null || TokenValidUntil > DateTime.UtcNow.AddMinutes(5)) && !_bot.RenewEarlyDue) {
 				return true;
 			}
 

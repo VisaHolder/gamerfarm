@@ -620,6 +620,16 @@ public sealed class CardFarmer(Bot bot) : BotModule(bot) {
 			&& (Queue.Any(static g => g.CardsRemaining > 0) || SkippedGames.Any(static g => g.CardsRemaining > 0));
 
 		_licensesAsked = licenses;
+
+		// Farmed in the day's sittings and asleep now: nobody opens their badge pages in their sleep, and Steam sees every
+		// page load under the account. What was read last stands until it's up; the queue it has is enough to wait on.
+		if (!reuse && FarmsInHumanDay && (warmup != null) && HumanMode.Asleep(Bot) && (Bot.CardsCheckedAt != null)) {
+			HoldingBack = true;
+			_status = WaitingForSitting(warmup);
+
+			return Rng.Next(10, 26);
+		}
+
 		List<FarmTarget>? found;
 
 		if (reuse) {
@@ -899,6 +909,14 @@ public sealed class CardFarmer(Bot bot) : BotModule(bot) {
 			}
 		}
 
+		// The next game a minute and a few seconds after the last one ended, every time, is a beat no person keeps. A
+		// human-mode account takes a few minutes, and not on the minute.
+		if (Bot.HumanOwned) {
+			await Task.Delay(Rng.Seconds(0, 59), ct).ConfigureAwait(false);
+
+			return Rng.Next(2, 10);
+		}
+
 		return 1;
 	}
 
@@ -1050,6 +1068,12 @@ public sealed class CardFarmer(Bot bot) : BotModule(bot) {
 	/// <summary>The games a playtime batch has on now, and what wakes its wait: a skip of one of them takes it out of the batch.</summary>
 	private (IReadOnlyCollection<uint> Apps, CancellationTokenSource Wake)? _bumpNow;
 
+	/// <summary>
+	/// The wait after a drop before its card page is read. Steam's page lags the announcement a few seconds; a human-mode
+	/// account doesn't look exactly five seconds after every drop, a person notices it whenever they do.
+	/// </summary>
+	private TimeSpan PageLag() => Bot.Cfg.LegitMode ? Rng.Seconds(4, 40) : TimeSpan.FromSeconds(5);
+
 	private static void Cancel(CancellationTokenSource cts) {
 		try {
 			cts.Cancel();
@@ -1095,6 +1119,16 @@ public sealed class CardFarmer(Bot bot) : BotModule(bot) {
 		Interlocked.Increment(ref _skipChanges);
 
 		return true;
+	}
+
+	/// <summary>
+	/// Human mode just switched on for this account: a playtime batch of several games, waiting out its slice, wakes now
+	/// and goes down (see BumpLoopInnerAsync) instead of running on for up to ten minutes. Nothing else changes.
+	/// </summary>
+	public void NudgeForHumanMode() {
+		if ((_bumpNow is { } bump) && (bump.Apps.Count > 1)) {
+			Cancel(bump.Wake);
+		}
 	}
 
 	/// <summary>Cards and games left from the queue as it is now - skipped games are out of it.</summary>
@@ -1310,7 +1344,7 @@ public sealed class CardFarmer(Bot bot) : BotModule(bot) {
 
 			if (pushed) {
 				// Steam batches the announcement slightly ahead of the badge page updating.
-				await Task.Delay(TimeSpan.FromSeconds(5), ct).ConfigureAwait(false);
+				await Task.Delay(PageLag(), ct).ConfigureAwait(false);
 			}
 
 			// The page first, then the give-up check. The other way round, a card that dropped in the last few minutes
@@ -1491,7 +1525,7 @@ public sealed class CardFarmer(Bot bot) : BotModule(bot) {
 			}
 
 			if (pushed) {
-				await Task.Delay(TimeSpan.FromSeconds(5), ct).ConfigureAwait(false);   // the badge page lags the push a little
+				await Task.Delay(PageLag(), ct).ConfigureAwait(false);   // the badge page lags the push a little
 			}
 
 			FarmTarget? now = await GetGameCardsAsync(app, ct).ConfigureAwait(false);
@@ -1711,6 +1745,19 @@ public sealed class CardFarmer(Bot bot) : BotModule(bot) {
 				return;
 			}
 
+			// Human mode switched on in the middle of a batch: one game at a time from here, asleep or not (a new batch never
+			// starts on such an account - see CycleAsync).
+			if (Bot.Cfg.LegitMode && (batch.Count > 1)) {
+				Release();
+				IReadOnlyList<uint> still = Bot.PlayingApps;
+
+				if ((still.Count > 0) && still.All(a => batch.Exists(g => g.AppId == a))) {
+					Bot.StopPlaying();
+				}
+
+				return;
+			}
+
 			Bot.IsFarming = true;   // same reason as FarmSoloAsync
 
 			// Same again: put the batch back if something else got its games onto Steam in the hand-over.
@@ -1720,7 +1767,7 @@ public sealed class CardFarmer(Bot bot) : BotModule(bot) {
 
 			TimeSpan left = until - DateTime.UtcNow;
 			// A human-mode batch is looked at often too, so waking up takes it off within seconds, not ten minutes.
-			TimeSpan most = Bot.HumanOwned && ((Bot.Cfg.FarmCardsWhen != FarmWhen.Any) || (batch.Count > 1)) ? TimeSpan.FromSeconds(20) : TimeSpan.FromMinutes(10);
+			TimeSpan most = Bot.HumanOwned && ((Bot.EffectiveFarmWhen != FarmWhen.Any) || (batch.Count > 1)) ? TimeSpan.FromSeconds(20) : TimeSpan.FromMinutes(10);
 			TimeSpan slice = left < most ? left : most;
 
 			// A drop here means Steam disagreed with our threshold - stop bumping and go farm properly. But Steam announces
@@ -1730,12 +1777,12 @@ public sealed class CardFarmer(Bot bot) : BotModule(bot) {
 			using CancellationTokenSource wake = CancellationTokenSource.CreateLinkedTokenSource(ct);
 			_bumpNow = ([.. batch.Select(static g => g.AppId)], wake);
 
-			if (Volatile.Read(ref _skipChanges) != skips) {
-				continue;   // a skip landed between the check above and here
+			if ((Volatile.Read(ref _skipChanges) != skips) || (Bot.Cfg.LegitMode && (batch.Count > 1))) {
+				continue;   // a skip, or human mode switched on, landed between the checks above and here
 			}
 
 			if (await Bot.WaitForItemDropAsync(slice, wake.Token).ConfigureAwait(false)) {
-				await Task.Delay(TimeSpan.FromSeconds(5), ct).ConfigureAwait(false);   // the page lags the announcement a little
+				await Task.Delay(PageLag(), ct).ConfigureAwait(false);   // the page lags the announcement a little
 				bool? dropped = await DroppedInAsync(batch, ct).ConfigureAwait(false);
 
 				if (dropped == false) {
@@ -1901,7 +1948,15 @@ public sealed class CardFarmer(Bot bot) : BotModule(bot) {
 		// can get a new card set. So a game that has been PLAYED since it last said zero is looked at on its own card
 		// page - at most once a week, and only for games that are actually being played, so finished games that just
 		// sit in the library never cost a request.
+		// A human-mode account opens them a few seconds apart, like somebody clicking through, not back to back.
+		bool firstLook = true;
+
 		foreach (FarmTarget played in PlayedSinceZero(zero)) {
+			if (Bot.Cfg.LegitMode && !firstLook) {
+				await Task.Delay(Rng.Seconds(3, 12), ct).ConfigureAwait(false);
+			}
+
+			firstLook = false;
 			FarmTarget? real = await GetGameCardsAsync(played.AppId, ct).ConfigureAwait(false);
 
 			if (real is { CardsRemaining: > 0 }) {
@@ -2008,6 +2063,9 @@ public sealed class CardFarmer(Bot bot) : BotModule(bot) {
 		}
 	}
 
+	/// <summary>The most "no drops" rows a human-mode account looks at again per badge read.</summary>
+	internal const int ZeroLooksPerRead = 3;
+
 	private string ZeroRowsPath => Path.Combine(ConfigStore.ConfigDir, "state", $"cardcheck-{Bot.Name}.json");
 
 	/// <summary>
@@ -2022,11 +2080,20 @@ public sealed class CardFarmer(Bot bot) : BotModule(bot) {
 		DateTime now = DateTime.UtcNow;
 		bool changed = false;
 
+		// On a human-mode account a few per read at most (the rest wait for the next one, their old stamp kept), and the
+		// first sightings stamped over the past six days: stamped all at once, they all came due on the same read a week
+		// later and their card pages were opened in one long run.
+		bool legit = Bot.Cfg.LegitMode;
+
 		foreach (FarmTarget game in zero) {
 			if (!_zeroRows.TryGetValue(game.AppId, out (float Hours, DateTime Checked) seen)) {
-				_zeroRows[game.AppId] = (game.HoursPlayed, now);
+				_zeroRows[game.AppId] = (game.HoursPlayed, legit ? now - TimeSpan.FromMinutes(Rng.Next(0, (6 * 24 * 60) + 1)) : now);
 				changed = true;
 
+				continue;
+			}
+
+			if (legit && (due.Count >= ZeroLooksPerRead)) {
 				continue;
 			}
 

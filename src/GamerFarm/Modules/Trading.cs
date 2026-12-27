@@ -469,7 +469,8 @@ public sealed partial class Trading(Bot bot) : BotModule(bot) {
 
 		// Human mode answers one offer per look - the rest wait for the next one, minutes later. Several that came
 		// due together (the morning after a night on hold, typically) were all accepted seconds apart.
-		if (Bot.Cfg.LegitMode && Bot.Cfg.OneTradeAtATime && _answeredThisLook) {
+		// And the next look comes seconds later when another offer arrives, so a few minutes have to pass as well.
+		if (Bot.Cfg.LegitMode && Bot.Cfg.OneTradeAtATime && (_answeredThisLook || (DateTime.UtcNow < _nextAnswerAt))) {
 			return (true, false);
 		}
 
@@ -552,7 +553,7 @@ public sealed partial class Trading(Bot bot) : BotModule(bot) {
 
 		try {
 			bool swapped = false;
-			_answeredThisLook = true;
+			Answered();
 
 			if (accept) {
 				// A fair swap with a stranger is accepted, but the confirmation waits for you - only accounts you allowed (and
@@ -638,6 +639,17 @@ public sealed partial class Trading(Bot bot) : BotModule(bot) {
 	/// <summary>Set once an offer has been answered this look - a human-mode account answers one per look.</summary>
 	private bool _answeredThisLook;
 
+	/// <summary>A human-mode account answers its next offer no sooner than this - a new offer's push brings the next look seconds later.</summary>
+	private DateTime _nextAnswerAt;
+
+	private void Answered() {
+		_answeredThisLook = true;
+
+		if (Bot.Cfg.LegitMode && Bot.Cfg.OneTradeAtATime) {
+			_nextAnswerAt = DateTime.UtcNow + Rng.HumanMinutes(2, 8);
+		}
+	}
+
 	/// <summary>When each donation that arrived at night is due - its own short wait, like in the day.</summary>
 	private readonly Dictionary<ulong, DateTime> _nightDue = [];
 
@@ -662,7 +674,7 @@ public sealed partial class Trading(Bot bot) : BotModule(bot) {
 			}
 		}
 
-		if ((DateTime.UtcNow < due) || (Bot.Cfg.OneTradeAtATime && _answeredThisLook)) {
+		if ((DateTime.UtcNow < due) || (Bot.Cfg.OneTradeAtATime && (_answeredThisLook || (Bot.Cfg.LegitMode && (DateTime.UtcNow < _nextAnswerAt))))) {
 			return true;
 		}
 
@@ -671,7 +683,7 @@ public sealed partial class Trading(Bot bot) : BotModule(bot) {
 		}
 
 		try {
-			_answeredThisLook = true;
+			Answered();
 
 			if (await AcceptAsync(offer, ct).ConfigureAwait(false) == Accepted.Failed) {
 				return true;

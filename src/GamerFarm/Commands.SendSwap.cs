@@ -201,6 +201,38 @@ public static partial class Commands {
 			? new Said("add-on {0} sent a trade offer from {1}, which is in human mode · to {2} · {3} card(s) each way", a.Name, account, partner, cards)
 			: null;
 
+	/// <summary>When each human-mode account may send its next add-on card swap.</summary>
+	private static readonly Dictionary<string, DateTime> NextSwapAt = new(StringComparer.OrdinalIgnoreCase);
+
+	/// <summary>
+	/// Why a human-mode account doesn't send a card swap now: outside its own day, you on it, or its last one too recent
+	/// (5 to 30 minutes apart, random). Null when it may - always on a robot. <paramref name="hold"/>: it's about to send,
+	/// so the wait before the next one starts now.
+	/// </summary>
+	private static string? SwapNotNow(Bot bot, bool hold = false) {
+		if (!bot.Cfg.LegitMode) {
+			return null;
+		}
+
+		if (NotUpNow(bot) is { } notNow) {
+			return $"{bot.Name}: not now - {notNow}";
+		}
+
+		lock (NextSwapAt) {
+			DateTime now = DateTime.UtcNow;
+
+			if (NextSwapAt.TryGetValue(bot.Name, out DateTime next) && (now < next)) {
+				return $"{bot.Name}: not now - human mode leaves a while between card swaps; the next can go from about {Fmt.Clock(next)}";
+			}
+
+			if (hold) {
+				NextSwapAt[bot.Name] = now + Rng.HumanMinutes(5, 30);
+			}
+		}
+
+		return null;
+	}
+
 	/// <param name="addon">The add-on that asked, or null when it was typed (Commands.RunLoggedAsync).</param>
 	private static async Task<string> SendSwapAsync(BotManager mgr, string[] args, string line, string? addon = null) {
 		const string usage = "sendswap <account> <steamID64> <token> {\"give\":[{\"app\":753,\"context\":\"6\",\"id\":\"123\"}],\"want\":[...]}";
@@ -242,6 +274,11 @@ public static partial class Commands {
 
 		if (Modules.ScamWatch.HeldBack(bot) is { } held) {
 			return $"{bot.Name}: {held}";
+		}
+
+		// A human-mode account swaps only in its own day, not while you're on it, and not swap after swap.
+		if (SwapNotNow(bot) is { } notNow) {
+			return notNow;
 		}
 
 		CancellationToken ct = CancellationToken.None;
@@ -304,6 +341,11 @@ public static partial class Commands {
 		List<Looting.Item> giving = [.. giveIds.Select(id => new Looting.Item(id, ours[id].ClassId, 0, 1, "Trading Card", ours[id].Name, 753, 6, ours[id].Game))];
 		List<Looting.Item> taking = [.. want.Select(static a => new Looting.Item(a.AssetId, 0, 0, 1, "Trading Card", "", 753, 6))];
 
+		// Asked again now the checks are done - and the next one's wait held from here, so two at once can't both go.
+		if (SwapNotNow(bot, hold: true) is { } lateNow) {
+			return lateNow;
+		}
+
 		// Sent unconfirmed (the path gamer.mom card swaps take), then confirmed below only once the offer Steam made checks out.
 		Looting.SwapSent sent = await Looting.SendCardSwapAsync(bot, partner, args[2], giving, taking, "", ct).ConfigureAwait(false);
 		string to = partner.ToString(CultureInfo.InvariantCulture);
@@ -339,6 +381,11 @@ public static partial class Commands {
 			why = new Said("Steam didn't say what's on the offer");
 		} else {
 			(bool fair, why) = SwapFairToConfirm(made, giveIds, [.. want.Select(static a => a.AssetId)], CardExchange.Held(cards, leaving));
+
+			// A person confirms on the phone a little while after sending, not in the same second.
+			if (fair && bot.Cfg.LegitMode) {
+				await Task.Delay(Rng.Seconds(20, 120), ct).ConfigureAwait(false);
+			}
 
 			if (fair) {
 				if (await bot.ConfirmMobileAsync(sent.OfferId, true, ct).ConfigureAwait(false)) {

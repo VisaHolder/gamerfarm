@@ -24,6 +24,28 @@ public sealed partial class SteamCardMarket(Bot bot, IMarketWeb? web = null) : I
 
 	private static DateTime _lastRead = DateTime.MinValue;
 
+	/// <summary>Each account's last market read here - a human-mode account's next one waits a few seconds more after it.</summary>
+	private static readonly System.Collections.Concurrent.ConcurrentDictionary<string, DateTime> LastBy = new(StringComparer.Ordinal);
+
+	/// <summary>The gap after the last read across every account: 1 to 2.5 seconds, never a whole second on the dot.</summary>
+	private static TimeSpan ReadGap() => TimeSpan.FromMilliseconds(Rng.Next(1000, 2501));
+
+	/// <summary>
+	/// A human-mode account reads prices like somebody clicking from card to card: 3 to 15 seconds after its own last read.
+	/// Waited before the queue every account shares, so it holds up nobody else. No wait on a robot.
+	/// </summary>
+	private async Task OwnGapAsync(CancellationToken ct) {
+		if (!bot.Cfg.LegitMode || !LastBy.TryGetValue(bot.Name, out DateTime last)) {
+			return;
+		}
+
+		TimeSpan wait = last + TimeSpan.FromMilliseconds(Rng.Next(3000, 15001)) - DateTime.UtcNow;
+
+		if (wait > TimeSpan.Zero) {
+			await Task.Delay(wait, ct).ConfigureAwait(false);
+		}
+	}
+
 	/// <summary>Steam's confirmation type for a market purchase, as /mobileconf/getlist writes it.</summary>
 	internal const int MarketPurchase = 12;
 
@@ -173,11 +195,13 @@ public sealed partial class SteamCardMarket(Bot bot, IMarketWeb? web = null) : I
 	public async Task<IReadOnlyList<uint>?> CheapestGamesAsync(CancellationToken ct) => await LevelPlanner.CheapestGamesAsync(bot, ct).ConfigureAwait(false);
 
 	public async Task<CardMarket.Book?> BookAsync(string hash, CancellationToken ct) {
+		await OwnGapAsync(ct).ConfigureAwait(false);
+		await bot.Web.HumanTurnDueAsync(ct).ConfigureAwait(false);   // before the shared lock, not while holding it
 		await Pace.WaitAsync(ct).ConfigureAwait(false);
 
 		try {
 			TimeSpan since = DateTime.UtcNow - _lastRead;
-			TimeSpan gap = Rng.Seconds(1, 2);
+			TimeSpan gap = ReadGap();
 
 			if (since < gap) {
 				await Task.Delay(gap - since, ct).ConfigureAwait(false);
@@ -189,6 +213,7 @@ public sealed partial class SteamCardMarket(Bot bot, IMarketWeb? web = null) : I
 			return CardMarket.ParseBook(json);
 		} finally {
 			_lastRead = DateTime.UtcNow;
+			LastBy[bot.Name] = _lastRead;
 			Pace.Release();
 		}
 	}
@@ -332,11 +357,13 @@ public sealed partial class SteamCardMarket(Bot bot, IMarketWeb? web = null) : I
 
 	/// <summary>One market read, one at a time across every account and a second or two after the last - as <see cref="BookAsync"/> reads.</summary>
 	private async Task<string?> PacedGetAsync(Uri url, CancellationToken ct) {
+		await OwnGapAsync(ct).ConfigureAwait(false);
+		await bot.Web.HumanTurnDueAsync(ct).ConfigureAwait(false);   // before the shared lock, not while holding it
 		await Pace.WaitAsync(ct).ConfigureAwait(false);
 
 		try {
 			TimeSpan since = DateTime.UtcNow - _lastRead;
-			TimeSpan gap = Rng.Seconds(1, 2);
+			TimeSpan gap = ReadGap();
 
 			if (since < gap) {
 				await Task.Delay(gap - since, ct).ConfigureAwait(false);
@@ -345,6 +372,7 @@ public sealed partial class SteamCardMarket(Bot bot, IMarketWeb? web = null) : I
 			return await _web.GetAsync(url, ct).ConfigureAwait(false);
 		} finally {
 			_lastRead = DateTime.UtcNow;
+			LastBy[bot.Name] = _lastRead;
 			Pace.Release();
 		}
 	}

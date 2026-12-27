@@ -117,9 +117,14 @@ public sealed class SpareItems(Bot bot) : BotModule(bot) {
 
 			// A listing waiting on its confirmation in the Steam app: a light look at the market every 5 to 10 minutes, only
 			// while one waits, so "X is on the market" (or declined) is said minutes after - not at the next look, hours away.
-			if ((DateTime.UtcNow >= _pendingAt) && Bot.IsOnline && Bot.Web.Ready && OurListings.Undecided(Bot.Name)
+			// A human-mode account looks only in its own day, every 15 to 40 minutes - not all night long.
+			if ((DateTime.UtcNow >= _pendingAt) && Bot.IsOnline && Bot.Web.Ready && (!Bot.Cfg.LegitMode || !Bot.Paused) && HumanMode.UpFor(Bot) && OurListings.Undecided(Bot.Name)
 				&& (Limiters.RateLimitedFor(WebSession.Community.Host) == TimeSpan.Zero)) {
 				_pendingAt = DateTime.UtcNow + Rng.Minutes(5, 10);
+
+				if (Bot.Cfg.LegitMode) {
+					_pendingAt += Rng.Minutes(10, 30);
+				}
 
 				try {
 					await SpareRun.CheckPendingAsync(Bot, ct).ConfigureAwait(false);
@@ -152,7 +157,7 @@ public sealed class PackOpener(Bot bot) : BotModule(bot) {
 	private HumanGate? _gate;
 
 	/// <summary>The gate a human-mode account keeps to: its own day, settled in, you not playing on it (no effect on a robot).</summary>
-	internal HumanGate Gate => _gate ??= HumanGate.OwnDay(Bot);
+	internal HumanGate Gate => _gate ??= HumanGate.OwnDay(Bot, member: "PackOpener.Gate");   // its own saved wait, not SpareItems'
 
 	/// <summary>Whether the account's day lets it act now: any time without human mode, only in its own day with it.</summary>
 	public bool DayAllows => Gate.Open;

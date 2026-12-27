@@ -126,9 +126,9 @@ public sealed class Sender(Bot bot) : BotModule(bot) {
 				continue;
 			}
 
-			// A trade offer from an account that is asleep on the friends list is the same tell as accepting one.
-			// Between your own accounts nobody sees it, so any time of day - just not the moment it signs in.
-			_gate ??= HumanGate.Quiet(Bot);
+			// A trade offer from an account that is asleep on the friends list is the same tell as accepting one - and the
+			// offer and its phone confirmation carry their times on Steam's side, own accounts or not. So in its own day.
+			_gate ??= HumanGate.OwnDay(Bot);
 
 			if (!_gate.Open) {
 				_status = new Said("send due - waiting until the account is awake");
@@ -155,6 +155,7 @@ public sealed class Sender(Bot bot) : BotModule(bot) {
 
 				(string text, bool busy) = await Looting.SendToMasterCheckedAsync(Bot, null, ct).ConfigureAwait(false);
 				Looting.Report(Bot, text);
+				_gate.Acted();
 				_busyTries = busy ? _busyTries + 1 : 0;
 			} finally {
 				_lastSendUtc = DateTime.UtcNow;

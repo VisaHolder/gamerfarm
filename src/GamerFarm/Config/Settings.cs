@@ -724,14 +724,20 @@ public static partial class Settings {
 		// Booster packs are never opened on a human-mode account unless you turn it on: turning human mode on takes the
 		// price-aware choices - "only when the cards are worth more", "even when only the cheapest three are worth more",
 		// "when either" - to never. "Always", chosen, stays.
+		// What it was is stashed, so switching human mode off again puts it back.
+		int? packsWere = null;
+
 		if (cfg.LegitMode && Core.Spare.WeighsPacks(cfg.OpenBoosterPacks)) {
+			packsWere = cfg.OpenBoosterPacks;
 			cfg.OpenBoosterPacks = 0;
 		}
 
 		if (cfg.LegitMode) {
 			// Stash, then clear. Human mode drives what plays via GameWeights instead.
 			cfg.LegitBackup = string.Join('|', [
-				"IdleGames=" + string.Join(',', cfg.IdleGames)
+				"IdleGames=" + string.Join(',', cfg.IdleGames),
+				.. (packsWere is int packs ? [$"{nameof(BotConfig.OpenBoosterPacks)}={packs}"] : Array.Empty<string>()),
+				.. RaiseInstantReactions(cfg)
 			]);
 
 			if ((cfg.GameWeights.Length == 0) && (cfg.IdleGames.Count > 0)) {
@@ -753,7 +759,22 @@ public static partial class Settings {
 		foreach (string entry in cfg.LegitBackup.Split('|', StringSplitOptions.RemoveEmptyEntries)) {
 			int eq = entry.IndexOf('=');
 
-			if ((eq <= 0) || (entry[..eq] != "IdleGames")) {
+			if (eq <= 0) {
+				continue;
+			}
+
+			// Booster packs back to the choice it had - unless it was changed while in human mode (still "never").
+			if (entry[..eq] == nameof(BotConfig.OpenBoosterPacks)) {
+				if ((cfg.OpenBoosterPacks == 0) && int.TryParse(entry[(eq + 1)..], out int packs)) {
+					cfg.OpenBoosterPacks = packs;
+				}
+
+				continue;
+			}
+
+			if (entry[..eq] != "IdleGames") {
+				RestoreReaction(cfg, entry[..eq], entry[(eq + 1)..]);
+
 				continue;
 			}
 
@@ -769,6 +790,57 @@ public static partial class Settings {
 		}
 
 		cfg.LegitBackup = "";
+	}
+
+	/// <summary>
+	/// The reaction waits a human-mode account can't have at 0 - a trade, a gift or a friend request answered the very
+	/// second it came, a message replied to at once. Each pair by its longest; the reply delay on its own.
+	/// </summary>
+	private static readonly (string Min, string? Max)[] InstantReactions = [
+		(nameof(BotConfig.TradeDelayMinMinutes), nameof(BotConfig.TradeDelayMaxMinutes)),
+		(nameof(BotConfig.GiftDelayMinMinutes), nameof(BotConfig.GiftDelayMaxMinutes)),
+		(nameof(BotConfig.FriendRequestDelayMinMinutes), nameof(BotConfig.FriendRequestDelayMaxMinutes)),
+		(nameof(BotConfig.AutoReplyDelaySeconds), null)
+	];
+
+	/// <summary>
+	/// Turning human mode on: a reaction wait set to 0 (at once) goes to its default, and what it was is stashed as
+	/// "Name=value" entries for <see cref="RestoreReaction"/> - nothing stashed for a wait that already had one.
+	/// </summary>
+	private static List<string> RaiseInstantReactions(BotConfig cfg) {
+		BotConfig defaults = new();
+		List<string> stashed = [];
+
+		foreach ((string min, string? max) in InstantReactions) {
+			string longest = max ?? min;
+
+			if (Convert.ToInt32(Read(cfg, longest) ?? 0, System.Globalization.CultureInfo.InvariantCulture) > 0) {
+				continue;
+			}
+
+			string[] names = max == null ? [min] : [min, max];
+
+			foreach (string name in names) {
+				stashed.Add(name + "=" + Convert.ToString(Read(cfg, name), System.Globalization.CultureInfo.InvariantCulture));
+				typeof(BotConfig).GetProperty(name)!.SetValue(cfg, Read(defaults, name));
+			}
+		}
+
+		return stashed;
+	}
+
+	/// <summary>
+	/// Turning human mode off: a reaction wait it raised goes back to what it was - unless it was changed since, which is
+	/// the owner's newer choice and stays.
+	/// </summary>
+	private static void RestoreReaction(BotConfig cfg, string name, string was) {
+		if (!InstantReactions.Any(r => (r.Min == name) || (r.Max == name))
+			|| !int.TryParse(was, System.Globalization.NumberStyles.Integer, System.Globalization.CultureInfo.InvariantCulture, out int value)
+			|| !Equals(Read(cfg, name), Read(new BotConfig(), name))) {
+			return;
+		}
+
+		typeof(BotConfig).GetProperty(name)!.SetValue(cfg, value);
 	}
 
 	/// <summary>On, in any casing - "ON" and "Yes" used to read as off.</summary>

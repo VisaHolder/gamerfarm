@@ -2510,7 +2510,7 @@ static class SafeChecks182 {
 				setSaleSrc.Contains("await Seller.SellAsync(bot, offers, ct, mayAct: gate == null ? null : () => gate.Open, reprice: Reprice, onListed: _ => listed++,\n\t\t\tpause: gate == null ? null : static t => Task.Delay(Rng.HumanMinutes(1, 4), t)).ConfigureAwait(false);", StringComparison.Ordinal)
 				&& Src("src/GamerFarm/Modules/BadgeCraft.Sell.cs").Contains("if (Bot.Cfg.LegitMode && sold) {", StringComparison.Ordinal));
 			Check("human mode: a look that bought leaves its dear cards to a later look - never listed seconds after buying",
-				buyerSrc.Contains("if (Bot.Cfg.LegitMode && (result.Bought.Count + result.Waiting.Count > 0)) {", StringComparison.Ordinal));
+				buyerSrc.Contains("if (Bot.Cfg.LegitMode && (result.Bought.Count + result.Waiting.Count + result.Placed.Count > 0)) {", StringComparison.Ordinal));
 			string swapsSrc = Src("src/GamerFarm/Modules/CardSwaps.cs");
 			Check("human mode: a swap asks its day again right before the offer goes (and scam watch, and the hold)",
 				(swapsSrc.IndexOf("if (!(DayOpen?.Invoke() ?? Gate.Open)) {", StringComparison.Ordinal) is int dayAt and > 0)

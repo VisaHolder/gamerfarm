@@ -134,6 +134,7 @@ public sealed partial class GroupJoin(Bot bot) : BotModule(bot) {
 
 				if (outcome == Outcome.Joined) {
 					_nextJoin = DateTime.UtcNow + Gap();
+					_gate.Acted();   // a join shows on the profile - the account's other things wait a little after it
 				} else if (outcome == Outcome.Failed) {
 					_due[group] = DateTime.UtcNow + Rng.Minutes(5, 20);   // Steam had a moment - look again later
 				}

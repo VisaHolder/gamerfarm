@@ -114,6 +114,45 @@ public sealed class HumanDay {
 		}
 	}
 
+	private static string GatesPathFor(string bot) => Path.Combine(ConfigStore.ConfigDir, "state", $"humangates-{bot}.json");
+
+	/// <summary>
+	/// The human gates' waits still running (HumanGate.Space and the spacing after the last thing that showed), by gate - so a
+	/// restart doesn't cut a two-hour spacing down to the sign-in wait. Only waits still ahead come back; empty when none.
+	/// </summary>
+	public static Dictionary<string, DateTime> LoadGates(string bot) {
+		try {
+			string path = GatesPathFor(bot);
+
+			if (!File.Exists(path)) {
+				return [];
+			}
+
+			Dictionary<string, DateTime>? gates = JsonSerializer.Deserialize<Dictionary<string, DateTime>>(File.ReadAllText(path));
+			DateTime now = DateTime.UtcNow;
+
+			return gates?.Where(kv => Ahead(kv, now)).ToDictionary(kv => kv.Key, kv => DateTime.SpecifyKind(kv.Value, DateTimeKind.Utc)) ?? [];
+		} catch (Exception e) {
+			Log.Debug(new Said("couldn't read today's plan: {0}", Log.Describe(e)), bot);
+
+			return [];
+		}
+	}
+
+	/// <summary>A wait still ahead - and a "-at" entry, when the thing behind a wait happened, is kept beside it.</summary>
+	private static bool Ahead(KeyValuePair<string, DateTime> kv, DateTime now) => (kv.Value > now) || kv.Key.EndsWith("-at", StringComparison.Ordinal);
+
+	public static void SaveGates(string bot, Dictionary<string, DateTime> gates) {
+		try {
+			string path = GatesPathFor(bot);
+			Directory.CreateDirectory(Path.GetDirectoryName(path)!);
+			DateTime now = DateTime.UtcNow;
+			AtomicFile.Write(path, JsonSerializer.Serialize(gates.Where(kv => Ahead(kv, now)).ToDictionary(kv => kv.Key, kv => kv.Value)));
+		} catch (Exception e) {
+			Log.Debug(new Said("couldn't save today's plan: {0}", Log.Describe(e)), bot);
+		}
+	}
+
 	public void Save(string bot) {
 		try {
 			string path = PathFor(bot);

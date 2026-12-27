@@ -1,5 +1,6 @@
 {
   "ui": {
+    "auto-update waiting: quiet for a while first": "atualização automática aguardando: primeiro um tempo de calma",
     "{0} · cards expire {1}": "{0} · as cartas expiram em {1}",
     "{0}: nothing unlocked - Steam put its stats back in this game; left alone for a week": "{0}: nada desbloqueado - a Steam desfez as estatísticas deste jogo; deixado de lado por uma semana",
     "Steam says this is a wallet code - adding it to this account's wallet": "O Steam diz que é um código de carteira - adicionando à carteira desta conta",

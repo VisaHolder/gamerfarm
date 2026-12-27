@@ -63,8 +63,19 @@ public sealed partial class Trading {
 		_ => null
 	};
 
-	/// <summary>1.8.5: what became of the offers it sent (by hand too), every <see cref="SentGap"/> - asleep or not, it's only reading.</summary>
+	/// <summary>
+	/// 1.8.5: what became of the offers it sent (by hand too), every <see cref="SentGap"/> - asleep or not, it's only reading.
+	/// Human mode: an uneven gap, long in quiet hours, and not the moment it starts - an exact 15 minutes all night is a clock.
+	/// </summary>
 	private async Task SentLoopAsync(CancellationToken ct) {
+		if (Bot.Cfg.LegitMode) {
+			try {
+				await Task.Delay(Rng.Minutes(2, 9), ct).ConfigureAwait(false);
+			} catch (OperationCanceledException) {
+				return;
+			}
+		}
+
 		while (!ct.IsCancellationRequested) {
 			if (Bot.IsOnline && Bot.Web.Ready) {
 				try {
@@ -77,7 +88,9 @@ public sealed partial class Trading {
 			}
 
 			try {
-				await Task.Delay(SentGap > TimeSpan.FromMinutes(1) ? SentGap : TimeSpan.FromMinutes(1), ct).ConfigureAwait(false);
+				TimeSpan gap = !Bot.Cfg.LegitMode ? SentGap : HumanMode.QuietHours(Bot) ? Rng.HumanMinutes(90, 240) : Rng.HumanMinutes(12, 35);
+
+				await Task.Delay(gap > TimeSpan.FromMinutes(1) ? gap : TimeSpan.FromMinutes(1), ct).ConfigureAwait(false);
 			} catch (OperationCanceledException) {
 				return;
 			}
@@ -92,7 +105,8 @@ public sealed partial class Trading {
 	public async Task WatchSentAsync(CancellationToken ct) {
 		DateTime now = DateTime.UtcNow;
 
-		if (now - _sentLooked < SentGap) {
+		// human mode's own loop gaps start at 12 minutes, so the fixed gap mustn't swallow its shorter looks
+		if (now - _sentLooked < (Bot.Cfg.LegitMode && SentGap > TimeSpan.FromMinutes(10) ? TimeSpan.FromMinutes(10) : SentGap)) {
 			return;
 		}
 

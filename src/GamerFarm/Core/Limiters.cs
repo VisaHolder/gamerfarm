@@ -1,4 +1,4 @@
-using System.Collections.Concurrent;
+﻿using System.Collections.Concurrent;
 
 namespace GamerFarm.Core;
 
@@ -171,17 +171,18 @@ public static class Limiters {
 
 			if (market) {
 				state.MarketMinutes = state.MarketMinutes <= 0 ? BackoffMinMinutes : Math.Min(BackoffMaxMinutes, state.MarketMinutes * 2);
-				state.Until = now.AddMinutes(state.MarketMinutes);
+				// A little over the whole minutes, so the accounts don't all come back on the same second.
+				state.Until = now.AddMinutes(state.MarketMinutes) + Rng.Seconds(0, 90);
 				Remember(MarketKey(host), state.Until, state.MarketMinutes);
 
-				return TimeSpan.FromMinutes(state.MarketMinutes);
+				return state.Until - now;
 			}
 
 			state.Minutes = state.Minutes <= 0 ? BackoffMinMinutes : Math.Min(BackoffMaxMinutes, state.Minutes * 2);
-			state.Until = now.AddMinutes(state.Minutes);
+			state.Until = now.AddMinutes(state.Minutes) + Rng.Seconds(0, 90);
 			Remember(host, state.Until, state.Minutes);
 
-			return TimeSpan.FromMinutes(state.Minutes);
+			return state.Until - now;
 		}
 	}
 
@@ -309,7 +310,7 @@ public static class Limiters {
 		// The cooldown belongs to every account, so it runs on its own clock rather than the one account's that
 		// happened to hit it. Tied to that account, stopping or restarting it ended the wait for all of them, and
 		// every account in line signed in straight into the live limit. The caller then waits its turn like the rest.
-		TimeSpan wait = TimeSpan.FromMinutes(LoginCooldownMinutes);
+		TimeSpan wait = TimeSpan.FromMinutes(LoginCooldownMinutes) + Rng.Seconds(0, 120);
 
 		_ = Task.Run(async () => {
 			try {
@@ -348,7 +349,8 @@ public static class Limiters {
 			return await request().ConfigureAwait(false);
 		} finally {
 			lock (gate) {
-				gate.Next = DateTime.UtcNow.AddMilliseconds(WebDelayMs);
+				// Uneven, as a person's clicks are: 0.8 to 1.5 times the gap, never under four fifths of it.
+				gate.Next = DateTime.UtcNow.AddMilliseconds(WebDelayMs * Rng.Next(80, 151) / 100.0);
 			}
 
 			one.Release();

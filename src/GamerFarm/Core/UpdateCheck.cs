@@ -348,12 +348,47 @@ public static class UpdateCheck {
 	/// hours set, a while after the release came out, no human-mode account awake, and nobody playing on any account.
 	/// Called from the upkeep loop; the first account to get here does it, and a failure waits a few hours to retry.
 	/// </summary>
+	/// <summary>
+	/// When it went quiet and how long it must stay so (20-90 minutes, picked afresh each time) before an install starts -
+	/// one pair for each way of installing. With a human-mode account, the restart came within a minute of the last one
+	/// falling asleep, on the same clock every night. Without one, quiet is enough.
+	/// </summary>
+	private sealed class QuietFor {
+		private DateTime _since = DateTime.MinValue;
+		private TimeSpan _need;
+
+		public bool LongEnough(BotManager mgr, bool quiet) {
+			if (!quiet) {
+				_since = DateTime.MinValue;
+
+				return false;
+			}
+
+			if (!mgr.All.Any(static b => b.Cfg.Enabled && b.Cfg.LegitMode)) {
+				return true;
+			}
+
+			if (_since == DateTime.MinValue) {
+				_since = DateTime.UtcNow;
+				_need = Rng.Minutes(20, 90);
+			}
+
+			return DateTime.UtcNow - _since >= _need;
+		}
+
+		public void Reset() => _since = DateTime.MinValue;
+	}
+
+	private static readonly QuietFor AutoQuiet = new(), QueuedQuiet = new();
+
 	public static void AutoInstallIfDue(BotManager mgr) {
 		GlobalConfig g = Live.Global;
 
 		if (Commands.ExitRequested || (g.UpdateMode != UpdateModes.AtNight) || !g.LooksForUpdates || !SelfUpdate.Supported || SelfUpdate.Busy || (Available == null) || IsSkipped(Available)
 			|| (DateTime.UtcNow - _seenAt < TimeSpan.FromHours(Math.Max(0, g.AutoUpdateWaitHours)))
 			|| (DateTime.UtcNow - _autoTriedAt < TimeSpan.FromHours(4))) {
+			AutoQuiet.Reset();   // a quiet stretch counts from when an install could actually go ahead
+
 			return;
 		}
 
@@ -365,6 +400,8 @@ public static class UpdateCheck {
 		(bool quietNow, string why) = Quiet(mgr);
 
 		if (!inWindow || !quietNow) {
+			AutoQuiet.Reset();
+
 			if (inWindow) {
 				Log.DebugOnChange("update:held", $"auto-update waiting: {why}");
 			}
@@ -383,6 +420,8 @@ public static class UpdateCheck {
 			.FirstOrDefault();
 
 		if (busy is { } wait) {
+			AutoQuiet.Reset();
+
 			if (DateTime.UtcNow - _heldLoggedAt > TimeSpan.FromHours(1)) {
 				_heldLoggedAt = DateTime.UtcNow;
 				Log.Info(new Said("auto-update waiting: {0} has {1} offer(s), {2} gift(s) queued", wait.Account, wait.Trades, wait.Gifts));
@@ -391,6 +430,13 @@ public static class UpdateCheck {
 			return;
 		}
 
+		if (!AutoQuiet.LongEnough(mgr, true)) {
+			Log.DebugOnChange("update:held", "auto-update waiting: quiet for a while first");
+
+			return;
+		}
+
+		AutoQuiet.Reset();
 		_autoTriedAt = DateTime.UtcNow;
 		// Says why it was clear, so an update at an odd moment can be checked against what it saw.
 		Log.Good(new Said("installing {0} by itself - all clear: {1}", Available, why));
@@ -433,6 +479,7 @@ public static class UpdateCheck {
 	public static Said Queue(string tag) {
 		Queued = tag;
 		_queuedSaidAt = DateTime.UtcNow;
+		QueuedQuiet.Reset();
 
 		return new Said("{0} will install when your accounts are asleep - 'update now' installs it right away", tag);
 	}
@@ -480,7 +527,7 @@ public static class UpdateCheck {
 		bool waitingTurn = mgr.All.Where(static b => b.IsOnline).Any(static b =>
 			((BotManager.ModuleOf<Modules.Trading>(b)?.WaitingCount ?? 0) + (BotManager.ModuleOf<Modules.Gifts>(b)?.WaitingCount ?? 0)) > 0);
 
-		if (!quietNow || waitingTurn) {
+		if (!QueuedQuiet.LongEnough(mgr, quietNow && !waitingTurn)) {
 			// Now and then, so a version that hasn't gone in yet isn't a mystery.
 			if (DateTime.UtcNow - _queuedSaidAt > TimeSpan.FromHours(3)) {
 				_queuedSaidAt = DateTime.UtcNow;
@@ -497,6 +544,7 @@ public static class UpdateCheck {
 			return;
 		}
 
+		QueuedQuiet.Reset();
 		Log.Good(new Said("installing {0} - all clear: {1}", tag, why));
 
 		// Still queued while it installs, and cleared once the attempt is over - not before it starts. Cleared first,

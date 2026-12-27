@@ -74,7 +74,8 @@ public static class StuckWatch {
 	internal static Func<Bot, Task> Restart { get; set; } = static async b => {
 		long stops = b.StopCount;
 		await b.StopAsync(graceful: true).ConfigureAwait(false);
-		await Task.Delay(1500).ConfigureAwait(false);
+		// A person signing back in takes a while, not a second and a half.
+		await Task.Delay(b.Cfg.LegitMode ? Rng.Seconds(20, 120) : TimeSpan.FromMilliseconds(1500)).ConfigureAwait(false);
 
 		if (!StillRestarting(b, stops + 1)) {
 			Log.Debug("stuck alarm: not starting it again - it was stopped, switched off or removed meanwhile", b.Name);

@@ -2470,7 +2470,10 @@ public static partial class Commands {
 		// the reply's wait it says so, and the log has the rest.
 		return await SlowAsync(new Slow("restart", "restarting", Key: "restart " + args[0].ToLowerInvariant()), async () => {
 			await LifecycleAsync(mgr, args, "stop", graceful: true, untilStopped: true).ConfigureAwait(false);
-			await Task.Delay(1500).ConfigureAwait(false);
+
+			// One human-mode account comes back a random while later, as a person signing back in would - never the same
+			// second and a half every time.
+			await Task.Delay(mgr.Get(args[0]) is { Cfg.LegitMode: true } ? Rng.Seconds(15, 90) : TimeSpan.FromMilliseconds(1500)).ConfigureAwait(false);
 
 			return await LifecycleAsync(mgr, args, "start").ConfigureAwait(false);
 		}, ReplyWithin, mgr.Get(args[0]) is { } one ? [one] : [.. mgr.All]).ConfigureAwait(false);
@@ -2886,7 +2889,9 @@ public static partial class Commands {
 	/// </summary>
 	private static async Task<string> MatchAsync(BotManager mgr, string[] args) {
 		bool send = args.Any(static a => a.Equals("do", StringComparison.OrdinalIgnoreCase));
-		List<Bot> bots = [.. mgr.All.Where(static b => b.IsOnline && b.Web.Ready)];
+
+		// Sending: a human-mode account outside its own day sits it out - an offer sent or accepted at 4am is seen.
+		List<Bot> bots = [.. mgr.All.Where(b => b.IsOnline && b.Web.Ready && (!send || (NotUpNow(b) == null)))];
 
 		if (bots.Count < 2) {
 			return "Card matching needs at least two accounts logged in - it swaps between your own.";
@@ -2946,6 +2951,8 @@ public static partial class Commands {
 			return string.Join(Environment.NewLine, lines);
 		}
 
+		bool sentOne = false;
+
 		foreach (Matching.Swap swap in swaps) {
 			int pairs = swap.Cards;
 			lines.Add($"{swap.From.Name} <-> {swap.To.Name}: {pairs} card(s) each way");
@@ -2966,6 +2973,20 @@ public static partial class Commands {
 				continue;
 			}
 
+			// A swap with a human-mode account in it goes a good while after the one before, and not once its day is over.
+			bool human = swap.From.Cfg.LegitMode || swap.To.Cfg.LegitMode;
+
+			if (human && sentOne) {
+				await Task.Delay(Rng.HumanMinutes(20, 120)).ConfigureAwait(false);
+			}
+
+			if (human && ((NotUpNow(swap.From) ?? NotUpNow(swap.To)) is { } notNow)) {
+				lines.Add($"      not sent - {notNow}");
+
+				continue;
+			}
+
+			sentOne = true;
 			(bool ok, string message) = await Looting.SwapAsync(
 				swap.From, swap.To,
 				[.. swap.Give.Take(pairs).Select(static m => m.Item)],
@@ -4217,6 +4238,11 @@ public static partial class Commands {
 			return $"Which one? Name it, or say 'all'. 'achievements {bot.Name} {appId}' lists them.";
 		}
 
+		// A whole game's worth at once on a human-mode account: only in its own day, never while it sleeps.
+		if (unlock && target.Equals("all", StringComparison.OrdinalIgnoreCase) && (NotUpNow(bot) is { } notNow)) {
+			return $"{bot.Name}: not now - {notNow}";
+		}
+
 		List<Achievement> chosen;
 
 		// Never one from DLC this account doesn't own - asked for by name or not. It's on the profile for anybody to
@@ -4898,6 +4924,9 @@ public static partial class Commands {
 		foreach (Bot b in bots) {
 			if (!b.IsOnline || !b.Web.Ready || (BotManager.ModuleOf<GroupJoin>(b) is null)) {
 				lines.Add($"{b.Name}: not logged in");
+			} else if (NotUpNow(b) is { } notNow) {
+				// A human-mode account joins in its own day only - a group joined at 4am shows on its profile.
+				lines.Add($"{b.Name}: not now - {notNow}");
 			} else {
 				ready.Add(b);
 			}
@@ -4927,10 +4956,13 @@ public static partial class Commands {
 
 			_ = Task.Run(async () => {
 				foreach (Bot b in rest) {
-					await Task.Delay(Rng.Seconds(60, 180)).ConfigureAwait(false);
+					// A human-mode account a good while after the one before, as a person getting round to it would.
+					await Task.Delay(b.Cfg.LegitMode ? Rng.HumanMinutes(20, 120) : Rng.Seconds(60, 180)).ConfigureAwait(false);
 
 					try {
-						if ((BotManager.ModuleOf<GroupJoin>(b) is { } g) && b.IsOnline) {
+						if (NotUpNow(b) is { } late) {
+							Log.Debug($"joining the group: left out - {late}", b.Name);
+						} else if ((BotManager.ModuleOf<GroupJoin>(b) is { } g) && b.IsOnline) {
 							(GroupJoin.Outcome o, string n) = await g.JoinAsync(path, null, CancellationToken.None).ConfigureAwait(false);
 							Log.Info(Say(b, o, n), b.Name);
 						}
@@ -5532,10 +5564,24 @@ public static partial class Commands {
 		}
 
 		static async Task<string> Look(Bot b) {
+			// One at a time: a human-mode account's turn may come after its day has ended.
+			if (NotUpNow(b) is { } late) {
+				return $"{b.Name}: not now - {late}";
+			}
+
 			EventItems events = BotManager.ModuleOf<EventItems>(b)!;
 			bool sticker = await events.StickerAsync(CancellationToken.None).ConfigureAwait(false);
+
+			// A human-mode account takes its time between the three, as a person clicking through them would.
+			await HumanStepAsync(b).ConfigureAwait(false);
 			int shop = await events.ShopAsync(CancellationToken.None).ConfigureAwait(false);
-			string replay = BotManager.ModuleOf<ReplayBadge>(b) is { } badge
+			ReplayBadge? badge = BotManager.ModuleOf<ReplayBadge>(b);
+
+			if (badge != null) {
+				await HumanStepAsync(b).ConfigureAwait(false);
+			}
+
+			string replay = badge != null
 				? " · " + (await badge.TryNowAsync(CancellationToken.None).ConfigureAwait(false)).ToEnglish()
 				: "";
 
@@ -5547,9 +5593,14 @@ public static partial class Commands {
 		bool known = EventItems.ShopKnown;
 		Slow job = new("freeitems", "looking for free event items", known ? "" : "the first look after a start reads the whole Points Shop, so a few minutes");
 
+		// A human-mode account only in its own day, as the module's own looks are.
 		return await SlowAsync(job, bots, Look, known ? ReplyWithin : TimeSpan.Zero, oneAtATime: true,
-			cannot: static b => !b.IsOnline || !b.Web.Ready || (BotManager.ModuleOf<EventItems>(b) is null) ? $"{b.Name}: not logged in" : null).ConfigureAwait(false);
+			cannot: static b => !b.IsOnline || !b.Web.Ready || (BotManager.ModuleOf<EventItems>(b) is null) ? $"{b.Name}: not logged in"
+				: NotUpNow(b) is { } notNow ? $"{b.Name}: not now - {notNow}" : null).ConfigureAwait(false);
 	}
+
+	/// <summary>On a human-mode account, a few minutes' pause between two steps of something it was asked to do now; none on a robot.</summary>
+	private static Task HumanStepAsync(Bot b) => b.Cfg.LegitMode ? Task.Delay(Rng.HumanMinutes(2, 10)) : Task.CompletedTask;
 
 	private static async Task<string> SellAsync(BotManager mgr, string[] args) {
 		if (args.Length < 1) {
@@ -5567,6 +5618,18 @@ public static partial class Commands {
 		string what = args.Length > 1 ? args[1].ToLowerInvariant() : "preview";
 		int count = (args.Length > 2) && int.TryParse(args[2], NumberStyles.None, CultureInfo.InvariantCulture, out int n) ? Math.Clamp(n, 1, 25) : Math.Clamp(bot.Cfg.SellPerRun, 1, 25);
 
+		// Listing or taking listings down on a human-mode account keeps to its day, as spare items does - and lists no more
+		// at a go than a look of spare items would.
+		if (what is "do" or "relist") {
+			if (HumanWaits(bot, SpareRun.SpareGate(bot)) is { } waits) {
+				return waits;
+			}
+
+			if (bot.Cfg.LegitMode) {
+				count = Math.Min(count, Math.Clamp(bot.Cfg.SpareHumanPerLook, 1, 50));
+			}
+		}
+
 		// Listing waits half a minute or so between cards, as a person working the market page would - five of them is a few
 		// minutes - and taking listings down a few seconds each. The reply says it's going; the log, what it did.
 		// By what it does: a preview or a relist while 'sell do' lists cards is another job, not "already listing".
@@ -5578,6 +5641,13 @@ public static partial class Commands {
 		}, Key: "sell " + doing, Limit: doing == "preview" ? PreviewLimit : null);
 
 		return await SlowAsync(job, [bot], b => ScamWatch.AsYouAskedAsync(() => SellNowAsync(b, what, count)), ReplyWithin).ConfigureAwait(false);
+	}
+
+	/// <summary>A human-mode account's wait between two listings: its spare items' "Wait between items, human mode".</summary>
+	private static TimeSpan HumanGap(Bot bot) {
+		(TimeSpan lo, TimeSpan hi) = LiveSpareSteam.Gap(bot.Cfg);
+
+		return TimeSpan.FromSeconds(Rng.Next((int) lo.TotalSeconds, (int) hi.TotalSeconds + 1));
 	}
 
 	private static async Task<string> SellNowAsync(Bot bot, string what, int count) {
@@ -5610,8 +5680,17 @@ public static partial class Commands {
 
 		if (what == "do") {
 			// Priced again right before each goes up by the same rule: the price limit, the minimum, never under its gems.
-			return await Seller.SellAsync(bot, plan.Offers, ct,
-				reprice: Seller.OwnRule(bot, bot.WalletCurrency == SteamKit2.ECurrencyCode.Invalid ? 0 : (int) bot.WalletCurrency, plan.Gems ?? new Dictionary<ulong, int?>())).ConfigureAwait(false);
+			// A human-mode account waits minutes between listings, as its spare items do, and stops when its day does.
+			bool human = bot.Cfg.LegitMode;
+			string listed = await Seller.SellAsync(bot, plan.Offers, ct, mayAct: human ? () => NotUpNow(bot) == null : null,
+				reprice: Seller.OwnRule(bot, bot.WalletCurrency == SteamKit2.ECurrencyCode.Invalid ? 0 : (int) bot.WalletCurrency, plan.Gems ?? new Dictionary<ulong, int?>()),
+				pause: human ? t => Task.Delay(HumanGap(bot), t) : null).ConfigureAwait(false);
+
+			if (human) {
+				SpareRun.SpareGate(bot)?.Acted();
+			}
+
+			return listed;
 		}
 
 		StringBuilder sb = new();
@@ -5656,10 +5735,16 @@ public static partial class Commands {
 		// A few seconds on each game, a dozen of them: about four minutes, every time. So it answers at once and the log says
 		// when it's through - waited on, the dashboard gave up at two minutes and said "timed out".
 		return await SlowAsync(new Slow("queue", "going through today's discovery queue", "about 4 minutes"), bots, static async b => {
+			// One at a time: a human-mode account's turn may come after its day has ended.
+			if (NotUpNow(b) is { } late) {
+				return $"{b.Name}: not now - {late}";
+			}
+
 			int seen = await BotManager.ModuleOf<EventItems>(b)!.QueueAsync(CancellationToken.None).ConfigureAwait(false);
 
 			return seen < 0 ? $"{b.Name}: Steam wouldn't hand out the queue right now" : $"{b.Name}: looked through {seen} game(s) in the discovery queue";
-		}, TimeSpan.Zero, cannot: static b => !b.IsOnline || (BotManager.ModuleOf<EventItems>(b) is null) ? $"{b.Name}: not logged in" : null).ConfigureAwait(false);
+		}, TimeSpan.Zero, oneAtATime: true, cannot: static b => !b.IsOnline || (BotManager.ModuleOf<EventItems>(b) is null) ? $"{b.Name}: not logged in"
+			: NotUpNow(b) is { } notNow ? $"{b.Name}: not now - {notNow}" : null).ConfigureAwait(false);
 	}
 
 	private static async Task<string> BoosterAsync(BotManager mgr, string[] args) {
@@ -5683,6 +5768,11 @@ public static partial class Commands {
 		if ((args.Length > 1) && (mgr.Get(args[0]) is { } maker)) {
 			if (!maker.IsOnline || !maker.Web.Ready) {
 				return $"{maker.Name}: not logged in";
+			}
+
+			// Making packs now on a human-mode account keeps to its day, as automatic packs do.
+			if (HumanWaits(maker, BotManager.ModuleOf<Boosters>(maker)?.DayGate) is { } waits) {
+				return waits;
 			}
 
 			// A pause of a few seconds after each pack, as a person clicking through the creator would: a list of games
@@ -5740,6 +5830,7 @@ public static partial class Commands {
 
 		List<string> said = [];
 		uint tradable = page.TradableGems, untradable = page.UntradableGems, gems = page.Gems;
+		bool madeOne = false;
 
 		// "730,440" as well as "730 440" - a comma list came back as one bad appID.
 		foreach (string arg in ids.SelectMany(static a => a.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))) {
@@ -5756,7 +5847,20 @@ public static partial class Commands {
 			} else if (gems < offer.Price) {
 				said.Add($"{offer.Name}: needs {offer.Price} gems, {gems} here");
 			} else {
+				// A pause after each pack, as a person clicking through the creator would - a human-mode account a good while
+				// longer, and it stops when its day does.
+				if (madeOne) {
+					await Task.Delay(maker.Cfg.LegitMode ? Rng.Seconds(20, 90) : Rng.Seconds(4, 12)).ConfigureAwait(false);
+
+					if (NotUpNow(maker) is { } notNow) {
+						said.Add($"stopped before {offer.Name} - {notNow}");
+
+						break;
+					}
+				}
+
 				Boosters.Made result = await Boosters.MakeAsync(maker, offer, tradable, untradable).ConfigureAwait(false);
+				madeOne = true;
 				(bool made, uint left, uint leftTradable, uint leftUntradable, string? why) = (result.Ok, result.Gems, result.Tradable, result.Untradable, result.Why);
 
 				if (made) {
@@ -6160,6 +6264,16 @@ public static partial class Commands {
 			+ (globalDef.NeedsRestart && (globalDef.Name != "WebPassword") ? "   (applies after a restart)" : "");
 	}
 
+	/// <summary>
+	/// Why a human-mode account doesn't do this now, in plain English: it's outside its own day (<see cref="HumanMode.NotUpWhy"/>)
+	/// or you're playing on it. Null when it may - always on a robot.
+	/// </summary>
+	private static string? NotUpNow(Bot b) =>
+		!b.Cfg.LegitMode ? null
+		: !HumanMode.UpFor(b) ? HumanMode.NotUpWhy(b).ToEnglish()
+		: HumanGate.StandsBack(b) ? "you're playing on it - human mode waits until you're done"
+		: null;
+
 	/// <summary>Make a changed setting take effect now, where it can.</summary>
 	public static void ApplyBotSideEffects(Bot bot, SettingDef def) {
 		switch (def.Name) {
@@ -6186,6 +6300,11 @@ public static partial class Commands {
 			case "AcceptGifts":
 			case "AcceptGiftedGames":
 				BotManager.ModuleOf<Gifts>(bot)?.LookAgain();
+
+				break;
+			// Human mode turned on mid-batch: the farmer drops the many-games batch now, not when the batch ends.
+			case "LegitMode":
+				BotManager.ModuleOf<CardFarmer>(bot)?.NudgeForHumanMode();
 
 				break;
 			case "Enabled":

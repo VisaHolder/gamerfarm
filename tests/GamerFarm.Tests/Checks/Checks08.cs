@@ -519,7 +519,7 @@ internal static async Task Block139Async() {
 			&& trading5.Contains("_waiting.Hold();\n\t\t\t\t_wasHeld = true;", StringComparison.Ordinal));
 		Check("gifts and queued keys: wait while you play on a human-mode account, or it finishes up",
 			Src5(Path.Combine("Modules", "Gifts.cs")).Contains("if (!HumanMode.ReadyFor(Bot) || HumanGate.StandsBack(Bot)) {", StringComparison.Ordinal)
-			&& Src5(Path.Combine("Core", "Redeeming.cs")).Contains("GamerFarm.Modules.HumanMode.ReadyFor(b) && !GamerFarm.Modules.HumanGate.StandsBack(b)", StringComparison.Ordinal));
+			&& Src5(Path.Combine("Core", "Redeeming.cs")).Contains("GamerFarm.Modules.HumanMode.UpFor(b) && !GamerFarm.Modules.HumanGate.StandsBack(b)", StringComparison.Ordinal));
 
 		// 6. Free games: a giveaway's package already on the account isn't asked for again; the library is waited for.
 		var owner = NewBot("h5-free", new GamerFarm.Config.BotConfig());

@@ -75,6 +75,9 @@ public static class MarketHold {
 	}
 
 	private static readonly Lock Gate = new();
+
+	/// <summary>Human mode: each account's stretch of the recheck gaps (0.8-1.6x), drawn again after every read - never on the dot.</summary>
+	private static readonly Dictionary<string, double> Stretch = new(StringComparer.OrdinalIgnoreCase);
 	private static readonly Dictionary<string, State> Loaded = new(StringComparer.OrdinalIgnoreCase);
 
 	private static string PathOf(string account) => Path.Combine(ConfigStore.ConfigDir, "state", $"markethold-{account}.json");
@@ -162,7 +165,20 @@ public static class MarketHold {
 				return null;
 			}
 
-			recheck = RecheckDue(s, now);
+			// Human mode: the page waits out quiet hours (nobody opens the market asleep), and its gaps are uneven.
+			if (bot.Cfg.LegitMode) {
+				if (!Stretch.TryGetValue(bot.Name, out double stretch)) {
+					Stretch[bot.Name] = stretch = Rng.Next(80, 161) / 100.0;
+				}
+
+				recheck = !HumanMode.QuietHours(bot) && RecheckDue(s, now, stretch);
+
+				if (recheck) {
+					Stretch[bot.Name] = Rng.Next(80, 161) / 100.0;
+				}
+			} else {
+				recheck = RecheckDue(s, now);
+			}
 
 			if (recheck) {
 				s.CheckedAt = now.Ticks;
@@ -208,7 +224,7 @@ public static class MarketHold {
 	}
 
 	/// <summary>Whether the market page is due to be read again for this hold: its date passed, or none and a while gone by.</summary>
-	internal static bool RecheckDue(State s, DateTime now) {
+	internal static bool RecheckDue(State s, DateTime now, double stretch = 1) {
 		if (s.From is "" or "ban") {
 			return false;   // a ban is ended by the ban look, never by the market page
 		}
@@ -221,7 +237,8 @@ public static class MarketHold {
 		bool past = (s.Until > 0) && (now.Ticks >= s.Until);
 
 		// Past its date: read once straight away (not read since the date), then every quarter of an hour while still blocked.
-		return past ? (s.CheckedAt < s.Until) || (now.Ticks - s.CheckedAt >= RecheckAfterDate.Ticks) :(s.Until == 0) && (now.Ticks - s.CheckedAt >= RecheckNoDate.Ticks);
+		return past ? (s.CheckedAt < s.Until) || (now.Ticks - s.CheckedAt >= RecheckAfterDate.Ticks * stretch)
+			: (s.Until == 0) && (now.Ticks - s.CheckedAt >= RecheckNoDate.Ticks * stretch);
 	}
 
 	/// <summary>The hold in plain words, for a module's status and a command's answer.</summary>

@@ -571,6 +571,8 @@ public sealed class FreeGames(Bot bot) : BotModule(bot) {
 					report?.Claimed.Add(name);
 
 					// A person adds a free game or two and gets on with their day; the rest wait for a later pass.
+					_gate?.Acted();
+
 					if (Bot.Cfg.LegitMode && (added >= 2)) {
 						_gate?.Space(20, 120);
 

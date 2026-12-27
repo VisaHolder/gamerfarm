@@ -67,11 +67,31 @@ public sealed partial class BanWatch(Bot bot) : BotModule(bot) {
 
 	protected override async Task RunAsync(CancellationToken ct) {
 		// Not in the first minutes after signing in, with everything else.
-		if (!await Sleep(Rng.Minutes(3, 9), ct).ConfigureAwait(false)) {
+		TimeSpan first = Rng.Minutes(3, 9);
+
+		// Human mode: not again after every reconnect - a look from not long ago carries on its own gap.
+		if (Bot.Cfg.LegitMode && CheckedAt is { } last) {
+			TimeSpan due = last + Rng.Minutes(180, 330) - DateTime.UtcNow;
+
+			if (due > first) {
+				first = due;
+			}
+		}
+
+		if (!await Sleep(first, ct).ConfigureAwait(false)) {
 			return;
 		}
 
 		while (!ct.IsCancellationRequested) {
+			// Human mode: the profile page waits for its quiet hours to end.
+			if (HumanMode.QuietHours(Bot)) {
+				if (!await Sleep(Rng.Minutes(20, 45), ct).ConfigureAwait(false)) {
+					return;
+				}
+
+				continue;
+			}
+
 			// Always: it only reads, and the games an account is banned in are left out of its trades. Telling you about a new
 			// ban is account health's alert (1.8.2 - "Watch for bans" was a second switch for the same thing).
 			if (Bot.IsOnline && Bot.Web.Ready) {

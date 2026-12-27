@@ -2468,7 +2468,7 @@ public static partial class ConfigStore {
 		("tokens", "", ".token"), ("tokens", "", ".access"),
 		("state", "bans-", ".json"), ("state", "cardcheck-", ".json"), ("state", "cardpace-", ".json"), ("state", "cheevo-", ".json"),
 		("state", "dropsfirst-", ".json"), ("state", "freegames-", ".json"), ("state", "freeitems-", ".json"), ("state", "grind-", ".json"), ("state", "replay-", ".json"),
-		("state", "human-", ".json"), ("state", "hunt-", ".json"), ("state", "invvalue-", ".json"), ("state", "owner-", ".json"),
+		("state", "human-", ".json"), ("state", "humangates-", ".json"), ("state", "hunt-", ".json"), ("state", "invvalue-", ".json"), ("state", "owner-", ".json"),
 		("state", "ownersitting-", ".json"), ("state", "queue-", ".txt"), ("state", "comments-", ".json"), ("state", "rotation-", ".json"), ("state", "send-", ".json"),
 		("state", "trades-announced-", ".json"), ("state", "overnight-", ".seen"),
 		("state", "scamwatch-", ".json"), ("state", "health-", ".json"),   // scam watch, account health
