@@ -1955,6 +1955,7 @@
     "Card drops": "Kart düşüşleri",
     "Profile comments": "Profil yorumları",
     "all single-player": "tüm tek oyunculu oyunlar",
+    "all matching games": "eşleşen tüm oyunlar",
     "games you pick": "seçtiğin oyunlar",
     "someone in the family is playing it": "aileden biri oynuyor",
     "inside its refund window": "iade süresi içinde",
@@ -4276,6 +4277,10 @@
     "BoostOnlyPlayedGames": {
       "label": "Yalnızca oynadığın oyunlarda avlan",
       "tip": "“Tüm tek oyunculu oyunlar”ın yalnızca bu hesabın daha önce açtığı oyunları avlamasına izin verir. Hesabın geçmişine uyan oyunlarla sınırlamanın en sıkı yolu."
+    },
+    "AchievementGrindMode": {
+      "label": "Eşleşen tüm oyunları farmlamak",
+      "tip": "Varsayılan olarak kapalı ve riskli: 'tüm tek oyunculu oyunlar', yalnızca çevrimdışı tek oyunculuları değil, ayarlara uyan tüm sahip olunan başarımlı oyunları (gerçek oyun, başarım, yeterli inceleme, oynanmış ve listeler belirtilmişse onlar) avlar; co-op, çok oyunculu, anti-hile, çevrimiçi servis ve aile paylaşımlı oyunlar dahil. Dört risk anahtarı bu oyunlarda bir şey açmadan önce ayrı ayrı açılmalıdır. Mağaza yanıtı olmayan oyunlar, DLC/araçlar, kütüphane bekleyenler ve 'Bu oyunlarda asla' engelli kalır. stats_failed_validation tüm oyunu bir hafta durdurur; 'Çok oyunculu başarımları atla' filtrelemeye devam eder."
     },
     "InventoryIgnoreGames": {
       "label": "Bu oyunları envanter değerinden ve takaslardan çıkar",

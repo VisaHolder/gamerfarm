@@ -1955,6 +1955,7 @@
     "Card drops": "Kartendrops",
     "Profile comments": "Profilkommentare",
     "all single-player": "alle Einzelspieler-Spiele",
+    "all matching games": "alle passenden Spiele",
     "games you pick": "Spiele, die du auswählst",
     "someone in the family is playing it": "jemand aus der Familie spielt es",
     "inside its refund window": "noch in der Rückerstattungsfrist",
@@ -4276,6 +4277,10 @@
     "BoostOnlyPlayedGames": {
       "label": "Nur in gespielten Spielen jagen",
       "tip": "Lässt „Alle Einzelspieler-Titel“ nur Spiele jagen, die dieses Konto schon gestartet hat. Der strengste Weg, bei Spielen zu bleiben, die zum Verlauf des Kontos passen."
+    },
+    "AchievementGrindMode": {
+      "label": "Alle passenden Spiele grinden",
+      "tip": "Standardmäßig aus und riskant: lässt 'Alle Einzelspieler-Titel' alle eigenen Spiele mit Errungenschaften jagen, die den Einstellungen entsprechen (echtes Spiel, Errungenschaften, genug Bewertungen, gespielt und die Listen falls gesetzt), nicht nur Offline-Einzelspieler - auch Koop, Multiplayer, Anti-Cheat, Online-Dienste und Familien-Spiele. Die vier Risiko-Schalter ('Safe co-op', 'Anti-Cheat', 'Online-Service', 'Familie') müssen weiterhin einzeln aktiviert werden, bevor dort etwas freigeschaltet wird. Spiele ohne Store-Antwort, DLC/Werkzeuge, fehlende Bibliothek und 'Nie in diesen Spielen' bleiben gesperrt. stats_failed_validation sperrt das ganze Spiel eine Woche; 'Multiplayer-Errungenschaften überspringen' filtert weiterhin einzeln."
     },
     "InventoryIgnoreGames": {
       "label": "Diese Spiele aus Inventarwert und Tausch heraushalten",

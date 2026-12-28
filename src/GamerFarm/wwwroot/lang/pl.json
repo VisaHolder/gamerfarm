@@ -1955,6 +1955,7 @@
     "Card drops": "Zdobyte karty",
     "Profile comments": "Komentarze na profilu",
     "all single-player": "wszystkie jednoosobowe",
+    "all matching games": "wszystkie pasujące gry",
     "games you pick": "gry, które wybierzesz",
     "someone in the family is playing it": "ktoś z rodziny w nią gra",
     "inside its refund window": "wciąż w okresie zwrotu",
@@ -4276,6 +4277,10 @@
     "BoostOnlyPlayedGames": {
       "label": "Poluj tylko w grach, w które grałeś",
       "tip": "Pozwala „wszystkie dla jednego gracza” polować tylko na gry, które to konto już uruchamiało. To najsurowszy sposób, by trzymać się gier pasujących do historii konta."
+    },
+    "AchievementGrindMode": {
+      "label": "Farmij wszystkie pasujące gry",
+      "tip": "Domyślnie wyłączone i ryzykowne: pozwala 'wszystkim jednoosobowym' polować na wszystkie posiadane gry z odznakami pasujące do ustawień (prawdziwa gra, odznaki, dość recenzji, uruchomione oraz listy jeśli ustawione), nie tylko offline single-player - także kooperacja, multi, anti-cheat, usługi online i gry rodzinne. Cztery przełączniki ryzyka nadal trzeba włączyć osobno, by cokolwiek odblokować w tych grach. Gry bez odpowiedzi sklepu, DLC/narzędzia, oczekiwanie na bibliotekę i 'Nigdy w tych grach' pozostają zablokowane. stats_failed_validation wstrzymuje całą grę na tydzień, a 'Pomiń odznaki wieloosobowe' nadal działa."
     },
     "InventoryIgnoreGames": {
       "label": "Pomiń te gry w wartości ekwipunku i wymianach",

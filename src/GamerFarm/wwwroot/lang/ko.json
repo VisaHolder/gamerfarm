@@ -1955,6 +1955,7 @@
     "Card drops": "카드 드롭",
     "Profile comments": "프로필 댓글",
     "all single-player": "모든 싱글플레이어",
+    "all matching games": "조건에 맞는 모든 게임",
     "games you pick": "직접 고른 게임",
     "someone in the family is playing it": "가족 중 누군가 플레이 중",
     "inside its refund window": "환불 기간 이내",
@@ -4276,6 +4277,10 @@
     "BoostOnlyPlayedGames": {
       "label": "해본 게임만 노림",
       "tip": "“모든 싱글플레이 게임”이 이 계정이 전에 실행한 게임만 노리게 합니다. 계정 기록에 맞는 게임으로만 한정하는 가장 엄격한 방법입니다."
+    },
+    "AchievementGrindMode": {
+      "label": "조건에 맞는 모든 게임 파밍",
+      "tip": "기본적으로 꺼져 있으며 위험: '모든 싱글플레이어'가 오프라인 싱글플레이만이 아니라 설정에 맞는 소유 게임(실제 게임, 실적 있음, 충분한 리뷰, 플레이 기록 및 지정한 목록)을 모두 사냥합니다. 협동, 멀티, 안티치트, 온라인 서비스, 가족 공유 게임도 포함됩니다. 위험 4개 스위치는 각각 켜야만 해당 게임에서 실적을 해금합니다. 스토어 응답 없음, DLC/도구, 라이브러리 대기, '절대 하지 않을 게임'은 계속 차단됩니다. stats_failed_validation은 해당 게임 전체를 1주일 정지하며 '멀티플레이어 실적 건너뛰기'도 계속 적용됩니다."
     },
     "InventoryIgnoreGames": {
       "label": "인벤토리 가치와 거래에서 뺄 게임",

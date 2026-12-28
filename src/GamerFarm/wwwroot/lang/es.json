@@ -1955,6 +1955,7 @@
     "Card drops": "Cromos obtenidos",
     "Profile comments": "Comentarios del perfil",
     "all single-player": "todos los de un jugador",
+    "all matching games": "todos los juegos que coincidan",
     "games you pick": "los juegos que elijas",
     "someone in the family is playing it": "alguien de la familia lo está jugando",
     "inside its refund window": "dentro de su plazo de reembolso",
@@ -4276,6 +4277,10 @@
     "BoostOnlyPlayedGames": {
       "label": "Cazar solo en juegos que has jugado",
       "tip": "Solo deja que «todos los de un jugador» cace juegos que esta cuenta ya ha abierto. La forma más estricta de limitarlo a juegos que encajen con el historial de la cuenta."
+    },
+    "AchievementGrindMode": {
+      "label": "Farmear todos los juegos que coincidan",
+      "tip": "Desactivado por defecto y arriesgado: permite que 'todos los de un jugador' cace todos los juegos propios con logros que coincidan con los ajustes (juego real, logros, reseñas suficientes, jugados y listas si se fijan), no solo individuales sin conexión, incluidos cooperativos, multijugador, anti-trampas, servicios en línea y familiares. Los cuatro interruptores de riesgo siguen teniendo que activarse por separado para desbloquear en ellos. Los juegos sin respuesta de la tienda, DLC/herramientas, biblioteca pendiente y 'Nunca en estos juegos' siguen bloqueados. stats_failed_validation aparta el juego entero una semana; 'Omitir logros multijugador' sigue filtrando."
     },
     "InventoryIgnoreGames": {
       "label": "Dejar estos juegos fuera del valor del inventario y de los intercambios",

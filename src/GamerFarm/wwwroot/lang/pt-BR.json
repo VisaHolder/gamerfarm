@@ -1955,6 +1955,7 @@
     "Card drops": "Cartas obtidas",
     "Profile comments": "Comentários do perfil",
     "all single-player": "todos os de um jogador",
+    "all matching games": "todos os jogos compatíveis",
     "games you pick": "os jogos que você escolher",
     "someone in the family is playing it": "alguém da família está jogando",
     "inside its refund window": "dentro do prazo de reembolso",
@@ -4276,6 +4277,10 @@
     "BoostOnlyPlayedGames": {
       "label": "Caçar só em jogos que você jogou",
       "tip": "Só deixa “todos os de um jogador” caçar jogos que esta conta já abriu antes. É o jeito mais rígido de ficar nos jogos que combinam com o histórico da conta."
+    },
+    "AchievementGrindMode": {
+      "label": "Farmar todos os jogos compatíveis",
+      "tip": "Desligado por padrão e arriscado: deixa 'todos os de um jogador' caçar todos os jogos próprios com conquistas que combinem com as configurações (jogo real, conquistas, avaliações suficientes, jogados e listas se definidas), não só os solo offline - incluindo co-op, multijogador, anti-trapaça, serviços online e jogos compartilhados pela família. As quatro chaves de risco continuam precisando ser ligadas separadamente antes de desbloquear algo neles. Jogos sem resposta da loja, DLC/ferramentas, biblioteca pendente e 'Nunca nestes jogos' continuam bloqueados. stats_failed_validation pausa o jogo inteiro por uma semana, e 'Ignorar conquistas multijogador' continua filtrando."
     },
     "InventoryIgnoreGames": {
       "label": "Deixar estes jogos fora do valor do inventário e das trocas",

@@ -67,6 +67,7 @@ public static class SettingsCopy {
 		// achievement risk opt-ins - a copy must never enable one on another account
 		nameof(BotConfig.AllowCoopAchievements), nameof(BotConfig.AllowAntiCheatAchievements),
 		nameof(BotConfig.AllowServiceAchievements), nameof(BotConfig.AllowFamilyAchievements),
+		nameof(BotConfig.AchievementGrindMode),
 		// human mode
 		nameof(BotConfig.LegitMode)
 	];

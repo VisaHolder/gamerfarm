@@ -21,8 +21,9 @@ namespace GamerFarm.Core;
 ///
 /// <see cref="Judge"/> is the strict store verdict and never changes. <see cref="Decide"/> is the write-boundary decision:
 /// it applies only the per-account risk switches that are on, one per risk, all off by default. Unknown (store hasn't
-/// answered), NotAGame, NotSingle, NoLibrary and any game whose required facts are missing are hard blocks and can never
-/// be opted into. A server-validation refusal (stats_failed_validation) parks the whole game whatever the switches say.
+/// answered), NotAGame, NoLibrary and any game whose required facts are missing are hard blocks and can never be opted
+/// into; NotSingle is too unless the hunter's grind-everything mode (<see cref="GrindAll"/>) is on. A server-validation
+/// refusal (stats_failed_validation) parks the whole game whatever the switches say.
 /// </remarks>
 public static class AchievementSafety {
 	public enum Verdict {
@@ -70,12 +71,17 @@ public static class AchievementSafety {
 		};
 	}
 
+	/// <summary>Whether this account has opted into the grind-everything hunt mode (default off).</summary>
+	internal static bool GrindAll(Config.BotConfig cfg) => cfg.AchievementBoost == 2 && cfg.AchievementGrindMode;
+
 	/// <summary>
 	/// The write-boundary decision: <see cref="Judge"/> with only the enabled per-risk opt-ins applied.
 	///
 	/// With every switch off this is exactly <see cref="Judge"/>. Each switch lifts only its own risk and no other:
 	/// anti-cheat, online service, co-op/multiplayer and family borrowing all have to be accepted separately, so a game
 	/// with two risks needs both. Unknown, NotAGame, NotSingle and NoLibrary (and any missing fact) are never lifted.
+	/// Grind mode (<see cref="GrindAll"/>) additionally lifts NotSingle so the hunter can earn in games with no
+	/// single-player mode; the four risk switches still govern every risky verdict.
 	/// </summary>
 	public static Verdict Decide(Config.BotConfig cfg, GameCatalog.Facts? facts, bool? borrowed) {
 		if (facts == null) {
@@ -98,7 +104,7 @@ public static class AchievementSafety {
 			return Verdict.NotAGame;
 		}
 
-		if (!facts.Single) {
+		if (!facts.Single && !GrindAll(cfg)) {
 			return Verdict.NotSingle;
 		}
 

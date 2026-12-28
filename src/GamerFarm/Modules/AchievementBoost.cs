@@ -14,8 +14,10 @@ namespace GamerFarm.Modules;
 ///
 /// Targets come from one of two modes: "games you pick" (the <c>AchievementBoostGames</c> list) or "all
 /// single-player" (every owned game Steam's store marks Single-player AND with achievements, discovered from the
-/// account's own games list and cached). Multiplayer games are left out - grinding a multiplayer game for
-/// achievements looks less like a person.
+/// account's own games list and cached). Multiplayer games are left out by default - grinding a multiplayer game for
+/// achievements looks less like a person. With "Grind all matching games" on, discovery drops the single-player and
+/// offline-only restriction and hunts every owned game matching the achievement settings; the per-risk achievement
+/// opt-ins still decide what may actually be unlocked in each game.
 ///
 /// A HUMAN account never hands itself over to a hunt: the game being hunted joins its weighted games (see
 /// <see cref="HuntTarget"/>, at <c>BoostWeight</c>) and is played in ordinary sittings. A NON-human account rotates
@@ -313,7 +315,7 @@ public sealed class AchievementBoost(Bot bot) : BotModule(bot) {
 
 		string now = Bot.Grinding && _ours ? GameNames.Of(Bot.GrindGame) : HuntTarget != 0 ? GameNames.Of(HuntTarget) : "";
 
-		return (Bot.Cfg.AchievementBoost == 2 ? "all single-player" : "games you pick", now, next, left);
+		return (AchievementSafety.GrindAll(Bot.Cfg) ? "all matching games" : Bot.Cfg.AchievementBoost == 2 ? "all single-player" : "games you pick", now, next, left);
 	}
 
 	/// <summary>
@@ -343,7 +345,7 @@ public sealed class AchievementBoost(Bot bot) : BotModule(bot) {
 				+ (Bot.Cfg is { AchievementBoost: not 0, UnlockAchievements: false } ? " (it needs \"Unlock achievements\" on too)" : "");
 		}
 
-		List<string> lines = [$"{Bot.Name}: achievement boost - {(Bot.Cfg.AchievementBoost == 2 ? "all single-player" : "games you pick")}, about {Math.Clamp(Bot.Cfg.BoostSessionHours, 1, 24)}h per game"];
+		List<string> lines = [$"{Bot.Name}: achievement boost - {(AchievementSafety.GrindAll(Bot.Cfg) ? "all matching games" : Bot.Cfg.AchievementBoost == 2 ? "all single-player" : "games you pick")}, about {Math.Clamp(Bot.Cfg.BoostSessionHours, 1, 24)}h per game"];
 
 		if (Bot.Grinding && _ours) {
 			lines.Add($"   now: {GameNames.Of(Bot.GrindGame)}{(Bot.GrindUntil is { } until ? $", {Fmt.Hm((int) (until - DateTime.UtcNow).TotalMinutes)} left" : "")}");
@@ -466,7 +468,7 @@ public sealed class AchievementBoost(Bot bot) : BotModule(bot) {
 		return facts switch {
 			null => "the store hasn't answered yet",
 			{ IsGame: false } => "not a game (DLC, demo, soundtrack or tool)",
-			{ Single: false } => "no single-player mode",
+			{ Single: false } when !AchievementSafety.GrindAll(Bot.Cfg) => "no single-player mode",
 			{ Achievements: false } => "no achievements",
 			_ when facts.Reviews < Math.Max(0, Bot.Cfg.BoostMinReviews) => $"only {facts.Reviews} review(s)",
 			_ => ""
@@ -510,17 +512,19 @@ public sealed class AchievementBoost(Bot bot) : BotModule(bot) {
 			return;   // a blip - keep any list we already had and try again next cycle
 		}
 
-		// Owned games first, then most-played first.
+		// Most-played first.
 		//
 		// A person with thirty unplayed bundle games and one they love does not hunt the bundle games first, and
-		// the pacer can unlock more in a game that already has hours on it. Owned before borrowed because a shared
-		// game belongs to somebody else: they can start playing it at any moment, and Steam hands it straight back
-		// to them - so it is the less reliable half of the list, not the front of it.
+		// the pacer can unlock more in a game that already has hours on it.
 		//
-		// Borrowed games aren't candidates at all: nothing is unlocked in a game somebody else in the family owns (see
-		// AchievementSafety) - and leaving them out is most of a family library's store lookups saved too.
+		// Borrowed games aren't candidates by default: nothing is unlocked in a game somebody else in the family owns
+		// (see AchievementSafety) - they can start playing it at any moment and Steam hands it straight back to them,
+		// and leaving them out is most of a family library's store lookups saved too. Grind mode includes them only
+		// when the family risk switch is on.
+		bool grind = AchievementSafety.GrindAll(Bot.Cfg);
+
 		List<Library.Entry> candidates = Bot.Library.Games
-			.Where(g => !g.Shared && (!Bot.Cfg.BoostOnlyPlayedGames || (g.MinutesPlayed > 0)))
+			.Where(g => (!g.Shared || (grind && Bot.Cfg.AllowFamilyAchievements)) && (!Bot.Cfg.BoostOnlyPlayedGames || (g.MinutesPlayed > 0)))
 			.OrderByDescending(static g => g.MinutesPlayed)
 			.ToList();
 
@@ -557,7 +561,7 @@ public sealed class AchievementBoost(Bot bot) : BotModule(bot) {
 				asked++;
 			}
 
-			bool? huntable = await GameCatalog.IsHuntableAsync(game.AppId, Bot.Cfg.BoostMinReviews, ct).ConfigureAwait(false);
+			bool? huntable = await GameCatalog.IsHuntableAsync(game.AppId, Bot.Cfg.BoostMinReviews, ct, grind).ConfigureAwait(false);
 
 			if (huntable == true) {
 				found.Add(game.AppId);
@@ -729,6 +733,7 @@ public sealed class AchievementBoost(Bot bot) : BotModule(bot) {
 		if (targets.Count == 0) {
 			HuntTarget = 0;
 			_status = _sweeping ? new Said("on - working out which games are worth hunting")
+				: AchievementSafety.GrindAll(Bot.Cfg) ? new Said("on - no matching games with achievements found")
 				: Bot.Cfg.AchievementBoost == 2 ? new Said("on - no single-player games with achievements found")
 				: new Said("on - no games to hunt (pick some under \"Hunt these games\")");
 
