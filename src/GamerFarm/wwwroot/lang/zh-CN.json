@@ -1955,6 +1955,7 @@
     "Card drops": "卡牌掉落",
     "Profile comments": "个人资料留言",
     "all single-player": "全部单人游戏",
+    "all matching games": "所有符合条件的游戏",
     "games you pick": "你挑选的游戏",
     "someone in the family is playing it": "家庭成员正在玩",
     "inside its refund window": "仍在退款期内",
@@ -4276,6 +4277,10 @@
     "BoostOnlyPlayedGames": {
       "label": "只刷你玩过的游戏",
       "tip": "只让「所有单人游戏」刷这个账户以前启动过的游戏。这是让它只刷符合账户历史的游戏最严格的方式。"
+    },
+    "AchievementGrindMode": {
+      "label": "刷取所有符合条件的游戏",
+      "tip": "默认关闭且有风险：让'所有单人游戏'不再只搜离线单机，而是搜寻符合成就设置的所有已拥有游戏（真实游戏、有成就、评论数达标、按设置限已玩或指定列表），包括合作、多人、反作弊、在线服务和家庭共享游戏。四个风险开关仍需各自开启，才会在这些游戏中解锁。商店未答复、DLC/工具、库未就绪以及'绝不在这些游戏'仍被阻止。stats_failed_validation 会将整个游戏停用一周，'跳过多人成就'仍独立过滤。"
     },
     "InventoryIgnoreGames": {
       "label": "不计入库存价值和交易的游戏",

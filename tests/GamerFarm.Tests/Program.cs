@@ -11,6 +11,7 @@ TestTemp.Begin();
 if (args.Contains("--safety")) {
 	await SafetyChecks.RunAsync(Check);
 	await CoopOptInChecks.RunAsync(Check);
+	await GrindModeChecks.RunAsync(Check);
 	List<string> leftFocused = await TestTemp.EndAsync();
 	Check("temp: every check deletes the temp folders and files it made", leftFocused.Count == 0, string.Join(", ", leftFocused));
 	Console.WriteLine(Checks.Fails == 0 ? "all passed" : $"{Checks.Fails} failed");
@@ -1226,6 +1227,9 @@ await SafetyChecks.RunAsync(Check);
 
 // ── per-risk achievement opt-ins (2026-12): see CoopOptInChecks ─────────────────────────────────────────────────────
 await CoopOptInChecks.RunAsync(Check);
+
+// ── grind-everything achievement mode (2026-12): see GrindModeChecks ────────────────────────────────────────────────
+await GrindModeChecks.RunAsync(Check);
 
 // ── issues #15-#18 (2026-12): see IssueChecks ────────────────────────────────────────────────────────────────────────────
 IssueChecks.Run(Check);

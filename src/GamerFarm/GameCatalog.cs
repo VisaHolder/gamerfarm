@@ -128,18 +128,20 @@ public static class GameCatalog {
 	private static string Path => System.IO.Path.Combine(ConfigStore.ConfigDir, "state", "gamecatalog.json");
 
 	/// <summary>
-	/// True = a single-player game with achievements that people actually play. False = not a target. Null =
+	/// True = a game with achievements that people actually play. False = not a target. Null =
 	/// couldn't find out (store unreachable / unknown app), so the caller should try again later rather than
-	/// treating it as "no".
+	/// treating it as "no". By default only offline single-player games qualify; <paramref name="allowOnline"/>
+	/// (grind mode) drops the Single and Online checks while still requiring a real game with achievements and reviews.
 	/// </summary>
-	public static async Task<bool?> IsHuntableAsync(uint app, int minReviews, CancellationToken ct) {
+	public static async Task<bool?> IsHuntableAsync(uint app, int minReviews, CancellationToken ct, bool allowOnline = false) {
 		Facts? facts = await LookUpAsync(app, ct).ConfigureAwait(false);
 
 		if (facts == null) {
 			return null;
 		}
 
-		return facts.IsGame && facts.Single && facts.Achievements && !facts.Online && (facts.Reviews >= Math.Max(0, minReviews));
+		return facts.IsGame && facts.Achievements && (facts.Reviews >= Math.Max(0, minReviews))
+			&& (allowOnline || (facts.Single && !facts.Online));
 	}
 
 	/// <summary>

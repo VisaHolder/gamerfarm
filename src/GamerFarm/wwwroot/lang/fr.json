@@ -1955,6 +1955,7 @@
     "Card drops": "Cartes obtenues",
     "Profile comments": "Commentaires du profil",
     "all single-player": "tous les jeux solo",
+    "all matching games": "tous les jeux correspondants",
     "games you pick": "les jeux que vous choisissez",
     "someone in the family is playing it": "quelqu'un de la famille y joue",
     "inside its refund window": "encore dans son délai de remboursement",
@@ -4276,6 +4277,10 @@
     "BoostOnlyPlayedGames": {
       "label": "Ne chasser que des jeux déjà lancés",
       "tip": "Ne laisse « tous les jeux solo » chasser que des jeux que ce compte a déjà lancés. La façon la plus stricte de s'en tenir aux jeux qui collent à l'historique du compte."
+    },
+    "AchievementGrindMode": {
+      "label": "Farmer tous les jeux correspondants",
+      "tip": "Désactivé par défaut et risqué : permet à 'tous les jeux solo' de chasser tous les jeux possédés avec des succès qui correspondent aux réglages (vrai jeu, succès, assez d'avis, joués et listes si définies), pas seulement les jeux solo hors ligne - y compris coop, multijoueur, anti-triche, services en ligne et jeux partagés en famille. Les quatre interrupteurs de risque doivent toujours être activés séparément avant tout déblocage. Les jeux sans réponse du magasin, DLC/outils, bibliothèque en attente et 'Jamais dans ces jeux' restent bloqués. stats_failed_validation met le jeu entier en pause une semaine ; 'Ignorer les succès multijoueur' filtre toujours."
     },
     "InventoryIgnoreGames": {
       "label": "Exclure ces jeux de la valeur de l'inventaire et des échanges",

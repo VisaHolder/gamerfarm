@@ -686,6 +686,9 @@ public sealed class BotConfig {
 	/// <summary>Accept the risk of writing achievements in games borrowed from Steam Family - a violation reaches the lender's account too.</summary>
 	public bool AllowFamilyAchievements { get; set; }
 
+	/// <summary>Grind mode: the "all single-player" hunt discovers and earns in every owned game matching the achievement settings, not just offline single-player ones. Off by default.</summary>
+	public bool AchievementGrindMode { get; set; }
+
 	/// <summary>0 careful, 1 normal, 2 brisk. Scales every gap the pacer waits.</summary>
 	public int AchievementPace { get; set; } = 1;
 

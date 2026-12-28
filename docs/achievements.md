@@ -50,9 +50,10 @@ service:
 | *Allow achievements in family-shared games* | Only `Borrowed` | Under Steam Family rules a violation reaches the lender's account and can cost family sharing |
 
 Each switch lifts only its own block. A game with two risks needs both switches; turning one on never turns on another. Four
-blocks are never opted into: the store hasn't answered yet (`Unknown`), not a game (`NotAGame`, e.g. DLC, demo, soundtrack or
-tool), no single-player mode (`NotSingle`), and waiting for this account's library (`NoLibrary`). These switches also never
-copy across when you copy settings from another account.
+blocks are never opted into by these switches: the store hasn't answered yet (`Unknown`), not a game (`NotAGame`, e.g. DLC,
+demo, soundtrack or tool), no single-player mode (`NotSingle`), and waiting for this account's library (`NoLibrary`). The
+hunter's *Grind all matching games* mode additionally lifts `NotSingle` so it can earn in games with no single-player mode,
+but never the other three. These switches and grind mode also never copy across when you copy settings from another account.
 
 If Steam answers `stats_failed_validation` (puts a stat back) on a write in any game, that whole game is parked for a week
 whatever the switches say, and no second write is attempted in it. A server that rejects a client's stats is deciding that
@@ -266,6 +267,15 @@ single-player games with achievements in the library, played or not. It skips DL
 200 reviews (*Only hunt games with at least*; games you pick by hand are always allowed). *Only hunt games you've
 played* narrows it to games the account has launched before.
 
+*Grind all matching games* (off, under Show advanced, only with *all single-player*) turns the same discovery loose on
+every owned game that matches those settings, not just offline single-player ones: co-op, multiplayer-only, anti-cheat,
+online-service and family-shared games become candidates too, in most-played-first order. It does **not** turn on the
+four per-risk switches above - each of those still has to be enabled before anything is unlocked in that kind of game,
+so with grind mode alone the extra games are found but left alone. Family-shared games are only candidates when *Allow
+achievements in family-shared games* is on too. This is the riskiest achievement setting: it removes the "only offline
+single-player games" safety net, so read the per-risk warnings before turning it on. `stats_failed_validation` still
+parks a game for a week, and *Skip multiplayer achievements* still filters individual achievements.
+
 It keeps a few games on the go, like a person does. It takes turns between the first 3 on its list (*Games in
 rotation*), plays each for about 2 hours a turn (*Play each for about*), and never plays the same one twice in a
 row.
@@ -290,10 +300,12 @@ At first it may say "the store hasn't answered yet" for a lot of games. It looks
 block it, and starts as soon as it has a few. `hunt myaccount` shows what it would play next and why other games
 were ruled out.
 
-**Steam Families.** *Include family-shared games* (off) lets the hunter use games shared with the account; owned
-games always go first. With *Protect refunds* on, a shared game is skipped for its first 14 days in case whoever
-bought it wants a refund. *Give a shared game back when they want it* (on) hands a game back the moment someone in the family
-starts it, then leaves it alone until *Wait after a family member stops* (20 minutes) after they stop.
+**Steam Families.** *Include family-shared games* (off) lets the account play games shared with it; games it has played
+most come first. The hunter's discovery normally leaves borrowed games out, because nothing is unlocked in a game
+somebody else owns and they can start playing it at any moment; grind mode includes them only if *Allow achievements in
+family-shared games* is on. With *Protect refunds* on, a shared game is skipped for its first 14 days in case whoever bought it wants
+a refund. *Give a shared game back when they want it* (on) hands a game back the moment someone in the family starts it,
+then leaves it alone until *Wait after a family member stops* (20 minutes) after they stop.
 
 ## Unlocking everything
 

@@ -1634,6 +1634,11 @@ public static partial class Settings {
 		new("BoostOnlyPlayedGames", "Only hunt games you've played", SecAchievements, SettingKind.Bool,
 			"Only lets \"all single-player\" hunt games this account has launched before. The strictest way to keep it to games that fit the account's history.",
 			Advanced: true, ShowWhen: "AchievementBoost=2", Group: "Boost"),
+		new("AchievementGrindMode", "Grind all matching games", SecAchievements, SettingKind.Bool,
+			"Off by default, and risky: lets \"all single-player\" discover and hunt every owned game that matches the achievement settings (a real game with achievements, enough reviews, played-only and the game lists if set), not just offline single-player ones - including co-op, multiplayer-only, anti-cheat, online-service and family-shared games. It does not turn on the per-risk switches: " +
+			"\"Allow achievements in safe co-op games\", \"Allow achievements in games with anti-cheat\", \"Allow achievements in online-service games\" and \"Allow achievements in family-shared games\" still each have to be on before anything is unlocked there. " +
+			"Games the store hasn't answered for, DLC/tools, games waiting on the library, and games on \"Never in these games\" stay blocked. Refused writes (stats_failed_validation) park the whole game for a week, and \"Skip multiplayer achievements\" still filters individual achievements.",
+			Advanced: true, ShowWhen: "AchievementBoost=2", Group: "Boost"),
 		// ── Safety / Scam watch ──
 		new("WatchForScams", "Watch for scams", SecSafety, SettingKind.Bool,
 			"Every half hour or so, looks for the signs of a stolen account or a trade scam: an API key that wasn't there before, a device signing in that isn't yours, the email, phone or Steam Guard changing, or every session being signed out. For example, a key a fake trading site made at 14:00 is reported by about 14:30. It only looks: what happens on a warning is set below. Off: nothing is checked.", Group: "What it does", Part: SecScamWatch),

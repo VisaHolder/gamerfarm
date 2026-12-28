@@ -1,6 +1,6 @@
 /// <summary>
-/// Safety audit, 2026-12: achievements are only ever written in single-player offline games the account owns (never online,
-/// anti-cheat or borrowed from the family); a human-mode account plays one game at a time, day and night; and its quiet hours
+/// Safety audit, 2026-12: by default achievements are only ever written in single-player offline games the account owns
+/// (never online, anti-cheat or borrowed from the family); a human-mode account plays one game at a time, day and night; and its quiet hours
 /// load no inventory page and only a few account-page looks. In a file of its own - the top-level checks are one method
 /// big enough already that adding to it makes the compiler struggle.
 /// </summary>
@@ -40,7 +40,7 @@ static class SafetyChecks {
 		Check("safety: every refusal says why, a safe game says nothing",
 			Enum.GetValues<GamerFarm.Core.AchievementSafety.Verdict>().All(v => (v == safeV) == GamerFarm.Core.AchievementSafety.Why(v).IsEmpty));
 
-		// The hunter never picks an online or borrowed game; one not looked up yet is left to the pacer's own look.
+		// By default the hunter refuses an online or borrowed game; one not looked up yet is left to the pacer's own look.
 		Check("safety: the hunt refuses borrowed, anti-cheat and online games, waits on unknown ones",
 			GamerFarm.Modules.AchievementBoost.HuntRefuses(GamerFarm.Core.AchievementSafety.Verdict.Borrowed) != null
 			&& GamerFarm.Modules.AchievementBoost.HuntRefuses(GamerFarm.Core.AchievementSafety.Verdict.AntiCheat) != null
@@ -62,8 +62,8 @@ static class SafetyChecks {
 		Check("safety: the pacer only counts and unlocks in safe games",
 			pacer.Contains("(running, uint leftAlone, AchievementSafety.Verdict leftWhy) = await SafeOnlyAsync(running, ct).ConfigureAwait(false);", StringComparison.Ordinal)
 			&& pacer.IndexOf("await SafeOnlyAsync(running, ct)", StringComparison.Ordinal) < pacer.IndexOf("foreach (uint app in running) {\n\t\t\tGameState g = StateFor(app);", StringComparison.Ordinal));
-		Check("safety: the hunt never looks at borrowed games, and its targets pass the same test",
-			boost.Contains(".Where(g => !g.Shared && (!Bot.Cfg.BoostOnlyPlayedGames || (g.MinutesPlayed > 0)))", StringComparison.Ordinal)
+		Check("safety: the hunt never looks at borrowed games unless family risk is opted into, and its targets pass the same test",
+			boost.Contains(".Where(g => (!g.Shared || (grind && Bot.Cfg.AllowFamilyAchievements)) && (!Bot.Cfg.BoostOnlyPlayedGames || (g.MinutesPlayed > 0)))", StringComparison.Ordinal)
 			&& boost.Contains("&& (HuntRefuses(AchievementSafety.Known(Bot, app)) == null)", StringComparison.Ordinal));
 		Check("safety: unlock everything skips online, anti-cheat and borrowed games",
 			ue.Contains("if (await AchievementSafety.CheckAsync(bot, app, CancellationToken.None).ConfigureAwait(false) != AchievementSafety.Verdict.Safe) {", StringComparison.Ordinal));
