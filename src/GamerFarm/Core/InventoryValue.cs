@@ -70,6 +70,14 @@ public sealed partial class InventoryValue(Bot bot) {
 
 	private DateTime _readAt = DateTime.MinValue;
 
+	/// <summary>When the inventories were last read - MinValue before the first.</summary>
+	public DateTime ReadAt => _readAt;
+
+	/// <summary>A read that failed waits longer each time before the next try. Unstamped, a failing read went back to
+	/// Steam every 30 seconds for as long as it kept failing.</summary>
+	private DateTime _retryAt = DateTime.MinValue;
+	private int _failures;
+
 	/// <summary>Counts refresh presses. A read that finds it changed since it began doesn't mark itself fresh - the press
 	/// came mid-read, and stamping "read just now" at the end swallowed it until the timer ran out hours later.</summary>
 	private int _refreshes;
@@ -91,10 +99,22 @@ public sealed partial class InventoryValue(Bot bot) {
 	public void ForceRefresh() {
 		Interlocked.Increment(ref _refreshes);
 		_readAt = DateTime.MinValue;
+		_retryAt = DateTime.MinValue;   // somebody asked: try now, whatever the last failure said
 	}
 
 	/// <summary>Mark a read done - unless a refresh was pressed since it began, which gets its own read next pass.</summary>
-	private void MarkRead(int refreshesAtStart) => _readAt = Volatile.Read(ref _refreshes) == refreshesAtStart ? DateTime.UtcNow : DateTime.MinValue;
+	private void MarkRead(int refreshesAtStart) {
+		_readAt = Volatile.Read(ref _refreshes) == refreshesAtStart ? DateTime.UtcNow : DateTime.MinValue;
+		_failures = 0;
+		_retryAt = DateTime.MinValue;
+	}
+
+	/// <summary>A read that got nothing: wait 5, 10, 20 ... up to 160 minutes (with some spread) before the next try.</summary>
+	private void MarkFailed() {
+		_failures = Math.Min(_failures + 1, 6);
+		int minutes = 5 << (_failures - 1);
+		_retryAt = DateTime.UtcNow + Rng.Seconds(minutes * 60, minutes * 90);
+	}
 
 	public async Task RefreshIfStaleAsync(TimeSpan maxAge, CancellationToken ct) {
 		if (!bot.IsOnline || !bot.Cfg.ShowInventoryValue) {
@@ -108,7 +128,7 @@ public sealed partial class InventoryValue(Bot bot) {
 
 		// The inventory itself changes slowly; prices change daily and are fetched a few at a time, so the two
 		// are on separate clocks - a sweep that only prices things doesn't re-download every inventory.
-		if (DateTime.UtcNow - _readAt > maxAge) {
+		if ((DateTime.UtcNow - _readAt > maxAge) && (DateTime.UtcNow >= _retryAt)) {
 			await ReadInventoriesAsync(ct).ConfigureAwait(false);
 			Recount();   // whatever is already priced counts NOW, rather than after a several-minute price sweep
 		}
@@ -122,6 +142,8 @@ public sealed partial class InventoryValue(Bot bot) {
 		int refreshes = Volatile.Read(ref _refreshes);
 
 		if (!bot.Web.Ready && !await bot.Web.RefreshAsync(false, ct).ConfigureAwait(false)) {
+			MarkFailed();
+
 			return;
 		}
 
@@ -130,12 +152,15 @@ public sealed partial class InventoryValue(Bot bot) {
 		string? page = await bot.Web.GetAsync(new Uri(WebSession.Community, $"/profiles/{bot.SteamId}/inventory/"), ct).ConfigureAwait(false);
 
 		if (string.IsNullOrEmpty(page)) {
+			MarkFailed();
+
 			return;
 		}
 
 		// Not the list at all (an error page, a layout change): the last picture stands rather than being wiped.
 		if (ParseContexts(page) is not { } inventories) {
 			Log.DebugOnChange($"invvalue:{bot.Name}", "inventory value: the inventory page had no readable list of games - kept the last picture", bot.Name);
+			MarkFailed();
 
 			return;
 		}

@@ -76,11 +76,33 @@ public sealed partial class AccountHealth(Bot bot) : BotModule(bot) {
 
 	protected override async Task RunAsync(CancellationToken ct) {
 		// At sign-in - a few minutes in, after scam watch's first look has read the account details.
-		if (!await Sleep(Rng.Minutes(3, 7), ct).ConfigureAwait(false)) {
+		TimeSpan first = Rng.Minutes(3, 7);
+
+		// Human mode: a reconnect isn't a reason to look again - a person doesn't reopen the account pages each time Steam
+		// drops them. A check from not long ago carries on its own gap.
+		if (Bot.Cfg.LegitMode && CheckedAt is { } last) {
+			(int lo0, int hi0) = Gap(Bot.Cfg);
+			TimeSpan due = last + Rng.Minutes(lo0 * 60, hi0 * 60) - DateTime.UtcNow;
+
+			if (due > first) {
+				first = due;
+			}
+		}
+
+		if (!await Sleep(first, ct).ConfigureAwait(false)) {
 			return;
 		}
 
 		while (!ct.IsCancellationRequested) {
+			// Human mode: the account pages wait for its quiet hours to end, like any page a person opens.
+			if (HumanMode.QuietHours(Bot)) {
+				if (!await Sleep(Rng.Minutes(20, 45), ct).ConfigureAwait(false)) {
+					return;
+				}
+
+				continue;
+			}
+
 			if (Bot.Cfg.WatchHealth && Ready) {
 				try {
 					await CheckAsync(ct).ConfigureAwait(false);

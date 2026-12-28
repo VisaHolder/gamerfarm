@@ -319,7 +319,8 @@ public static partial class Comments {
 
 		lock (a.Gate) {
 			if ((a.Human == null) || !ReferenceEquals(a.HumanFor, bot) || (a.HumanLegit != bot.Cfg.LegitMode)) {
-				a.Human = new HumanGate(bot);
+				// Own day: a comment is something the account does by itself, and it shows on it - so other such things space out after it.
+				a.Human = HumanGate.OwnDay(bot);
 				a.HumanFor = bot;
 				a.HumanLegit = bot.Cfg.LegitMode;
 			}
@@ -403,6 +404,7 @@ public static partial class Comments {
 				// Unknown counts too: Steam may well have posted it, and an uncounted live comment is how an account ends up past its limit.
 				Count(bot.Name, DateTime.UtcNow);
 				Stats.Record(Stats.KindComment, bot.Name);
+				a.Human?.Acted();
 				a.ClosedRun = 0;
 			} else if (outcome != PluginCommentOutcome.NotSent) {
 				a.ClosedRun = 0;

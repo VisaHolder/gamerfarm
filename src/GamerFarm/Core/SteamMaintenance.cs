@@ -51,11 +51,11 @@ public static class SteamMaintenance {
 			return grown >= MaxOrdinary ? TimeSpan.FromSeconds(Rng.Next((int) MaxOrdinary.TotalSeconds - 60, (int) MaxOrdinary.TotalSeconds + 1)) : grown;
 		}
 
-		// 2, 4, 8 minutes, capped. Long enough to stop hammering, short enough to be back within a minute or
-		// two of Steam returning.
+		// About 2, 4, 8 minutes, capped. Long enough to stop hammering, short enough to be back within a minute or
+		// two of Steam returning. Never on the dot: every account back in the same second is a fleet, not a person.
 		int minutes = Math.Min(8, 2 << Math.Clamp(attempt - 1, 0, 2));
 
-		return TimeSpan.FromMinutes(minutes);
+		return Rng.Seconds(minutes * 45, minutes * 75);
 	}
 
 	/// <summary>The longest an ordinary (outside the weekly window) reconnect ever waits.</summary>

@@ -13,7 +13,10 @@ public static class SpareRun {
 	private const int GamesPerLook = 20;
 
 	/// <summary>Gem values asked for in one look.</summary>
-	private const int GemValuesPerLook = 80;   // 1.8.3: was 20 - 222 items sat a week waiting on theirs; a page read each, not the market
+	public const int GemValuesPerLook = 80;   // 1.8.3: was 20 - 222 items sat a week waiting on theirs; a page read each, not the market
+
+	/// <summary>The same on a human-mode account: a few a look - 80 pages one after another is nobody opening a gems dialog.</summary>
+	public const int HumanGemValuesPerLook = 10;
 
 	/// <summary>What one go did. <paramref name="Refused"/>: 1.8.2 - Steam refused a listing, and the look ended there.</summary>
 	public sealed record Done(int GemItems, int Gems, int Sold, string? SellSaid, Said? Stopped, bool Refused = false);
@@ -1014,7 +1017,7 @@ public static class SpareRun {
 			+ (WalletRate.NeedsSamples(currency, DateTime.UtcNow) ? WalletRate.SamplesNeeded + 1 : 0)
 			+ Math.Min(Math.Max(0, quotes), PricingOrder(now, currency, rules).Count)
 			+ (sackWanted && Stale(SparePrices.Sack(currency)?.At, rules) ? 1 : 0)
-			+ (rules.Action is 0 or 1 ? GemValuesWanted(now, DateTime.UtcNow) : 0));
+			+ (rules.Action is 0 or 1 ? GemValuesWanted(now, DateTime.UtcNow, steam.GemValuesALook) : 0));
 
 		foreach (uint game in games) {
 			bool answered = await SparePrices.PriceGameAsync(game, ct).ConfigureAwait(false);
@@ -1071,7 +1074,7 @@ public static class SpareRun {
 			DateTime at = DateTime.UtcNow;
 
 			foreach (SpareItem item in GemValuesToAsk(now, at)) {
-				if (asked++ >= GemValuesPerLook) {
+				if (asked++ >= steam.GemValuesALook) {
 					break;
 				}
 
@@ -1090,7 +1093,7 @@ public static class SpareRun {
 			.OrderByDescending(static g => g.Count()).Select(static g => g.First());
 
 	/// <summary>How many gem values a look would ask for, for <see cref="Progress"/>'s count.</summary>
-	private static int GemValuesWanted(SparePlan plan, DateTime at) => GemValuesToAsk(plan, at).Take(GemValuesPerLook).Count();
+	private static int GemValuesWanted(SparePlan plan, DateTime at, int most) => GemValuesToAsk(plan, at).Take(most).Count();
 
 	/// <summary>2.0.7: how often a look that's pricing says how far it is - at most once in this long.</summary>
 	public static TimeSpan ProgressEvery { get; set; } = TimeSpan.FromMinutes(1);

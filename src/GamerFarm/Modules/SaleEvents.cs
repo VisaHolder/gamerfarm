@@ -755,7 +755,8 @@ public sealed class SaleEvents(Bot bot) : BotModule(bot) {
 	}
 
 	private async Task TurnAsync(BotConfig c, CancellationToken ct) {
-		if (DateTime.UtcNow >= _nextLook) {
+		// The event pages load under the account: a human-mode account opens them in its own day, not all night.
+		if ((DateTime.UtcNow >= _nextLook) && (!c.LegitMode || HumanMode.UpFor(Bot))) {
 			await _engine.LookAsync(DateTime.UtcNow, ct).ConfigureAwait(false);
 			bool on = _engine.NominationsOpen || _engine.VotingOpen || _engine.NextFestOn;
 

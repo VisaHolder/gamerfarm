@@ -121,6 +121,9 @@ public sealed partial class Gifts(Bot bot) : BotModule(bot) {
 		// the account was offline.
 		bool look = true;
 
+		// A human-mode account opens its gifts page a while after signing in, not in the same few seconds every time.
+		DateTime lookAfter = Bot.Cfg.LegitMode ? DateTime.UtcNow + Rng.Seconds(45, 600) : DateTime.MinValue;
+
 		// When to ask the store again about a guest pass it couldn't tell us about.
 		DateTime? retryAt = null;
 
@@ -128,7 +131,8 @@ public sealed partial class Gifts(Bot bot) : BotModule(bot) {
 			while (!ct.IsCancellationRequested) {
 				if ((Bot.Cfg.AcceptGifts || Bot.Cfg.AcceptGiftedGames) && Bot.IsOnline && Bot.Web.Ready && !Bot.Paused) {
 					try {
-						if (look) {
+						// A human-mode account doesn't open its gifts or inventory pages in its sleep: the look waits for the morning.
+						if (look && !HumanMode.QuietHours(Bot) && (DateTime.UtcNow >= lookAfter)) {
 							look = false;
 							await FindAsync(ct).ConfigureAwait(false);
 							retryAt = _unsureLooks > 0 ? DateTime.UtcNow + RetryGap(_unsureLooks) : null;
@@ -160,8 +164,23 @@ public sealed partial class Gifts(Bot bot) : BotModule(bot) {
 					: next is { } due ? Clamp(due - now, TimeSpan.FromSeconds(1), TimeSpan.FromMinutes(1))
 					: TimeSpan.FromMinutes(1);
 
+				// Human mode: a gift held back for the few-minutes gap - sleep until then, not a second at a time.
+				if (Bot.Cfg.LegitMode && (_nextTakeAt > now) && (_queue.Count > 0)) {
+					wait = Clamp(_nextTakeAt - now, TimeSpan.FromSeconds(1), TimeSpan.FromMinutes(1));
+				}
+
 				if ((retryAt is { } at) && (at - now < wait)) {
 					wait = Clamp(at - now, TimeSpan.FromSeconds(1), wait);
+				}
+
+				// The first look waiting for its moment after signing in: back for it then, not at the six-hourly pass.
+				if (look && (lookAfter > now) && (lookAfter - now < wait)) {
+					wait = Clamp(lookAfter - now, TimeSpan.FromSeconds(1), wait);
+				}
+
+				// A look held for the night comes back now and then, so it's made soon after the account is up.
+				if (look && HumanMode.QuietHours(Bot) && (wait > TimeSpan.FromMinutes(20))) {
+					wait = Rng.Minutes(10, 20);
 				}
 
 				bool poked;
@@ -442,17 +461,27 @@ public sealed partial class Gifts(Bot bot) : BotModule(bot) {
 			Announce(key, due);
 		}
 
+		// Human mode: the loop comes back a second after a gift is taken when the next is due too - so a few minutes apart.
+		if (Bot.Cfg.LegitMode && (DateTime.UtcNow < _nextTakeAt)) {
+			return;
+		}
+
 		foreach ((Kind, ulong) key in _queue.Due(DateTime.UtcNow)) {
 			await TakeAsync(key, ct).ConfigureAwait(false);
 
 			// Human mode takes one per pass; the next waits for a later one.
 			if (Bot.Cfg.LegitMode) {
+				_nextTakeAt = DateTime.UtcNow + Rng.HumanMinutes(1, 6);
+
 				break;
 			}
 
 			await Task.Delay(Rng.Seconds(3, 8), ct).ConfigureAwait(false);
 		}
 	}
+
+	/// <summary>Human mode: the next gift is taken no sooner than this.</summary>
+	private DateTime _nextTakeAt;
 
 	private void Announce((Kind Kind, ulong Id) key, DateTime due) {
 		Waiting what = _waiting.TryGetValue(key, out Waiting? w) ? w : new Waiting("", false);

@@ -318,10 +318,24 @@ public static class IdlerImport {
 				bot.SignInWithQr = true;
 			}
 
-			if (pick.Human && !bot.LegitMode) {
+			// Written over an account here that's in human mode: it stays in human mode, its games and its groups choice
+			// with it - an import never quietly turns a believable account into a robot.
+			BotConfig? here = overwrite ? existing.FirstOrDefault(e => e.Key.Equals(name, StringComparison.OrdinalIgnoreCase)).Value : null;
+			bool keepHuman = here is { LegitMode: true };
+
+			if ((pick.Human || keepHuman) && !bot.LegitMode) {
+				if (keepHuman && (bot.GameWeights.Length == 0)) {
+					bot.GameWeights = here!.GameWeights;
+				}
+
 				bot.LegitMode = true;
 				Settings.ApplyLegitMode(bot, false);
 				Settings.NewHumanAccount(bot);
+
+				if (keepHuman) {
+					bot.JoinGroup = here!.JoinGroup;
+				}
+
 				notes.Add(new Said("{0}: set to human mode", name));
 			}
 

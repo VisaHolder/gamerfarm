@@ -84,8 +84,20 @@ static class SafetyChecks {
 		Check("quiet: asleep, not 45 minutes after the last look", !GamerFarm.Modules.ScamWatch.LookNow(true, qn.AddMinutes(-45), TimeSpan.FromHours(4), qn));
 		Check("quiet: asleep, once the 3-5 hours are up", GamerFarm.Modules.ScamWatch.LookNow(true, qn.AddHours(-4), TimeSpan.FromHours(4), qn)
 			&& GamerFarm.Modules.ScamWatch.LookNow(true, DateTime.MinValue, TimeSpan.FromHours(4), qn));
-		Check("quiet: the inventory page waits out a human-mode account's quiet hours",
-			SrcS("Modules/Upkeep.cs").Contains("if (!HumanMode.QuietHours(Bot)) {\n\t\t\t\t\t\tawait Bot.Inventory.RefreshIfStaleAsync(", StringComparison.Ordinal));
+		Check("quiet: a human-mode account's scam watch looks only while it's up - after getting up, then every few hours",
+			!GamerFarm.Modules.ScamWatch.HumanLookNow(false, true, DateTime.MinValue, TimeSpan.FromHours(4), qn)
+			&& GamerFarm.Modules.ScamWatch.HumanLookNow(true, true, qn.AddMinutes(-5), TimeSpan.FromHours(4), qn)
+			&& !GamerFarm.Modules.ScamWatch.HumanLookNow(true, false, qn.AddHours(-2), TimeSpan.FromHours(4), qn)
+			&& GamerFarm.Modules.ScamWatch.HumanLookNow(true, false, qn.AddHours(-5), TimeSpan.FromHours(4), qn));
+		Check("add-ons: what acts on Steam is told apart from what only reads",
+			GamerFarm.Plugins.Host.ActsOnSteam("trade", ["trade", "accept", "new", "1"]) && !GamerFarm.Plugins.Host.ActsOnSteam("offers", ["offers", "new"])
+			&& GamerFarm.Plugins.Host.ActsOnSteam("redeem", ["redeem", "new", "KEY"]) && !GamerFarm.Plugins.Host.ActsOnSteam("sell", ["sell", "new", "preview"])
+			&& !GamerFarm.Plugins.Host.ActsOnSteam("persona", ["persona", "new"]) && GamerFarm.Plugins.Host.ActsOnSteam("booster", ["booster", "new", "440"])
+			&& !GamerFarm.Plugins.Host.ActsOnSteam("booster", ["booster", "plan", "new"]));
+		Check("quiet: the inventory page waits until a human-mode account is up and settled in",
+			SrcS("Modules/Upkeep.cs").Contains("if (HumanMode.UpFor(Bot)) {\n\t\t\t\t\t\tawait Bot.Inventory.RefreshIfStaleAsync(", StringComparison.Ordinal));
+		Check("quiet: the library waits out a human-mode account's quiet hours",
+			SrcS("Modules/Upkeep.cs").Contains("if (!HumanMode.QuietHours(Bot)) {\n\t\t\t\t\t\tawait Bot.Library.RefreshIfStaleAsync(", StringComparison.Ordinal));
 		var robotQuiet = new GamerFarm.Config.BotConfig { LegitMode = false };
 		Check("quiet: never quiet without human mode", !GamerFarm.Modules.HumanMode.QuietHours(new GamerFarm.Core.Bot("quiet-robot", robotQuiet)));
 	}

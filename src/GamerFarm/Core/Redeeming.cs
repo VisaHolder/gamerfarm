@@ -354,10 +354,10 @@ public static class Redeeming {
 
 		List<Bot> all = [.. bots];
 
-		// Only accounts that are signed in AND, on a human-mode account, awake and warmed up. Activating a key on an
-		// account that is asleep - invisible, logged off for the night - is a person redeeming in his sleep.
+		// Only accounts that are signed in AND, on a human-mode account, up in their own day and warmed up. Activating a key on
+		// an account that is asleep - invisible, logged off for the night, or done for the day - is a person redeeming in his sleep.
 		// Nor while you're playing on a human-mode account, or it's finishing up (StandsBack).
-		List<Bot> online = [.. all.Where(static b => b.IsOnline && GamerFarm.Modules.HumanMode.ReadyFor(b) && !GamerFarm.Modules.HumanGate.StandsBack(b))];
+		List<Bot> online = [.. all.Where(static b => b.IsOnline && GamerFarm.Modules.HumanMode.UpFor(b) && !GamerFarm.Modules.HumanGate.StandsBack(b))];
 
 		if (online.Count == 0) {
 			return;

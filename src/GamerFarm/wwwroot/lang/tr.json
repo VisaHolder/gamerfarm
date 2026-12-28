@@ -1,5 +1,6 @@
 {
   "ui": {
+    "auto-update waiting: quiet for a while first": "otomatik güncelleme bekliyor: önce bir süre sessizlik",
     "{0} · cards expire {1}": "{0} · kartların süresi {1} tarihinde doluyor",
     "{0}: nothing unlocked - Steam put its stats back in this game; left alone for a week": "{0}: hiçbir şey açılmadı - Steam bu oyundaki istatistikleri geri aldı; bir hafta dokunulmayacak",
     "Steam says this is a wallet code - adding it to this account's wallet": "Steam bunun bir cüzdan kodu olduğunu söylüyor - bu hesabın cüzdanına ekleniyor",

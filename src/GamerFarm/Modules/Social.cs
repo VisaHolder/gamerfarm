@@ -167,9 +167,29 @@ public sealed class Social(Bot bot) : BotModule(bot) {
 
 		_ = Task.Run(async () => {
 			try {
-				if (Bot.Cfg.IgnoreSuspiciousInvites && await LooksLikeSpamAsync(steamId).ConfigureAwait(false)) {
+				// Human mode: their profile is opened when the request is got round to, awake - not the second it lands at 3am.
+				bool waited = false;
+
+				if (Bot.Cfg.LegitMode) {
 					await Task.Delay(FriendWait()).ConfigureAwait(false);
 					await WaitUntilAwakeAsync(FriendWait).ConfigureAwait(false);
+
+					if (GoneMeanwhile(steamId) || !StillAsking(steamId)) {
+						Forget(steamId);
+
+						return;
+					}
+
+					waited = true;
+				}
+
+				if (Bot.Cfg.IgnoreSuspiciousInvites && await LooksLikeSpamAsync(steamId).ConfigureAwait(false)) {
+					if (waited) {
+						await Task.Delay(Rng.Seconds(5, 30)).ConfigureAwait(false);   // a look at the profile, then the answer
+					} else {
+						await Task.Delay(FriendWait()).ConfigureAwait(false);
+						await WaitUntilAwakeAsync(FriendWait).ConfigureAwait(false);
+					}
 
 					if (GoneMeanwhile(steamId) || !StillAsking(steamId)) {
 						Forget(steamId);
@@ -185,8 +205,12 @@ public sealed class Social(Bot bot) : BotModule(bot) {
 
 				// Not instant, and not while it is meant to be asleep. Accepting the same second the request
 				// lands is a robot accepting; doing it at 4am while the friends list shows offline is worse.
-				await Task.Delay(FriendWait()).ConfigureAwait(false);
-				await WaitUntilAwakeAsync(FriendWait).ConfigureAwait(false);
+				if (waited) {
+					await Task.Delay(Rng.Seconds(5, 30)).ConfigureAwait(false);
+				} else {
+					await Task.Delay(FriendWait()).ConfigureAwait(false);
+					await WaitUntilAwakeAsync(FriendWait).ConfigureAwait(false);
+				}
 
 				// Withdrawn, or already answered by hand, in the meantime: adding them now would send a friend request of
 				// our own in the owner's name.

@@ -77,9 +77,11 @@ public abstract class BotModule(Bot bot) : IBotModule {
 					}
 
 					int minutes = Math.Min(30, 1 << Math.Min(crashes - 1, 5));
-					Log.Info(new Said("'{0}' starts again in {1}m", Name, minutes), Bot.Name);
+					// A human-mode account doesn't come back on the exact minute: three-quarters to one and a half times the gap.
+					TimeSpan wait = Bot.Cfg.LegitMode ? Rng.Seconds(minutes * 45, minutes * 90) : TimeSpan.FromMinutes(minutes);
+					Log.Info(new Said("'{0}' starts again in {1}m", Name, Math.Max(1, (int)Math.Round(wait.TotalMinutes))), Bot.Name);
 
-					if (!await Sleep(TimeSpan.FromMinutes(minutes), ct).ConfigureAwait(false)) {
+					if (!await Sleep(wait, ct).ConfigureAwait(false)) {
 						return;
 					}
 				}

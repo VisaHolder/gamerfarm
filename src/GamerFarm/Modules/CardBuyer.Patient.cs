@@ -457,12 +457,20 @@ public sealed partial class CardBuyer {
 	private async Task<int> TakeBackStepAsync(IReadOnlyList<string> keys, CancellationToken ct) {
 		int filled = 0;
 		bool unsure = false;
+		bool asked = false;
 
 		foreach (string key in keys) {
 			if (Ledger.Bids.FirstOrDefault(b => b.Key == key) is not { Order: { } order } bid) {
 				continue;
 			}
 
+			// A human-mode account takes them back one by one, a little apart - not all in the same second. Shutting down
+			// cuts the wait short, never the taking back.
+			if (asked && Bot.Cfg.LegitMode) {
+				await PauseAsync(Rng.Seconds(10, 40), ct).ConfigureAwait(false);
+			}
+
+			asked = true;
 			BuyAnswer answer;
 
 			try {
@@ -539,6 +547,20 @@ public sealed partial class CardBuyer {
 		Ledger.SettleBid(bid, null, new BuyLedger.Entry(now, bid.Holds, bid.Currency, bid.App, bid.Card, Pending: true, Order: bid.Order, Key: Guid.NewGuid().ToString("N"),
 			Tax: bid.Tax * Math.Max(1, bid.Left), Before: bid.Before));
 
+	/// <summary>A wait between two steps of a round: false when it was cut short by shutting down (nothing is half done across it).</summary>
+	private static async Task<bool> PauseAsync(TimeSpan wait, CancellationToken ct) {
+		try {
+			await Task.Delay(wait, ct).ConfigureAwait(false);
+
+			return true;
+		} catch (OperationCanceledException) {
+			return false;
+		}
+	}
+
+	/// <summary>Taken back or moved up a round at most on a human-mode account (2 or 3, random) - the rest wait for the next round.</summary>
+	public const int HumanActsMin = 2, HumanActsMax = 3;
+
 	/// <summary>2.3.0: a round of the patient buy orders between looks (<see cref="BidsDue"/>), one look at a time.</summary>
 	public async Task<Result> BidRoundAsync(CancellationToken ct) {
 		Result result = new();
@@ -571,6 +593,12 @@ public sealed partial class CardBuyer {
 			return false;
 		}
 
+		// A human-mode account leaves its orders alone outside its own day: nothing read, taken back or moved up at 4am. Their
+		// money stays counted meanwhile, and the first round of its day does whatever came due in the night.
+		if (!HumanMode.UpFor(Bot)) {
+			return false;
+		}
+
 		DateTime now = await _clock(ct).ConfigureAwait(false);
 		IReadOnlyList<OpenBuyOrder>? steam = null;
 		CardMarket.Wallet? wallet = null;
@@ -591,6 +619,14 @@ public sealed partial class CardBuyer {
 		bool unsure = false;
 		int filled = 0;
 
+		// A human-mode account: a few orders taken back or moved up a round, a while apart, and its status reads spaced out -
+		// with Steam's list unread, only one or two orders (picked at random) are asked about directly. What's left over
+		// waits for the next round, its money counted all along.
+		bool human = cfg.LegitMode;
+		int acts = 0, mostActs = human ? Rng.Next(HumanActsMin, HumanActsMax + 1) : int.MaxValue;
+		int reads = 0, mostReads = human && (steam == null) ? Rng.Next(1, 3) : int.MaxValue;
+		IEnumerable<BuyLedger.Bid> round = human && (steam == null) ? bids.OrderBy(static _ => Rng.Next(0, int.MaxValue)).Take(BidsALook) : bids.Take(BidsALook);
+
 		bool Saved(bool ok) {
 			if (!ok) {
 				CantSave();
@@ -599,7 +635,7 @@ public sealed partial class CardBuyer {
 			return ok;
 		}
 
-		foreach (BuyLedger.Bid first in bids.Take(BidsALook)) {
+		foreach (BuyLedger.Bid first in round) {
 			if (ct.IsCancellationRequested || _cantSave) {
 				break;
 			}
@@ -643,6 +679,15 @@ public sealed partial class CardBuyer {
 
 			// ── what it did: asked whenever Steam's list doesn't plainly show it still open and untouched
 			if ((steam == null) || (listed == null) || ((listed.Remaining >= 0) && (listed.Remaining < bid.Left))) {
+				if (reads >= mostReads) {
+					continue;
+				}
+
+				if (human && (reads > 0) && !await PauseAsync(steam == null ? Rng.Seconds(20, 90) : Rng.Seconds(5, 20), ct).ConfigureAwait(false)) {
+					break;
+				}
+
+				reads++;
 				SteamCardMarket.OrderStatus? status;
 
 				try {
@@ -721,7 +766,24 @@ public sealed partial class CardBuyer {
 			// ── still open
 			bool changed = (wallet is { } wl && (wl.Currency != bid.Currency)) || (listed is { Currency: > 0 } lc && (lc.Currency != bid.Currency));
 
-			if (off || changed || (now - bid.Placed >= days)) {
+			bool due = off || changed || (now - bid.Placed >= days);
+			bool raise = !due && cfg.BuyPatientRaise && (now - (bid.Raised ?? bid.Placed) >= TimeSpan.FromDays(1)) && (steam != null) && (wallet != null);
+
+			// Taking back and moving up show on the account: a human-mode account does a few a round, while its day's gate is open
+			// (not straight after waking or buying), a while apart. One left over stays due for the next round.
+			if (human && (due || raise)) {
+				if ((acts >= mostActs) || !Gate.OpenForARound) {
+					continue;
+				}
+
+				if ((acts > 0) && !await PauseAsync(Rng.Seconds(20, 90), ct).ConfigureAwait(false)) {
+					break;
+				}
+
+				acts++;
+			}
+
+			if (due) {
 				BuyAnswer answer;
 
 				try {
@@ -738,13 +800,20 @@ public sealed partial class CardBuyer {
 					break;
 				}
 
+				Gate.Acted();
+
 				continue;
 			}
 
-			if (cfg.BuyPatientRaise && (now - (bid.Raised ?? bid.Placed) >= TimeSpan.FromDays(1)) && (steam != null) && (wallet != null)) {
-				(bool ok, int got, bool lost) = await RaiseAsync(bid, wallet, steam, now, ct).ConfigureAwait(false);
+			if (raise) {
+				(bool ok, int got, bool lost) = await RaiseAsync(bid, wallet!, steam!, now, ct).ConfigureAwait(false);
 				filled += got;
 				unsure |= lost;
+
+				// The old order taken back (moved up, or found filled): other things that show on the account wait a little.
+				if (Ledger.Bids.All(b => b.Key != bid.Key)) {
+					Gate.Acted();
+				}
 
 				if (!ok) {
 					break;

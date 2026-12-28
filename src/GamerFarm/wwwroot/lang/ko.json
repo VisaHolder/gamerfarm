@@ -1,5 +1,6 @@
 {
   "ui": {
+    "auto-update waiting: quiet for a while first": "자동 업데이트 대기 중: 먼저 잠시 조용해야 합니다",
     "{0} · cards expire {1}": "{0} · 카드 만료 {1}",
     "{0}: nothing unlocked - Steam put its stats back in this game; left alone for a week": "{0}: 잠금 해제 없음 - Steam이 이 게임의 통계를 되돌렸습니다. 일주일 동안 건드리지 않습니다",
     "Steam says this is a wallet code - adding it to this account's wallet": "Steam에 따르면 지갑 코드입니다 - 이 계정의 지갑에 추가합니다",

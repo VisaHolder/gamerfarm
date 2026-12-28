@@ -51,6 +51,9 @@ internal static class FriendOrder {
 	/// <summary>The most friends asked about one game in one look.</summary>
 	internal const int MaxFriends = 8;
 
+	/// <summary>The most friends a human-mode account asks about one game: a person clicks through a few profiles, not eight.</summary>
+	internal const int MaxFriendsHuman = 4;
+
 	/// <summary>The share of what this account would unlock that a template has to cover.</summary>
 	internal const double MinCoverage = 0.8;
 
@@ -311,11 +314,11 @@ internal static class FriendOrder {
 	/// between, for a usable template: the Web API first (<paramref name="api"/>), and the community page
 	/// (<paramref name="page"/>) only when the API gave no clear answer. Each fetch gives the body and the HTTP status
 	/// (see <see cref="Classify"/>). The first friend whose history passes <see cref="Check"/> is taken. A fetch that throws
-	/// counts as no answer; only a cancel stops it.
+	/// counts as no answer; only a cancel stops it. <paramref name="most"/> asks fewer (a human-mode account).
 	/// </summary>
 	internal static async Task<Found> FindAsync(IReadOnlyList<ulong> friends, Func<ulong, CancellationToken, Task<(string? Body, int Status)>> api,
 		Func<ulong, CancellationToken, Task<(string? Body, int Status)>> page, IReadOnlyCollection<string> wanted, DateTime now,
-		Func<CancellationToken, Task> pause, CancellationToken ct, Func<string, DateTime>? existedSince = null) {
+		Func<CancellationToken, Task> pause, CancellationToken ct, Func<string, DateTime>? existedSince = null, int most = MaxFriends) {
 		if (friends.Count == 0) {
 			return NoFriends;
 		}
@@ -336,7 +339,7 @@ internal static class FriendOrder {
 			}
 		}
 
-		foreach (ulong id in friends.Take(MaxFriends)) {
+		foreach (ulong id in friends.Take(Math.Clamp(most, 1, MaxFriends))) {
 			if (asked > 0) {
 				await pause(ct).ConfigureAwait(false);
 			}

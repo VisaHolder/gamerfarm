@@ -1634,7 +1634,7 @@ static class CopySettingsChecks {
 			var mine = new GamerFarm.Config.BotConfig { LegitMode = true, IUseThisAccount = true, LegitBackup = "IdleGames=999", GameWeights = "730:100" };
 			var h2 = GamerFarm.Core.SettingsCopy.Build(robot, mine, "cp-mine", 0).Result;
 			Check("human mode: a robot copied onto your own human-mode account stays human-mode - the robot's games become its weights, as a save switching it does - and you still sign into it yourself",
-				h2.LegitMode && h2.IUseThisAccount && (h2.IdleGames.Count == 0) && (h2.GameWeights == "440:70, 730:30") && (h2.LegitBackup == "IdleGames=440,730")
+				h2.LegitMode && h2.IUseThisAccount && (h2.IdleGames.Count == 0) && (h2.GameWeights == "440:70, 730:30") && (h2.LegitBackup == "IdleGames=440,730|OpenBoosterPacks=1")
 				&& h2.AchievementSkipMultiplayer && (h2.OpenBoosterPacks == 0),
 				$"{h2.GameWeights} | {h2.LegitBackup}");
 			var h3 = GamerFarm.Core.SettingsCopy.Build(robot, new GamerFarm.Config.BotConfig(), "cp-h", 0, human: true).Result;
@@ -1643,10 +1643,25 @@ static class CopySettingsChecks {
 			GamerFarm.Config.Settings.ApplyLegitMode(asSaved, false);
 			Check("human mode: human picked as well - switched the way a save switching it does (games to the weights, the stash, multiplayer skipped, packs held)",
 				h3.LegitMode && (h3.IdleGames.Count == 0) && (h3.GameWeights == asSaved.GameWeights) && (h3.GameWeights == "440:70, 730:30")
-				&& (h3.LegitBackup == "IdleGames=440,730") && h3.AchievementSkipMultiplayer && (h3.OpenBoosterPacks == 0), $"{h3.GameWeights} | {h3.LegitBackup}");
+				&& (h3.LegitBackup == "IdleGames=440,730|OpenBoosterPacks=1") && h3.AchievementSkipMultiplayer && (h3.OpenBoosterPacks == 0), $"{h3.GameWeights} | {h3.LegitBackup}");
+			var packsBack = System.Text.Json.JsonSerializer.Deserialize<GamerFarm.Config.BotConfig>(Json(asSaved))!;
+			packsBack.LegitMode = false;
+			GamerFarm.Config.Settings.ApplyLegitMode(packsBack, true);
+			Check("human mode: switched off again, booster packs go back to what they were", (packsBack.OpenBoosterPacks == 1) && packsBack.IdleGames.SequenceEqual([440u, 730u]) && (packsBack.LegitBackup == ""), $"{packsBack.OpenBoosterPacks} | {packsBack.LegitBackup}");
 			var h4 = GamerFarm.Core.SettingsCopy.Build(human, new GamerFarm.Config.BotConfig(), "cp-h2", 0, human: false).Result;
 			Check("human mode: robot picked for a human-mode source - its robot games come back from the stash",
 				!h4.LegitMode && h4.IdleGames.SequenceEqual([440u]) && (h4.LegitBackup == "") && !h4.AchievementSkipMultiplayer);
+			var joins = GamerFarm.Core.SettingsCopy.Build(new GamerFarm.Config.BotConfig { JoinGroup = true }, new GamerFarm.Config.BotConfig { LegitMode = true, JoinGroup = false }, "cp-j", 0).Result;
+			Check("human mode: a robot's \"join the shared groups\" doesn't come across onto a human-mode account", joins.LegitMode && !joins.JoinGroup);
+			var instant = new GamerFarm.Config.BotConfig { TradeDelayMinMinutes = 0, TradeDelayMaxMinutes = 0, AutoReplyDelaySeconds = 0, GiftDelayMinMinutes = 1, GiftDelayMaxMinutes = 3 };
+			instant.LegitMode = true;
+			GamerFarm.Config.Settings.ApplyLegitMode(instant, false);
+			bool raised = (instant.TradeDelayMinMinutes == 2) && (instant.TradeDelayMaxMinutes == 15) && (instant.AutoReplyDelaySeconds == 20) && (instant.GiftDelayMaxMinutes == 3);
+			instant.LegitMode = false;
+			GamerFarm.Config.Settings.ApplyLegitMode(instant, true);
+			Check("human mode: reaction waits at 0 get their defaults while it's on, and go back to 0 when it's off",
+				raised && (instant.TradeDelayMinMinutes == 0) && (instant.TradeDelayMaxMinutes == 0) && (instant.AutoReplyDelaySeconds == 0) && (instant.GiftDelayMinMinutes == 1)
+				&& (instant.GiftDelayMaxMinutes == 3) && (instant.LegitBackup == ""), $"{instant.TradeDelayMinMinutes}-{instant.TradeDelayMaxMinutes} {instant.AutoReplyDelaySeconds}");
 			var bad = new GamerFarm.Config.BotConfig { WeekdayHours = 999, BreakMinMinutes = 40, BreakMaxMinutes = 5 };
 			var badWas = Json(bad);
 			var h5 = GamerFarm.Core.SettingsCopy.Build(bad, new GamerFarm.Config.BotConfig(), "cp-bad", 0);

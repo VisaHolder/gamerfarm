@@ -1,5 +1,6 @@
 {
   "ui": {
+    "auto-update waiting: quiet for a while first": "автообновление ждёт: сначала немного тишины",
     "{0} · cards expire {1}": "{0} · карточки исчезнут {1}",
     "{0}: nothing unlocked - Steam put its stats back in this game; left alone for a week": "{0}: ничего не открыто - Steam вернул статистику в этой игре; не трогаем неделю",
     "Steam says this is a wallet code - adding it to this account's wallet": "Steam сообщает, что это код пополнения кошелька - он добавляется в кошелёк этого аккаунта",

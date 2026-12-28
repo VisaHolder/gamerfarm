@@ -43,6 +43,9 @@ public interface ISpareSteam {
 	/// <summary>The wait between two items: seconds on a robot account, minutes on a human-mode one (see <see cref="LiveSpareSteam.Gap"/>).</summary>
 	Task<bool> PauseAsync(CancellationToken ct);
 
+	/// <summary>Gem values a look asks Steam for at most (<see cref="SpareRun.GemValuesPerLook"/>; fewer on a human-mode account).</summary>
+	int GemValuesALook => SpareRun.GemValuesPerLook;
+
 	/// <summary>
 	/// Whether the account may still act right now - asked again before every item, since a look takes minutes and a
 	/// human-mode account's day can end, or its owner start playing, in the middle of one.
@@ -129,6 +132,8 @@ public sealed class LiveSpareSteam(Bot bot, Func<bool>? mayAct = null, SpareSpre
 	public string? Refused { get; private set; }
 	private Uri Inventory => Profile("inventory/");
 
+	public int GemValuesALook => bot.Cfg.LegitMode ? SpareRun.HumanGemValuesPerLook : SpareRun.GemValuesPerLook;
+
 	public async Task<int?> GemValueAsync(SpareItem item, CancellationToken ct) {
 		if (SteamGems.KnownValue(item) is int known) {
 			return known;
@@ -138,7 +143,8 @@ public sealed class LiveSpareSteam(Bot bot, Func<bool>? mayAct = null, SpareSpre
 			return 0;
 		}
 
-		await Task.Delay(Rng.Seconds(1, 3), ct).ConfigureAwait(false);   // 1.8.3: up to 80 a look now - the gems dialog opened item after item, not a burst
+		// 1.8.3: up to 80 a look now - the gems dialog opened item after item, not a burst. A human-mode account takes its time.
+		await Task.Delay(bot.Cfg.LegitMode ? TimeSpan.FromMilliseconds(Rng.Next(4000, 15001)) : Rng.Seconds(1, 3), ct).ConfigureAwait(false);
 		string? body = await bot.Web.GetAsync(new Uri(WebSession.Community,
 			$"/auction/ajaxgetgoovalueforitemtype/?appid={item.Game}&item_type={item.GooType}&border_color={item.GooBorder}"), ct).ConfigureAwait(false);
 		int? value = SteamGems.ParseGooValue(body);

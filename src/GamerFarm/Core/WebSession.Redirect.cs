@@ -26,7 +26,7 @@ public sealed partial class WebSession {
 		}
 
 		try {
-			using HttpResponseMessage? response = await Limiters.WebAsync(url.Host, async () => {
+			using HttpResponseMessage? response = await PacedAsync(() => Limiters.WebAsync(url.Host, async () => {
 				using HttpRequestMessage request = new(HttpMethod.Post, url) { Content = Multipart(form) };
 
 				if (referer != null) {
@@ -34,7 +34,7 @@ public sealed partial class WebSession {
 				}
 
 				return await http.SendAsync(request, HttpCompletionOption.ResponseHeadersRead, ct).ConfigureAwait(false);
-			}).ConfigureAwait(false);
+			}), ct).ConfigureAwait(false);
 
 			if (response == null) {
 				return new Redirected(null, 0, null);

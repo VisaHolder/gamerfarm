@@ -100,6 +100,11 @@ internal sealed partial class Host(BotManager mgr, string owner) : IPluginHost {
 
 	private async Task<string> Commands_RunAsync(string line) {
 		try {
+			// A human-mode account doesn't accept a trade, redeem a key or post a swap at 4am because an add-on asked.
+			if (HumanRefusal(mgr, line) is { } notNow) {
+				return notNow;
+			}
+
 			// 2.1.3: with its name, so 'sendswap' knows which add-on asked (and whether the owner said yes to it).
 			return await GamerFarm.Commands.RunLoggedAsync(mgr, line, "plugin", _owner).ConfigureAwait(false);
 		} catch (Exception e) {
@@ -109,6 +114,76 @@ internal sealed partial class Host(BotManager mgr, string owner) : IPluginHost {
 
 			return $"failed: {GamerFarm.Log.Describe(e)}";
 		}
+	}
+
+	// ── human mode: what an add-on's command may do on a human-mode account ──────
+	/// <summary>
+	/// Whether a command line acts on Steam under its account (a trade answered, a key redeemed, a game played, a card
+	/// listed) rather than only reading. The words after the command decide for the commands that do both.
+	/// </summary>
+	internal static bool ActsOnSteam(string verb, string[] words) {
+		bool Has(params string[] any) => words.Skip(1).Any(w => any.Contains(w, StringComparer.OrdinalIgnoreCase));
+
+		return verb switch {
+			"play" or "grind" or "send" or "sendswap" or "confirm" or "deny" or "freegames" or "freeitems" or "queue" or "redeem"
+				or "joingroup" or "fairswap" or "addlicense" => true,
+			"persona" or "nickname" or "gamename" or "privacy" => words.Length > 2,
+			"trade" => Has("accept", "decline", "cancel"),
+			"sell" => Has("do", "relist"),
+			"spare" or "buy" or "match" => Has("do"),
+			"craft" => Has("now"),
+			"points" => Has("spend") && !Has("preview"),
+			"achievements" => Has("unlock", "lock"),
+			"market" => Has("confirm", "undo"),
+			"booster" => Has("do") || ((words.Length > 2) && !Has("plan", "open") && words.Skip(2).Any(static w => w.Length > 0 && char.IsAsciiDigit(w[0]))),
+			_ => false
+		};
+	}
+
+	/// <summary>
+	/// The accounts a command line reaches: every account word in it, "all" for every account - and every account for the
+	/// commands that mean all of them with none named.
+	/// </summary>
+	internal static List<Bot> Targets(BotManager mgr, string verb, string[] words) {
+		List<Bot> named = [];
+
+		foreach (string w in words.Skip(1)) {
+			// 'send a to b': the account it goes to only receives - its own trade gates answer that.
+			if ((verb == "send") && w.Equals("to", StringComparison.OrdinalIgnoreCase)) {
+				break;
+			}
+
+			if (w.Equals("all", StringComparison.OrdinalIgnoreCase)) {
+				return [.. mgr.All];
+			}
+
+			if ((mgr.Get(w) is { } bot) && !named.Contains(bot)) {
+				named.Add(bot);
+			}
+		}
+
+		return (named.Count == 0) && (verb is "freegames" or "freeitems" or "queue" or "match") ? [.. mgr.All] : named;
+	}
+
+	/// <summary>
+	/// The answer an add-on gets instead of its command, when the command acts on Steam under a human-mode account that isn't
+	/// up in its own day (asleep, done for the day, settling in, on a break) or stands back (you playing on it, signing off).
+	/// Null when it may run. A key redeemed with no account named finds an account that's up by itself (Redeeming).
+	/// </summary>
+	internal static string? HumanRefusal(BotManager mgr, string line) {
+		string[] words = GamerFarm.Commands.Words(line);
+		string verb = GamerFarm.Commands.Resolve(words.FirstOrDefault() ?? "")?.Name ?? "";
+
+		if ((verb.Length == 0) || !ActsOnSteam(verb, words)) {
+			return null;
+		}
+
+		List<string> notNow = [.. Targets(mgr, verb, words)
+			.Where(static b => b.Cfg.LegitMode && (!GamerFarm.Modules.HumanMode.UpFor(b) || GamerFarm.Modules.HumanGate.StandsBack(b)))
+			.Select(static b => b.Name)];
+
+		return notNow.Count == 0 ? null
+			: $"human mode: not now - {string.Join(", ", notNow)} isn't up for it (asleep, settling in, on a break, or you're on it); ask again later";
 	}
 
 	private readonly List<PluginSetting> _declared = [];

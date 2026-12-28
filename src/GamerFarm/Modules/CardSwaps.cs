@@ -151,6 +151,10 @@ public sealed class CardSwaps(Bot bot) : BotModule(bot) {
 	/// waiting on its confirmation is checked and confirmed - only when <paramref name="mayConfirm"/>.
 	/// </summary>
 	private async Task FollowUpAsync(CardExchange.Ledger ledger, DateTime now, bool mayConfirm, CancellationToken ct) {
+		// Taking an offer back shows on the account like sending one: a human-mode account does it in its own day. Until then
+		// it only waits - nothing goes through without the confirmation, which is held too.
+		bool mayCancel = !Bot.Cfg.LegitMode || HumanMode.UpFor(Bot);
+
 		foreach ((string id, CardExchange.Record r) in ledger.InState("sent")) {
 			if ((r.Offer == 0) || (_checked.TryGetValue(r.Offer, out DateTime last) && (now - last < TimeSpan.FromMinutes(30)))) {
 				continue;
@@ -172,7 +176,7 @@ public sealed class CardSwaps(Bot bot) : BotModule(bot) {
 
 					break;
 				case TradeOffers.Active or TradeOffers.NeedsConfirmation when offer.Ours && (now - new DateTime(r.At, DateTimeKind.Utc) > CardExchange.OfferFor):
-					if (await (Cancel?.Invoke(r.Offer, ct) ?? Looting.CancelSwapAsync(Bot, r.Offer, ct)).ConfigureAwait(false)) {
+					if (mayCancel && await (Cancel?.Invoke(r.Offer, ct) ?? Looting.CancelSwapAsync(Bot, r.Offer, ct)).ConfigureAwait(false)) {
 						ledger.SetState(id, "dropped", r.Partner, now);
 						Log.Info(new Said("card swap offer to {0} taken back · not accepted in 2 days", who), Bot.Name);
 					}
@@ -184,7 +188,7 @@ public sealed class CardSwaps(Bot bot) : BotModule(bot) {
 
 					break;
 				case TradeOffers.NeedsConfirmation when offer.Ours && (CardExchange.Find(Bot.SteamId, id) is { } match):
-					await ConfirmAsync(match, offer, who, ledger, now, mayConfirm, offer.ConfirmationMethod == 1, ct).ConfigureAwait(false);
+					await ConfirmAsync(match, offer, who, ledger, now, mayConfirm, offer.ConfirmationMethod == 1, ct, mayCancel).ConfigureAwait(false);
 
 					break;
 				case TradeOffers.Active or TradeOffers.NeedsConfirmation or TradeOffers.InEscrow:
@@ -332,8 +336,13 @@ public sealed class CardSwaps(Bot bot) : BotModule(bot) {
 	/// authenticator when it's here, otherwise you're asked once - on your phone, or from Steam's email.
 	/// </summary>
 	private async Task ConfirmAsync(CardExchange.Match match, TradeOffers.Offer offer, string who, CardExchange.Ledger ledger, DateTime now, bool mayConfirm, bool byEmail,
-		CancellationToken ct) {
+		CancellationToken ct, bool mayCancel = true) {
 		(CardExchange.Verdict verdict, Said why) = await CheckMadeAsync(match, offer, now, ct).ConfigureAwait(false);
+
+		// One to take back waits for the account's day (see FollowUpAsync) - it's checked again then.
+		if (!mayCancel && (verdict != CardExchange.Verdict.Accept) && (verdict != CardExchange.Verdict.Wait)) {
+			return;
+		}
 
 		switch (verdict) {
 			case CardExchange.Verdict.Accept:

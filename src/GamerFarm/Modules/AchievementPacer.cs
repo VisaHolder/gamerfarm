@@ -1323,6 +1323,21 @@ public sealed class AchievementPacer(Bot bot) : BotModule(bot) {
 			}
 		}
 
+		// The look runs on a one-minute tick, so every unlock time on the profile landed on the same second of the minute.
+		// A human-mode account's goes at any second: a short random wait first, then the account still up and the game
+		// still on, or it waits for the next look.
+		if (Bot.Cfg.LegitMode) {
+			await Task.Delay(TimeSpan.FromMilliseconds(Rng.Next(0, 58_000)), ct).ConfigureAwait(false);
+
+			if (!MayUnlockNow(Bot) || !CurrentGames().Contains(app)) {
+				lock (_gate) {
+					g.SkipOnce ??= skip;   // not used up by a look that never asked
+				}
+
+				return false;
+			}
+		}
+
 		(bool ok, string message, int changed, Achievements.Refusal refusal) = await Achievements.SetCheckedAsync(Bot, set, [pick], true, ct, dlc).ConfigureAwait(false);
 
 		if (!ok) {
@@ -2151,8 +2166,16 @@ public sealed class AchievementPacer(Bot bot) : BotModule(bot) {
 			}
 		}
 
+		// A human-mode account gets round to it a few minutes later, looks at fewer friends, and takes its time over each
+		// one: eight profiles' stats a few seconds apart, the moment a game came up, was a run no person makes.
+		bool legit = Bot.Cfg.LegitMode;
+
 		_ = Task.Run(async () => {
 			try {
+				if (legit) {
+					await Task.Delay(Rng.HumanMinutes(2, 15), ct).ConfigureAwait(false);
+				}
+
 				// With the HTTP status: Steam answers a private profile with a 403 and a game the friend doesn't have with a
 				// 400, and no body for either (see FriendOrder.Classify).
 				FriendOrder.Found found = await FriendOrder.FindAsync(friends,
@@ -2170,7 +2193,8 @@ public sealed class AchievementPacer(Bot bot) : BotModule(bot) {
 
 						return (body, (int) status);
 					},
-					wanted, DateTime.UtcNow, c => Task.Delay(TimeSpan.FromSeconds(Random.Shared.Next(4, 10)), c), ct).ConfigureAwait(false);
+					wanted, DateTime.UtcNow, c => Task.Delay(legit ? Rng.Seconds(15, 90) : TimeSpan.FromSeconds(Random.Shared.Next(4, 10)), c), ct,
+					most: legit ? FriendOrder.MaxFriendsHuman : FriendOrder.MaxFriends).ConfigureAwait(false);
 
 				GameState g = StateFor(app);
 

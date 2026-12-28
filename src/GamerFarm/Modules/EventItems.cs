@@ -22,6 +22,12 @@ public sealed class EventItems(Bot bot) : BotModule(bot) {
 	private static List<(uint DefId, uint AppId)> _freeInShop = [];
 	private static DateTime _shopReadAt = DateTime.MinValue;
 
+	/// <summary>A shop read a human-mode account has only part done: what it found so far, where it got to and when it began.</summary>
+	private static List<(uint DefId, uint AppId)> _partFree = [];
+	private static string? _partCursor;
+	private static int _partPages;
+	private static DateTime _partStarted;
+
 	/// <summary>
 	/// Whether the Points Shop has been read recently. The first read after a start walks the whole shop - well
 	/// over a hundred pages, a second or so apart - and takes minutes; after that it's instant for six hours.
@@ -406,7 +412,19 @@ public sealed class EventItems(Bot bot) : BotModule(bot) {
 			return 0;
 		}
 
-		List<(uint DefId, uint AppId)> free = await FreeInShopAsync(shop, ct).ConfigureAwait(false);
+		// The first read walks the whole shop - well over a hundred calls, which is no person. On a human-mode account a robot
+		// account that's online reads it first (it's shared); with none, a few pages a look, a human while apart.
+		if (Bot.Cfg.LegitMode && !ShopKnown) {
+			bool robotReads = BotManager.Instance?.All.Any(b => (b != Bot) && !b.Cfg.LegitMode && b.IsOnline && b.Cfg.SaleEvents && b.Cfg.ClaimEventItems) == true;
+
+			if (robotReads || (await FreeInShopAsync(shop, ct, maxPages: Rng.Next(3, 9)).ConfigureAwait(false) == null)) {
+				_nextShop = DateTime.UtcNow + (robotReads ? Rng.Minutes(30, 90) : Rng.Minutes(20, 60));
+
+				return 0;
+			}
+		}
+
+		List<(uint DefId, uint AppId)> free = await FreeInShopAsync(shop, ct).ConfigureAwait(false) ?? _freeInShop;
 		_taken ??= Load();
 		int got = 0;
 
@@ -442,7 +460,9 @@ public sealed class EventItems(Bot bot) : BotModule(bot) {
 	/// Every 0-point item in the Points Shop. Read by whichever account asks first and shared, since the shop
 	/// is the same for everyone - reading it page by page for each account would be the same answer three times.
 	/// </summary>
-	private static async Task<List<(uint DefId, uint AppId)>> FreeInShopAsync(LoyaltyRewards shop, CancellationToken ct) {
+	/// <param name="maxPages">Fewer than all: a human-mode account's few pages a look - it carries on from there next time, and
+	/// null says the shop isn't read to the end yet.</param>
+	private static async Task<List<(uint DefId, uint AppId)>?> FreeInShopAsync(LoyaltyRewards shop, CancellationToken ct, int maxPages = 0) {
 		await ShopGate.WaitAsync(ct).ConfigureAwait(false);
 
 		try {
@@ -450,11 +470,29 @@ public sealed class EventItems(Bot bot) : BotModule(bot) {
 				return _freeInShop;
 			}
 
-			List<(uint, uint)> free = [];
-			string? cursor = null;
+			bool few = maxPages > 0;
+
+			// A part read is carried on only by the few-pages reads, and only for a couple of hours - after that it starts over.
+			bool carryOn = few && (_partCursor != null) && (DateTime.UtcNow - _partStarted < TimeSpan.FromHours(2));
+			List<(uint, uint)> free = carryOn ? [.. _partFree] : [];
+			string? cursor = carryOn ? _partCursor : null;
+			int first = carryOn ? _partPages : 0;
+
+			if (few && !carryOn) {
+				_partStarted = DateTime.UtcNow;
+			}
+
 			uint now = (uint) DateTimeOffset.UtcNow.ToUnixTimeSeconds();
 
-			for (int page = 0; page < 500; page++) {
+			for (int page = first; page < 500; page++) {
+				if (few && (page - first >= maxPages)) {
+					_partFree = free;
+					_partCursor = cursor;
+					_partPages = page;
+
+					return null;
+				}
+
 				CLoyaltyRewards_QueryRewardItems_Request request = new() { count = 1000, include_direct_purchase_disabled = true, language = "english" };
 
 				if (cursor != null) {
@@ -467,7 +505,7 @@ public sealed class EventItems(Bot bot) : BotModule(bot) {
 				if (answer.Result != EResult.OK) {
 					Log.Debug($"reading the Points Shop stopped at page {page + 1} - Steam said {answer.Result}; keeping the last good read");
 
-					return _freeInShop;   // keep the last good read rather than a partial one
+					return few ? null : _freeInShop;   // keep the last good read rather than a partial one
 				}
 
 				foreach (LoyaltyRewardDefinition d in answer.Body.definitions) {
@@ -484,11 +522,13 @@ public sealed class EventItems(Bot bot) : BotModule(bot) {
 					break;
 				}
 
-				await Task.Delay(TimeSpan.FromMilliseconds(Rng.Next(700, 1500)), ct).ConfigureAwait(false);
+				await Task.Delay(few ? Rng.Seconds(2, 7) : TimeSpan.FromMilliseconds(Rng.Next(700, 1500)), ct).ConfigureAwait(false);
 			}
 
 			_freeInShop = free;
 			_shopReadAt = DateTime.UtcNow;
+			_partCursor = null;
+			_partFree = [];
 			Log.Debug(new Said("the Points Shop has {0} item(s) at 0 points", free.Count));
 
 			return free;

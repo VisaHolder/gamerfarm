@@ -221,6 +221,12 @@ public static class SettingsCopy {
 			Settings.ApplyLegitMode(result, !want);
 		}
 
+		// A robot's "join the shared groups" doesn't come across onto a human-mode account: it keeps its own (off on a new
+		// one), so a believable account isn't put in a group named after the farming tool by a copy.
+		if (want && !from.LegitMode) {
+			result.JoinGroup = target.JoinGroup;
+		}
+
 		// Automatic booster packs keep their gems loose - the check a save makes (Modules.BoosterPick.Settle), said here
 		// rather than logged, since this may only be the preview.
 		List<string> adjusted = [];
@@ -313,7 +319,15 @@ public static class SettingsCopy {
 			source = Clone(from.Cfg);
 		}
 
-		return Build(source, fresh, name, 0, human ?? source.LegitMode);
+		bool want = human ?? source.LegitMode;
+
+		// Starting in human mode: the fresh settings are a new human-mode account's, as Add account without a copy makes them.
+		if (want) {
+			fresh = Clone(fresh);
+			Settings.NewHumanAccount(fresh);
+		}
+
+		return Build(source, fresh, name, 0, want);
 	}
 
 	/// <summary>The log line for a copy: "settings copied from new · 3 switches left off for you to turn on".</summary>

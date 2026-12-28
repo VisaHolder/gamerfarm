@@ -386,7 +386,14 @@ public sealed partial class HumanMode(Bot bot) : BotModule(bot) {
 	// Not while it's actually settling in (the morning's settle, say): signed in since last night, the time fallback
 	// said "warmed up" the minute it woke, and trades and the farmer went ahead while the board said settling in.
 	public bool WarmedUp => (_warmedUp && (Bot.OnlineSince is { } armed) && (_gateArmedFor == armed))
-		|| ((_phase != Phase.WarmingUp) && SafeToPlay && (Bot.OnlineSince is { } on) && (DateTime.UtcNow >= on.AddSeconds(SafetyGateSeconds).AddMinutes(Math.Max(1, WarmUp.Max))));
+		|| ((_phase != Phase.WarmingUp) && SafeToPlay && (Bot.OnlineSince is { } on) && (_lateReadyFor == on) && (DateTime.UtcNow >= _lateReadyAt));
+
+	/// <summary>
+	/// When the time fallback above counts this sign-in as settled: rolled once per sign-in inside the warm-up's range, past the
+	/// safety gate. It was always the sign-in plus three minutes plus the longest warm-up - the same gap after every sign-in.
+	/// </summary>
+	private DateTime _lateReadyAt = DateTime.MaxValue;
+	private DateTime _lateReadyFor = DateTime.MinValue;
 
 	/// <summary>Settling in after a sign-in, as configured and scaled by the reaction speed. The safety gate is on top, never scaled.</summary>
 	private (int Min, int Max) WarmUp => ReactionSpeed.Range(Bot.Cfg, nameof(BotConfig.WarmUpMinMinutes), nameof(BotConfig.WarmUpMaxMinutes));
@@ -625,6 +632,19 @@ public sealed partial class HumanMode(Bot bot) : BotModule(bot) {
 					ShowAs(null);
 				}
 
+				// Switched back on later, it takes the account over afresh: a settle from then and clear reads again, not a game
+				// on the first tick because the gate was still armed for this sign-in from before.
+				lock (_stepGate) {
+					_gateArmedFor = DateTime.MinValue;
+					_clearReads = 0;
+					_warmedUp = false;
+					_settleFromNow = true;
+					_wasGrinding = false;
+					_farmSession = false;
+					_resume = null;
+					_idleAway = false;
+				}
+
 				if (!await Sleep(TimeSpan.FromSeconds(15), ct).ConfigureAwait(false)) {
 					return;
 				}
@@ -644,7 +664,8 @@ public sealed partial class HumanMode(Bot bot) : BotModule(bot) {
 				}
 			}
 
-			if (!await Sleep(TimeSpan.FromSeconds(20), ct).ConfigureAwait(false)) {
+			// Not a flat 20 seconds: every switch and break lands on a tick, and a fixed tick put them all on whole multiples of it.
+			if (!await Sleep(TimeSpan.FromMilliseconds(GamerFarm.Rng.Next(14_000, 26_001)), ct).ConfigureAwait(false)) {
 				return;
 			}
 		}
@@ -764,6 +785,12 @@ public sealed partial class HumanMode(Bot bot) : BotModule(bot) {
 			// once it's done - or its hours stopped counting and the status read "settling" for the rest of it.
 			if (!_wasGrinding || (_phase != Phase.Playing)) {
 				_wasGrinding = true;
+
+				// Away or offline for a break: back online first (below), and the grind's game a little after - not both at once.
+				if (_breakPersonaSet) {
+					_grindLaunchAt = DateTime.UtcNow.AddSeconds(Rng(20, 180));
+				}
+
 				ClearBreakState();
 
 				if (_phase != Phase.Off) {
@@ -872,13 +899,19 @@ public sealed partial class HumanMode(Bot bot) : BotModule(bot) {
 				Bot.StopPlaying();
 				ShowAs(null);
 				PickNextWake();
+				IdleFromNow();
 				Log.Info(new Said("day off - online, idle until bed ~{0}", (PlanBed()).ToString("HH:mm")), Bot.Name);
 			}
+
+			IdleAwayStep();
 
 			return;
 		}
 
-		if ((_playedMinutesToday >= _targetMinutes) && (DateTime.Now >= _stayUpUntil)) {
+		// Not in the middle of a sitting (P1): the day's minutes run out mid-game and it plays to the sitting's end, which
+		// is sized to what was left - it used to stop on the exact minute the target was met.
+		// A sitting going on plays to its own end (it was sized to what's left), but never more than a few minutes past the day.
+		if ((_playedMinutesToday >= _targetMinutes) && (DateTime.Now >= _stayUpUntil) && ((_phase != Phase.Playing) || (_playedMinutesToday >= _targetMinutes + 12))) {
 			if (_phase != Phase.DoneForToday) {
 				BankSession();
 				_phase = Phase.DoneForToday;
@@ -889,10 +922,20 @@ public sealed partial class HumanMode(Bot bot) : BotModule(bot) {
 				Bot.StopPlaying();
 				ShowAs(null);
 				PickNextWake();
+				IdleFromNow();
 				Log.Info(new Said("done for the day · {0} played · up {1}", Fmt.Hm(_playedMinutesToday), UpAt()), Bot.Name);
 			}
 
+			IdleAwayStep();
+
 			return;
+		}
+
+		// The day's idle Away comes off as soon as anything else is going on. (Still done for today, bed too close for a
+		// sitting - StartSession - keeps it.)
+		if (_idleAway && (_phase is not (Phase.DayOff or Phase.DoneForToday))) {
+			_idleAway = false;
+			ShowAs(null);
 		}
 
 		if (_phase is Phase.ShortBreak or Phase.MealBreak or Phase.SwitchingGame) {
@@ -1172,6 +1215,12 @@ public sealed partial class HumanMode(Bot bot) : BotModule(bot) {
 		if (_safetyArmedFor != loggedOn) {
 			_safetyArmedFor = loggedOn;
 			_safetyReads = 0;
+
+			(int warmLo, int warmHi) = WarmUp;
+			int lo = Math.Max(1, warmLo);
+			int hi = Math.Max(lo, warmHi);
+			_lateReadyAt = loggedOn.AddSeconds(SafetyGateSeconds + Rng(lo * 60, hi * 60));
+			_lateReadyFor = loggedOn;
 		}
 
 		_safetyReads = Bot.PlayingBlocked ? 0 : _safetyReads + 1;
@@ -1189,6 +1238,25 @@ public sealed partial class HumanMode(Bot bot) : BotModule(bot) {
 		_offlineBreak = false;
 		_breakPersonaSet = false;
 		_breakPersona = null;
+	}
+
+	/// <summary>
+	/// A day off or a finished day goes Away a while in, the way a client left open does - online and idle for hours on end
+	/// is what no client shows. Back to plain online when the day moves on (StepLocked), or the night's look at bed.
+	/// </summary>
+	private DateTime _idleAwayAt = DateTime.MaxValue;
+	private bool _idleAway;
+
+	private void IdleFromNow() {
+		_idleAwayAt = DateTime.UtcNow.AddSeconds(Rng(300, 900));
+		_idleAway = false;
+	}
+
+	private void IdleAwayStep() {
+		if (!_idleAway && (DateTime.UtcNow >= _idleAwayAt)) {
+			_idleAway = true;
+			ShowAs(3);   // Away
+		}
 	}
 
 	/// <summary>A look human mode wanted while you were on the account, and didn't send.</summary>
@@ -1240,7 +1308,9 @@ public sealed partial class HumanMode(Bot bot) : BotModule(bot) {
 			bool wasUp = (_dayStamp >= 0) && InWakingHours(now);
 			DateTime oldEnds = _dayStamp >= 0 ? PlanEnds() : DateTime.MinValue;
 
-			if (_phase == Phase.Playing) {
+			bool wasPlaying = _phase == Phase.Playing;
+
+			if (wasPlaying) {
 				BankSession();
 				Bot.StopPlaying();
 			}
@@ -1265,6 +1335,13 @@ public sealed partial class HumanMode(Bot bot) : BotModule(bot) {
 
 			Log.Info("new plan for today from the current settings", Bot.Name);
 			RollFor(date, lastBed, carry);
+
+			// The game it was playing just closed: the next one goes on a minute or few later, as with any switch - not on the
+			// next tick.
+			if (wasPlaying) {
+				_phase = Phase.SwitchingGame;
+				_phaseEnds = DateTime.UtcNow.AddSeconds(Rng(60, 240));
+			}
 
 			// 1.8.2: up in the small hours, the plan is tonight's and ends at bed tonight - rolled as today, its bedtime
 			// landed the NEXT night and the account played on past it, a day of about 24 hours (live, 01:46 "bed 02:11").
@@ -1971,7 +2048,13 @@ public sealed partial class HumanMode(Bot bot) : BotModule(bot) {
 
 		if (!InBed) {
 			_inBedSince = DateTime.Now;
+
+			// Getting into bed is not the same second as the night's games going on: the day's game closes now (below), and
+			// the night's go on a few minutes to twenty later.
+			_nightLaunchAt = DateTime.UtcNow.AddSeconds(Rng(120, 1200));
 		}
+
+		_idleAway = false;   // the night's invisible look replaces it
 
 		BankSession();
 		_farmSession = false;
@@ -2025,7 +2108,7 @@ public sealed partial class HumanMode(Bot bot) : BotModule(bot) {
 		// Nobody sees the account at night, but the owner can still sit down at it. Right after a sign-in Steam's
 		// "the owner is playing" can be minutes late, so the overnight games wait for the same safety check the day
 		// does - three minutes and several clear reads - rather than going on the first tick after logging on.
-		if (banking && SafeToPlay) {
+		if (banking && SafeToPlay && (DateTime.UtcNow >= _nightLaunchAt)) {
 			ReassertPlaying(night);
 
 			// Keep the overnight games actually on. After a night farming run ends, the farmer has left the
@@ -2049,6 +2132,11 @@ public sealed partial class HumanMode(Bot bot) : BotModule(bot) {
 		_switchingTo = 0;
 
 		if (banking) {
+			// The day's game off while the night's wait their turn (_nightLaunchAt).
+			if ((DateTime.UtcNow < _nightLaunchAt) && !PlayingExactly(night)) {
+				Bot.StopPlaying();
+			}
+
 			// The games by name go to the debug log: eight of them ran the line to 140 characters.
 			Log.Info(NightPicked is { Count: > 0 } picked
 				? new Said("asleep · your {0} most-played · up {1}", picked.Count, UpAt())
@@ -2122,8 +2210,11 @@ public sealed partial class HumanMode(Bot bot) : BotModule(bot) {
 				Bot.StopPlaying();
 				ShowAs(null);
 				PickNextWake();
+				IdleFromNow();
 				Log.Info(new Said("done for the day · {0} played · up {1}", Fmt.Hm(_playedMinutesToday), UpAt()), Bot.Name);
 			}
+
+			IdleAwayStep();
 
 			return;
 		}
@@ -2160,7 +2251,7 @@ public sealed partial class HumanMode(Bot bot) : BotModule(bot) {
 			_switchingTo = game;
 			_switchingFarm = farmPick;
 			_phase = Phase.SwitchingGame;
-			_phaseEnds = DateTime.UtcNow.AddMinutes(Rng(1, 4));
+			_phaseEnds = DateTime.UtcNow.AddSeconds(Rng(60, 240));
 			_game = 0;
 			Bot.StopPlaying();
 
@@ -2184,7 +2275,7 @@ public sealed partial class HumanMode(Bot bot) : BotModule(bot) {
 		_firstSessionOfDay = false;
 		_phase = Phase.Playing;
 		_sessionStarted = DateTime.UtcNow;
-		_sessionEnds = _sessionStarted.AddMinutes(minutes);
+		_sessionEnds = _sessionStarted.AddMinutes(minutes).Add(OffTheMinute());
 		_bankedTo = _sessionStarted;
 		_bankedForLogon = Bot.OnlineSince ?? DateTime.UtcNow;
 
@@ -2327,7 +2418,7 @@ public sealed partial class HumanMode(Bot bot) : BotModule(bot) {
 			return;
 		}
 
-		_sessionEnds = DateTime.UtcNow.AddMinutes(minutes);
+		_sessionEnds = DateTime.UtcNow.AddMinutes(minutes).Add(OffTheMinute());
 		_playOnPending = true;   // the game is (re)put on once the farmer has let go
 		Log.Info(new Said("last card from {0} - playing on ~{1}, then a break", GameName(_game), Fmt.Hm(minutes)), Bot.Name);
 	}
@@ -2389,7 +2480,7 @@ public sealed partial class HumanMode(Bot bot) : BotModule(bot) {
 
 	private void ShortBreak(int minutes) {
 		_phase = Phase.ShortBreak;
-		_phaseEnds = DateTime.UtcNow.AddMinutes(minutes);
+		_phaseEnds = DateTime.UtcNow.AddMinutes(minutes).Add(OffTheMinute());
 		Bot.StopPlaying();
 		StepAway(minutes, 3, new Said("short break"));   // Away - stepped away from the keyboard
 	}
@@ -2405,7 +2496,7 @@ public sealed partial class HumanMode(Bot bot) : BotModule(bot) {
 		Persist();   // or a restart during it hands the day an extra meal - the count was only saved with the next minute played
 
 		_phase = Phase.MealBreak;
-		_phaseEnds = DateTime.UtcNow.AddMinutes(minutes);
+		_phaseEnds = DateTime.UtcNow.AddMinutes(minutes).Add(OffTheMinute());
 		Bot.StopPlaying();
 		StepAway(minutes, 4, new Said("meal break"), 2.0);   // Snooze - what Steam does to a real user who walks off
 	}
@@ -2435,7 +2526,7 @@ public sealed partial class HumanMode(Bot bot) : BotModule(bot) {
 			return;
 		}
 
-		_breakPersonaAt = DateTime.UtcNow.AddMinutes(after);
+		_breakPersonaAt = DateTime.UtcNow.AddMinutes(after).Add(OffTheMinute());
 
 		// Counted when it actually goes offline (see StepAsync), not here: a break cut short first by bedtime, you or a
 		// grind never went offline, yet used one up.
@@ -2455,6 +2546,15 @@ public sealed partial class HumanMode(Bot bot) : BotModule(bot) {
 
 	/// <summary>When a grind's game may go on, after the game before it was closed.</summary>
 	private DateTime _grindLaunchAt = DateTime.MinValue;
+
+	/// <summary>
+	/// A few seconds off a whole-minute deadline, never later than planned (a break still ends before bed, a sitting never
+	/// runs past its length). Its own random, so the day's plan draws the same numbers it always did.
+	/// </summary>
+	private static TimeSpan OffTheMinute() => -TimeSpan.FromMilliseconds(Random.Shared.Next(0, 29_000));
+
+	/// <summary>When the night's games may go on, a while after going to bed.</summary>
+	private DateTime _nightLaunchAt = DateTime.MinValue;
 
 	/// <summary>The Away / Snooze / offline status a break is about to switch to, and when.</summary>
 	private int? _breakPersona;
@@ -3503,8 +3603,13 @@ public sealed partial class HumanMode(Bot bot) : BotModule(bot) {
 
 		// A family game in the day's games whose copy is in use: switch to another member's free copy when there is one
 		// (Core/Family.cs), so it's back for a later sitting rather than left out all day.
+		// One switch at a time: the first game that needs one. Every listed game at once sent a burst of lender changes.
 		foreach ((uint listed, _) in ParseWeights(Bot.Cfg.GameWeights)) {
-			Bot.Library.FamilyMayPlay(listed);
+			if (Bot.Library.CopyFor(listed).State == Library.CopyState.Borrow) {
+				Bot.Library.FamilyMayPlay(listed);
+
+				break;
+			}
 		}
 
 		// An hour target, if one wants this sitting.

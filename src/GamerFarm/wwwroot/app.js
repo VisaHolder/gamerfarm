@@ -5395,7 +5395,8 @@ function renderSettings() {
   // has no business appearing in a filtered list of settings.
   // Behind "Show advanced" as well. Unlocking every achievement is not something to stumble across while
   // scrolling an account's ordinary settings, and anyone who needs it can find the switch.
-  if (settingsTarget !== GLOBAL && !q && !onlyChanged && advanced) html += dangerZone(settingsTarget);
+  // Never on a human-mode account: the server refuses it there.
+  if (settingsTarget !== GLOBAL && !q && !onlyChanged && advanced && !jumpLegit) html += dangerZone(settingsTarget);
 
   // Not a setting either, so the same rule: the whole of global settings, nothing searched or filtered.
   if (settingsTarget === GLOBAL && !q && !onlyChanged) html += backupPanel();

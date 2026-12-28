@@ -41,14 +41,14 @@ public sealed partial class WebSession {
 		bool sent = false;
 
 		try {
-			using HttpResponseMessage? response = await Limiters.WebAsync(Community.Host, async () => {
+			using HttpResponseMessage? response = await PacedAsync(() => Limiters.WebAsync(Community.Host, async () => {
 				using HttpRequestMessage request = new(HttpMethod.Post, MarketActions) { Content = new StringContent(json, Encoding.UTF8, "application/json") };
 				request.Headers.TryAddWithoutValidation(MarketSearch.RequestTypeHeader, "mutationAction");
 				request.Headers.Referrer = new Uri(Community, "/market/");
 				sent = true;
 
 				return await http.SendAsync(request, HttpCompletionOption.ResponseContentRead, ct).ConfigureAwait(false);
-			}).ConfigureAwait(false);
+			}), ct).ConfigureAwait(false);
 
 			if (response == null) {
 				NoteSkippedForRateLimit(MarketActions);

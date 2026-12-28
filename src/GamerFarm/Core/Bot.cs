@@ -871,6 +871,9 @@ public sealed class Bot : IAsyncDisposable {
 	private DateTime? _accessTokenValidUntil;
 	private DateTime _lastRemint = DateTime.MinValue;
 
+	// Human mode: from when an awake account renews its web token early - see RenewEarly.
+	private DateTime? _renewEarlyAfter;
+
 	// The last web-token mint that failed, and the sign-in it was for - see GetAccessTokenAsync and MintRetryAt.
 	private DateTime? _mintFailedAt;
 	private long _mintFailedGeneration;
@@ -2220,6 +2223,12 @@ public sealed class Bot : IAsyncDisposable {
 			}
 
 			ApplyPersona();
+
+			// Human mode: that was this sign-in's announcement - the routine re-send isn't due a minute later as well.
+			if (Cfg.LegitMode) {
+				_lastPersonaAssert = DateTime.UtcNow;
+				_nextPersonaAssert = DateTime.UtcNow + Rng.Seconds(180, PersonaAssertMaxSeconds);
+			}
 		} catch (Exception e) {
 			// persona state is cosmetic - never let it stop the login
 			Log.Failed("couldn't announce the persona at logon", e, Name);
@@ -2633,6 +2642,14 @@ public sealed class Bot : IAsyncDisposable {
 		// the invisible-overnight false reconnect all over again. SteamKit's own heartbeat still catches a dead socket.
 		if (backedOff) {
 			_lastPersonaAssert = DateTime.UtcNow;
+		}
+
+		// Human mode: a person's client doesn't re-send the same status every few minutes. Due and still showing what it
+		// should, with Steam's own traffic coming in (so the connection is plainly alive), the turn is only marked.
+		if (Cfg.LegitMode && !drifted && (DateTime.UtcNow >= _nextPersonaAssert) && (PersonaAsSeen == EffectivePersona)
+			&& ((DateTime.UtcNow - _lastPacket).TotalSeconds < ConnectionTimeoutSeconds)) {
+			_lastPersonaAssert = DateTime.UtcNow;
+			_nextPersonaAssert = DateTime.UtcNow + Rng.Seconds(180, PersonaAssertMaxSeconds);
 		}
 
 		if (!PlayingBlocked && !backedOff && (drifted || (DateTime.UtcNow >= _nextPersonaAssert))) {
@@ -3115,7 +3132,8 @@ public sealed class Bot : IAsyncDisposable {
 					}
 
 					// Stopped, signed out or started afresh during that wait (up to two hours): not this run's page to load.
-					if (!_running || (State != BotState.Online) || (Interlocked.Read(ref _session) != session)) {
+					// Human mode: and not in its quiet hours - it waits for the account's day.
+					if (!await HeldThroughQuietAsync(session).ConfigureAwait(false)) {
 						return;
 					}
 
@@ -3133,6 +3151,25 @@ public sealed class Bot : IAsyncDisposable {
 
 	private int _inventoryVisitQueued;
 	private int _notificationSweepQueued;
+
+	/// <summary>
+	/// Human mode: wait out the account's quiet hours (asleep, done for today, a day off), looking again every 10-30
+	/// minutes. False once this run's sign-in <paramref name="session"/> is over - stopped, signed out or signed in again.
+	/// Without human mode it only says whether the session still stands.
+	/// </summary>
+	private async Task<bool> HeldThroughQuietAsync(long session) {
+		while (true) {
+			if (!_running || (State != BotState.Online) || (Interlocked.Read(ref _session) != session)) {
+				return false;
+			}
+
+			if (!GamerFarm.Modules.HumanMode.QuietHours(this)) {
+				return true;
+			}
+
+			await Task.Delay(Rng.Minutes(10, 30)).ConfigureAwait(false);
+		}
+	}
 	private DateTime _inventoryVisitedAt = DateTime.MinValue;
 
 	/// <summary>
@@ -3270,7 +3307,22 @@ public sealed class Bot : IAsyncDisposable {
 		// which told you nothing. So the newest comments are read off the profile and each new one is said in full.
 		int arrived = (int) Math.Min(3, cb.NewOwnerComments - previous);
 		long takenAt = Interlocked.Read(ref _lastCommentAt);
-		Background.Run("couldn't read the new comment", () => AnnounceCommentsAsync(arrived, takenAt), Name);
+
+		// Human mode: the comments are a page read under the account - a few minutes after the push, the way a person
+		// gets round to a notification, and not while it sleeps.
+		if (Cfg.LegitMode) {
+			long session = Interlocked.Read(ref _session);
+
+			Background.Run("couldn't read the new comment", async () => {
+				await Task.Delay(Rng.HumanMinutes(2, 30)).ConfigureAwait(false);
+
+				if (await HeldThroughQuietAsync(session).ConfigureAwait(false)) {
+					await AnnounceCommentsAsync(arrived, takenAt).ConfigureAwait(false);
+				}
+			}, Name);
+		} else {
+			Background.Run("couldn't read the new comment", () => AnnounceCommentsAsync(arrived, takenAt), Name);
+		}
 
 		// Read it, so the counter goes back to zero rather than climbing for the life of the account.
 		ClearAllNotifications();
@@ -3394,15 +3446,21 @@ public sealed class Bot : IAsyncDisposable {
 			return;
 		}
 
+		long session = Interlocked.Read(ref _session);
+
 		_ = Task.Run(async () => {
 			if (human) {
+				bool go;
+
 				try {
 					await Task.Delay(Rng.HumanMinutes(2, 30)).ConfigureAwait(false);
+					// The two pages below are loaded under the account: not in its quiet hours.
+					go = await HeldThroughQuietAsync(session).ConfigureAwait(false);
 				} finally {
 					Interlocked.Exchange(ref _notificationSweepQueued, 0);
 				}
 
-				if (!_running || (State != BotState.Online)) {
+				if (!go) {
 					return;
 				}
 			}
@@ -3417,8 +3475,21 @@ public sealed class Bot : IAsyncDisposable {
 			}
 
 			// The two older counters, which the tray message does not touch. Loading the page is what clears them.
+			bool firstPage = true;
+
 			foreach (string page in (string[]) [$"/profiles/{SteamId}/commentnotifications/", $"/profiles/{SteamId}/inventory/"]) {
 				try {
+					// Human mode: a person's two clicks, not two loads in the same second.
+					if (human && !firstPage) {
+						await Task.Delay(Rng.Seconds(20, 120)).ConfigureAwait(false);
+					}
+
+					firstPage = false;
+
+					if (human && page.EndsWith("/inventory/", StringComparison.Ordinal)) {
+						_inventoryVisitedAt = DateTime.UtcNow;   // the drop's own visit counts this one
+					}
+
 					await Web.GetAsync(new Uri(WebSession.Community, page)).ConfigureAwait(false);
 				} catch (Exception e) {
 					// cosmetic - never let it matter
@@ -3585,6 +3656,57 @@ public sealed class Bot : IAsyncDisposable {
 		if ((_accessToken != null) && (_accessTokenValidUntil == null)) {
 			_accessToken = null;
 		}
+
+		_renewEarlyAfter = EarlyRenewalPoint(_accessTokenValidUntil, DateTime.UtcNow, Rng.Next(240, 721));
+	}
+
+	/// <summary>
+	/// Human mode: when a token good until <paramref name="validUntil"/> may be renewed early by an awake account - some
+	/// <paramref name="earlyMinutes"/> before it runs out, never in the first half of what's left of it.
+	/// </summary>
+	/// <remarks>
+	/// Renewed only when it ran out, the daily refresh came at whatever moment the first page after the expiry was asked
+	/// for - a little later each day (01:53, 02:10, 02:26 ... 04:57), into the hours the account sleeps. Renewed early
+	/// while it's up, it comes at a different waking moment each day, and a token minted in the evening lasts the night.
+	/// </remarks>
+	internal static DateTime? EarlyRenewalPoint(DateTime? validUntil, DateTime nowUtc, int earlyMinutes) {
+		if (validUntil is not { } until) {
+			return null;
+		}
+
+		double half = Math.Max(0, (until - nowUtc).TotalMinutes / 2);
+
+		return until.AddMinutes(-Math.Min(earlyMinutes, half));
+	}
+
+	/// <summary>
+	/// Human mode: renew the web token now, ahead of its end - past its early-renewal point, up and about in its own day,
+	/// and no failed mint being waited out. The mint is a message over the client connection, which a real Steam client
+	/// sends at its own times too; what this keeps out of the night is the moment it lands. Never on an account its owner
+	/// signs into too, where each new web session is one more chance to bump the owner's own client.
+	/// </summary>
+	private bool RenewEarly(DateTime? renewAfter, DateTime? mintFailedAt, DateTime nowUtc) =>
+		Cfg.LegitMode && !Cfg.IUseThisAccount && (renewAfter is { } after) && (nowUtc >= after)
+		&& ((mintFailedAt is not { } failed) || (nowUtc - failed >= MintRetryAfter))
+		&& GamerFarm.Modules.HumanMode.UpFor(this);
+
+	/// <summary>Human mode: an early renewal of the web token is due now (see <see cref="RenewEarly"/>) - the web session asks before each request.</summary>
+	internal bool RenewEarlyDue {
+		get {
+			if (!Cfg.LegitMode) {
+				return false;
+			}
+
+			DateTime? after;
+			DateTime? failed;
+
+			lock (_tokenSync) {
+				after = _renewEarlyAfter;
+				failed = _mintFailedGeneration == _tokenGeneration ? _mintFailedAt : null;
+			}
+
+			return RenewEarly(after, failed, DateTime.UtcNow);
+		}
 	}
 
 	/// <summary>A sign-in's tokens replace whatever was held - or, with nulls, a rejected one throws them all away.</summary>
@@ -3663,6 +3785,8 @@ public sealed class Bot : IAsyncDisposable {
 		await _tokenLock.WaitAsync().ConfigureAwait(false);
 
 		long generation = 0;
+		// An early renewal's token, still good: what goes back if the renewal fails.
+		string? stillGood = null;
 
 		try {
 			DateTime now = DateTime.UtcNow;
@@ -3674,6 +3798,8 @@ public sealed class Bot : IAsyncDisposable {
 			string? refresh;
 			DateTime? mintFailedAt;
 
+			DateTime? renewAfter;
+
 			lock (_tokenSync) {
 				access = _accessToken;
 				validUntil = _accessTokenValidUntil;
@@ -3681,9 +3807,18 @@ public sealed class Bot : IAsyncDisposable {
 				generation = _tokenGeneration;
 				// A failed mint holds the next one back only while the sign-in it was for is still the one in force.
 				mintFailedAt = _mintFailedGeneration == generation ? _mintFailedAt : null;
+				renewAfter = _renewEarlyAfter;
 			}
 
-			switch (NextTokenStep(rejected, access, validUntil, mintFailedAt, now)) {
+			TokenStep step = NextTokenStep(rejected, access, validUntil, mintFailedAt, now);
+
+			// Human mode: renewed early while it's up, not whenever the first page after it ran out happens to be asked for.
+			if ((step == TokenStep.Reuse) && RenewEarly(renewAfter, mintFailedAt, now)) {
+				step = TokenStep.Mint;
+				stillGood = access;
+			}
+
+			switch (step) {
 				case TokenStep.Reuse:
 					// Still good for more than the slack window - hand back exactly what we already have. No network call,
 					// no new session, nothing for Steam to arbitrate against the owner's client.
@@ -3704,7 +3839,7 @@ public sealed class Bot : IAsyncDisposable {
 			if (string.IsNullOrEmpty(refresh)) {
 				Log.Debug("no web token: there is no login token to get one with", Name);
 
-				return null;
+				return stillGood;
 			}
 
 			// The ten minutes between two re-mints for a rejected token start when one is really sent.
@@ -3733,7 +3868,7 @@ public sealed class Bot : IAsyncDisposable {
 			// Said once a try - and with the wait, a try is at most every 10 minutes, not every web request.
 			Log.Warn(new Said("couldn't get a web token: {0}", Log.Scrub(e.Message)), Name);
 
-			return null;
+			return stillGood;
 		} finally {
 			_tokenLock.Release();
 		}

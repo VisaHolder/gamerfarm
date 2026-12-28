@@ -1647,7 +1647,8 @@ internal static async Task Block074Async() {
 		Check("new games: not while another of your accounts is playing it", NewDays(MakeTrials((999, 0.2)), 200, 5).Sittings == 0);
 		BotProp(other, "PlayingApps", (IReadOnlyList<uint>) []);
 		nbot.Cfg.GameWeights = "730:70, 440:20, 999:10";
-		Check("new games: one already in 'Games and how often' just has its share", NewDays(MakeTrials((999, 0.2)), 200, 6).Sittings < 200 * 0.8);
+		var shared6 = NewDays(MakeTrials((999, 0.2)), 200, 6);
+		Check("new games: one already in 'Games and how often' just has its share", shared6.Sittings < 200 * 0.8, $"{shared6.Sittings} sittings over {shared6.Days} days, most {shared6.MaxDay} in a day");
 		nbot.Cfg.GameWeights = "730:70, 440:30";
 		Check("new games: 'human' names the game being tried", nmode.ExtrasReport().Any(static l => l.Contains("trying Brand New (day 1 of 6)")), string.Join(" | ", nmode.ExtrasReport()));
 		nbot.Cfg.NewGamesFirst = false;

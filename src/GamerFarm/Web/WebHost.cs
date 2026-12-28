@@ -2292,6 +2292,11 @@ public sealed partial class WebHost : IAsyncDisposable {
 				return Results.Json(new { ok = false, error = $"There is no account called {name}." }, statusCode: 404);
 			}
 
+			// Thousands of achievements stamped with one moment is the opposite of a believable account: never on human mode.
+			if (bot.Cfg.LegitMode) {
+				return Results.Json(new { ok = false, error = $"{name} is in human mode - unlocking everything at once is only for robot accounts." }, statusCode: 400);
+			}
+
 			if (!bot.IsOnline) {
 				return Results.Json(new { ok = false, error = $"{name} is not signed in, so its achievements cannot be read." }, statusCode: 400);
 			}

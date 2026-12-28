@@ -195,10 +195,32 @@ public sealed partial class ScamWatch(Bot bot) : BotModule(bot) {
 			return;
 		}
 
+		// The last look survives a restart: a human-mode account restarted mid-day doesn't open its account pages again at once.
+		_lookedAt = CheckedAt ?? DateTime.MinValue;
+
 		while (!ct.IsCancellationRequested) {
-			if (Bot.Cfg.WatchForScams && Ready && LookNow(HumanMode.QuietHours(Bot), _lookedAt, _quietGap, DateTime.UtcNow)) {
+			bool legit = Bot.Cfg.LegitMode;
+			bool up = HumanMode.UpFor(Bot);
+
+			// Human mode: a person glances at their account pages a few times a day, and first thing after getting up - so a
+			// hijack overnight is still seen in the morning. Never in the night, never every 45 minutes.
+			if (legit && !up) {
+				_wasDown = true;
+				_wakeLookAt = null;
+			} else if (legit && _wasDown && (_wakeLookAt == null)) {
+				_wakeLookAt = DateTime.UtcNow + Rng.Minutes(3, 30);
+			}
+
+			bool justWoke = legit && _wasDown && (_wakeLookAt is { } wakeAt) && (DateTime.UtcNow >= wakeAt);
+			bool look = legit ? HumanLookNow(up, justWoke, _lookedAt, _humanGap, DateTime.UtcNow)
+				: LookNow(HumanMode.QuietHours(Bot), _lookedAt, _quietGap, DateTime.UtcNow);
+
+			if (Bot.Cfg.WatchForScams && Ready && look) {
 				_lookedAt = DateTime.UtcNow;
 				_quietGap = TimeSpan.FromMinutes(Rng.Next(180, 301));
+				_humanGap = TimeSpan.FromMinutes(Rng.Next(180, 421));
+				_wasDown = false;
+				_wakeLookAt = null;
 
 				try {
 					await CheckAsync(ct).ConfigureAwait(false);
@@ -209,7 +231,7 @@ public sealed partial class ScamWatch(Bot bot) : BotModule(bot) {
 				}
 			}
 
-			(int lo, int hi) = Gap(Bot.Cfg);
+			(int lo, int hi) = legit ? (10, 25) : Gap(Bot.Cfg);
 
 			if (!await Sleep(Rng.Minutes(lo, hi), ct).ConfigureAwait(false)) {
 				return;
@@ -219,6 +241,21 @@ public sealed partial class ScamWatch(Bot bot) : BotModule(bot) {
 
 	private DateTime _lookedAt = DateTime.MinValue;
 	private TimeSpan _quietGap = TimeSpan.FromHours(4);
+
+	/// <summary>Human mode: the wait between looks in its day (3 to 7 hours), whether it was down since the last look, and when it looks after getting up.</summary>
+	private TimeSpan _humanGap = TimeSpan.FromHours(4);
+	private bool _wasDown;
+	private DateTime? _wakeLookAt;
+
+	/// <summary>A human-mode account looks only while it's up: a while after getting up, then every 3 to 7 hours (<paramref name="gap"/>).</summary>
+	internal static bool HumanLookNow(bool up, bool justWoke, DateTime lastLook, TimeSpan gap, DateTime now) => up && (justWoke || (now - lastLook >= gap));
+
+	/// <summary>Human mode: a person clicks from one account page to the next, not three in the same second.</summary>
+	private async Task PageGapAsync(int pagesBefore, CancellationToken ct) {
+		if ((pagesBefore > 0) && Bot.Cfg.LegitMode && (Fetch == null)) {
+			await Task.Delay(Rng.Seconds(8, 60), ct).ConfigureAwait(false);
+		}
+	}
 
 	/// <summary>
 	/// Whether to look now. A look is three account pages (the API key page, the devices, the account details), loaded
@@ -262,8 +299,10 @@ public sealed partial class ScamWatch(Bot bot) : BotModule(bot) {
 		List<Hit> found = [];
 		Saved s = State;
 		long now = DateTime.UtcNow.Ticks;
+		int pages = 0;
 
 		if (cfg.ScamWatchApiKey) {
+			await PageGapAsync(pages++, ct).ConfigureAwait(false);
 			KeyRead key = ParseApiKey(await GetAsync(ApiKeyPage, ct).ConfigureAwait(false));
 			MarkPage(s, "key", key.State is not KeyState.Unknown);
 
@@ -291,6 +330,7 @@ public sealed partial class ScamWatch(Bot bot) : BotModule(bot) {
 		}
 
 		if (cfg.ScamWatchDevices) {
+			await PageGapAsync(pages++, ct).ConfigureAwait(false);
 			List<Device>? devices = ParseDevices(await GetAsync(DevicesPage, ct).ConfigureAwait(false));
 			MarkPage(s, "devices", devices != null);
 
@@ -306,6 +346,7 @@ public sealed partial class ScamWatch(Bot bot) : BotModule(bot) {
 		}
 
 		if (cfg.ScamWatchDetails) {
+			await PageGapAsync(pages++, ct).ConfigureAwait(false);
 			Details? page = ParseDetails(await GetAsync(AccountPage, ct).ConfigureAwait(false));
 			MarkPage(s, "details", page != null);
 			Details? details = WithGuard(page, await GuardFromServiceAsync(ct).ConfigureAwait(false));

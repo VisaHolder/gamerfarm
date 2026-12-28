@@ -493,7 +493,12 @@ public sealed class AchievementBoost(Bot bot) : BotModule(bot) {
 			return;   // rebuilt at most every 6h - store facts don't change and libraries rarely do
 		}
 
-		if (!Bot.IsOnline) {
+		if (!Bot.IsOnline || HumanMode.QuietHours(Bot)) {
+			return;   // not in a human-mode account's quiet hours - the library read waits for the day
+		}
+
+		// A human-mode account's first library read is Upkeep's, a while after signing in - not this one seconds after it.
+		if (Bot.Cfg.LegitMode && !Bot.Library.Ready) {
 			return;
 		}
 

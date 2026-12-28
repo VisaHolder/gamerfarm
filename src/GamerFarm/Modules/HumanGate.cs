@@ -1,3 +1,4 @@
+using System.Runtime.CompilerServices;
 using GamerFarm.Config;
 using GamerFarm.Core;
 
@@ -16,9 +17,51 @@ namespace GamerFarm.Modules;
 /// things nobody sees at all - cards sent to your own account, a notification read: it ignores sleep entirely and
 /// only waits a short random while after signing in, so a sign-in isn't ten things hitting Steam in the same second.
 /// </remarks>
-public sealed class HumanGate(Bot bot, bool followsDay = true, bool ownDay = false) {
+public sealed class HumanGate(Bot bot, bool followsDay = true, bool ownDay = false, [CallerFilePath] string file = "", [CallerMemberName] string member = "") {
 	private bool _ready;
-	private DateTime _openAt = DateTime.MaxValue;
+
+	/// <summary>Which gate this is across restarts: the file and member that made it ("BadgeCraft:Gate").</summary>
+	private readonly string _key = KeyOf(file, member);
+
+	// A spacing a restart cut off carries on (HumanDay.LoadGates) - only for human mode, and only one still ahead.
+	private DateTime _openAt = bot.Cfg.LegitMode ? SavedWait(bot, KeyOf(file, member)) : DateTime.MaxValue;
+
+	/// <summary>The waits still running per account, read from disk once per account and run.</summary>
+	private static readonly ConditionalWeakTable<Bot, Dictionary<string, DateTime>> SavedWaits = [];
+
+	private const string ShownKey = "*shown", ShownAtKey = "*shown-at";
+
+	private static string KeyOf(string file, string member) => $"{Path.GetFileNameWithoutExtension(file.Replace('\\', '/').Split('/')[^1])}:{member}";
+
+	/// <summary>Only an account the manager runs keeps its waits on disk - not a stand-alone one (a check, a preview).</summary>
+	private static bool Kept(Bot bot) => ReferenceEquals(BotManager.Instance?.Get(bot.Name), bot);
+
+	private static Dictionary<string, DateTime> Saved(Bot bot) => SavedWaits.GetValue(bot, static b => Kept(b) ? HumanDay.LoadGates(b.Name) : []);
+
+	private static DateTime SavedWait(Bot bot, string key) {
+		Dictionary<string, DateTime> saved = Saved(bot);
+
+		lock (saved) {
+			return saved.TryGetValue(key, out DateTime at) && (at > DateTime.UtcNow) ? at : DateTime.MaxValue;
+		}
+	}
+
+	private static void Save(Bot bot, string key, DateTime until, string? key2 = null, DateTime until2 = default) {
+		Dictionary<string, DateTime> saved = Saved(bot);
+
+		lock (saved) {
+			saved[key] = until;
+
+			if (key2 != null) {
+				saved[key2] = until2;
+			}
+
+			if (Kept(bot)) {
+				HumanDay.SaveGates(bot.Name, saved);
+			}
+		}
+	}
+
 	private DateTime? _signedIn;
 
 	/// <summary>What the wait running now started from, and when - for saying why it's shut (see <see cref="Waiting"/>).</summary>
@@ -39,14 +82,29 @@ public sealed class HumanGate(Bot bot, bool followsDay = true, bool ownDay = fal
 		public HumanGate? By;
 	}
 
-	private static readonly System.Runtime.CompilerServices.ConditionalWeakTable<Bot, LastShown> Shown = [];
+	private static readonly ConditionalWeakTable<Bot, LastShown> Shown = [];
+
+	/// <summary>The account's last thing that shows, seeded from before a restart when that spacing is still running.</summary>
+	private static LastShown ShownFor(Bot bot) => Shown.GetValue(bot, static b => {
+		LastShown last = new();
+		Dictionary<string, DateTime> saved = Saved(b);
+
+		lock (saved) {
+			if (b.Cfg.LegitMode && saved.TryGetValue(ShownKey, out DateTime until)) {
+				last.Until = until;
+				last.At = saved.TryGetValue(ShownAtKey, out DateTime at) ? at : until;
+			}
+		}
+
+		return last;
+	});
 
 	/// <summary>The shortest and longest wait, in minutes, between two different things that show on a human-mode account.</summary>
 	public const int ApartMin = 2, ApartMax = 10;
 
 	/// <summary>Until when another own-day gate than this one waits for the account's last thing that shows - null when it needn't.</summary>
 	private LastShown? OtherShown() =>
-		ownDay && Shown.TryGetValue(bot, out LastShown? last) && !ReferenceEquals(last.By, this) && (DateTime.UtcNow < last.Until) ? last : null;
+		ownDay && (ShownFor(bot) is { } last) && !ReferenceEquals(last.By, this) && (DateTime.UtcNow < last.Until) ? last : null;
 
 	/// <summary>
 	/// Answering other people waits: the account is finishing up before it logs off, or you're playing on a human-mode
@@ -56,10 +114,10 @@ public sealed class HumanGate(Bot bot, bool followsDay = true, bool ownDay = fal
 	public static bool StandsBack(Bot bot) => bot.Stopping || (bot.Cfg.LegitMode && bot.PlayingBlocked);
 
 	/// <summary>For things nobody watches: any time of day, just not the moment it signs in.</summary>
-	public static HumanGate Quiet(Bot bot) => new(bot, followsDay: false);
+	public static HumanGate Quiet(Bot bot, [CallerFilePath] string file = "", [CallerMemberName] string member = "") => new(bot, followsDay: false, file: file, member: member);
 
 	/// <summary>For things the account does by itself that show on it afterwards: only in its own day, settled in.</summary>
-	public static HumanGate OwnDay(Bot bot) => new(bot, followsDay: true, ownDay: true);
+	public static HumanGate OwnDay(Bot bot, [CallerFilePath] string file = "", [CallerMemberName] string member = "") => new(bot, followsDay: true, ownDay: true, file: file, member: member);
 
 	/// <summary>
 	/// 1.8.5: for the next step of a round already under way - open, or shut only because something else just showed on the
@@ -85,16 +143,13 @@ public sealed class HumanGate(Bot bot, bool followsDay = true, bool ownDay = fal
 				_start = Start.SignedIn;
 			}
 
-			// Behind-the-scenes things follow the day too when the account is set up that way.
-			bool day = followsDay || bot.Cfg.QuietThingsWaitForDay;
-
 			// Finishing up before it logs off: nothing new starts, quiet things included - they wait for the next sign-in.
 			// You're on the account yourself: nothing that shows on it starts behind your back - a comment posted, a group
 			// joined, a card listed while you're in the middle of a match. It waits till you're done, then a fresh wait.
 			// Things nobody sees (a Quiet gate - items sent to your own account) carry on.
 			bool youOnIt = followsDay && bot.PlayingBlocked;
 
-			if (bot.Stopping || youOnIt || (ownDay ? !HumanMode.UpFor(bot) : day ? !HumanMode.ReadyFor(bot) : !bot.IsOnline)) {
+			if (bot.Stopping || youOnIt || ShutByDay()) {
 				// Shut for a reason of its own, so the wait that follows starts from that - not from the sign-in it began with.
 				// Settling in after a sign-in keeps the sign-in as the start; a break spent offline is coming back - known by the
 				// break itself, not only by a spacing having run before it, or the wait after one read "signed in again".
@@ -130,12 +185,30 @@ public sealed class HumanGate(Bot bot, bool followsDay = true, bool ownDay = fal
 		}
 	}
 
+	/// <summary>
+	/// Shut by the account's own day. Behind-the-scenes things follow the day too when the account is set up that way
+	/// (QuietThingsWaitForDay) - asleep included, whatever "act only while awake" says: that switch is about answering other
+	/// people, and with it off ReadyFor let quiet things run all night.
+	/// </summary>
+	private bool ShutByDay() {
+		if (ownDay) {
+			return !HumanMode.UpFor(bot);
+		}
+
+		if (followsDay || bot.Cfg.QuietThingsWaitForDay) {
+			return !HumanMode.ReadyFor(bot) || (!followsDay && HumanMode.Asleep(bot));
+		}
+
+		return !bot.IsOnline;
+	}
+
 	/// <summary>A human-mode account has to wait a while longer before the next one (no effect without human mode).</summary>
 	public void Space(int lo, int hi) {
 		if (bot.Cfg.LegitMode) {
 			_openAt = DateTime.UtcNow + Rng.HumanMinutes(lo, hi);
 			_start = Start.Spaced;
 			_startedAt = DateTime.UtcNow;
+			Save(bot, _key, _openAt);
 			Acted();
 		}
 	}
@@ -150,13 +223,15 @@ public sealed class HumanGate(Bot bot, bool followsDay = true, bool ownDay = fal
 		}
 
 		DateTime now = DateTime.UtcNow;
-		LastShown last = Shown.GetValue(bot, static _ => new LastShown());
+		LastShown last = ShownFor(bot);
 
 		lock (last) {
 			last.At = now;
 			last.Until = now + Rng.HumanMinutes(ApartMin, ApartMax);
 			last.By = this;
 		}
+
+		Save(bot, ShownKey, last.Until, ShownAtKey, last.At);
 	}
 
 	/// <summary>
@@ -179,7 +254,7 @@ public sealed class HumanGate(Bot bot, bool followsDay = true, bool ownDay = fal
 			return new Said("you're playing on it - human mode waits until you're done");
 		}
 
-		if (ownDay ? !HumanMode.UpFor(bot) : (followsDay || bot.Cfg.QuietThingsWaitForDay) ? !HumanMode.ReadyFor(bot) : !bot.IsOnline) {
+		if (ShutByDay()) {
 			return HumanMode.NotUpWhy(bot);
 		}
 

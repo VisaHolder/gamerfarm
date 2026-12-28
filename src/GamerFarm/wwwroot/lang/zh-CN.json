@@ -1,5 +1,6 @@
 {
   "ui": {
+    "auto-update waiting: quiet for a while first": "自动更新等待中：先安静一会儿",
     "{0} · cards expire {1}": "{0} · 卡牌于 {1} 过期",
     "{0}: nothing unlocked - Steam put its stats back in this game; left alone for a week": "{0}：未解锁 - Steam 撤回了该游戏的统计数据；一周内不再处理",
     "Steam says this is a wallet code - adding it to this account's wallet": "Steam 说这是一个钱包充值码 - 正在添加到此账户的钱包",

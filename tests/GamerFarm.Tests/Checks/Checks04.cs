@@ -1465,7 +1465,9 @@ internal static async Task Block094Async() {
 		Check("race: a token mint still running at the dispose can release its lock", released);
 		string inventory = Between(botCs, "private void OnItemAnnouncements(", "private int _inventoryVisitQueued;");
 		Check("race: the delayed inventory visit checks the account is still signed in, same run",
-			inventory.Contains("if (!_running || (State != BotState.Online) || (Interlocked.Read(ref _session) != session)) {", StringComparison.Ordinal));
+			inventory.Contains("if (!await HeldThroughQuietAsync(session).ConfigureAwait(false)) {", StringComparison.Ordinal)
+			&& Between(botCs, "private async Task<bool> HeldThroughQuietAsync(long session) {", "if (!GamerFarm.Modules.HumanMode.QuietHours(this)) {")
+				.Contains("if (!_running || (State != BotState.Online) || (Interlocked.Read(ref _session) != session)) {", StringComparison.Ordinal));
 		await owner.DisposeAsync();
 		await persona.DisposeAsync();
 		await talky.DisposeAsync();
